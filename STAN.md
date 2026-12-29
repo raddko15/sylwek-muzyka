@@ -36,9 +36,8 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 ## Zostało
 - Próbne granie na prawdziwym TV i telefonach: dźwięk, tempo, trudność.
 - Opcjonalnie: własne playlisty, później Tajniacy na tych samych telefonach i zwierzakach.
-- Branch `3d`: próba sceny 3D ze wszystkimi postaciami. `main` zostaje przy 2D.
 
-## Widok 3D (branch `3d`)
+## Widok 3D
 - Gra: `/3d`, przełącznik w prawym górnym rogu. Pokaz postaci: `/pokaz3d`.
 - `public/gra3d.js` znajduje na ekranie rysunki 2D (`svg.zwierz` z `data-z` i `data-ubior`) i w ich miejscu ustawia modele. Nowe rundy i minigry działają więc w 3D bez dodatkowej pracy.
 - `public/swiat3d.js`: światła, scena, tańce, miny i 8 strojów. Modele: `blender/postacie.py` → `public/modele/*.glb` (np. `python blender/postacie.py public/modele jacus`).
