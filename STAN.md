@@ -23,7 +23,7 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 | kategorie i piosenki | `data/kategorie.js`, `tools/katalog.js`, `data/katalog.json` |
 | teksty Baltazara | `public/teksty.js` |
 | wygląd zwierzaków i akcesoriów | `public/rysuj.js`, `public/zwierzaki.js`, `public/akcesoria.js` |
-| tańce i radości | `public/styl.css` (t1–t10, r1–r5) |
+| tańce i radości | `public/styl.css` (t1–t10, r1–r5), podgląd: `/animacje` |
 | ekran TV / telefon | `public/tv.*` / `public/telefon.*` |
 | dźwięki | `public/dzwieki.js` |
 
