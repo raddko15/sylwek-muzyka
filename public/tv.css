@@ -36,3 +36,14 @@ footer{position:relative;height:16.5rem;display:flex;justify-content:center;alig
 .minirunda{display:flex;gap:2rem;font-size:11rem;font-weight:800;line-height:1;text-transform:uppercase;color:var(--noc)}.minirunda span{background:var(--zloto);padding:1rem 2.4rem .4rem;border-radius:1.6rem;animation:zlewej .6s cubic-bezier(.2,1.4,.5,1) backwards}.minirunda span+span{background:var(--koral);animation-name:zprawej;animation-delay:.25s}@keyframes zlewej{from{transform:translateX(-90rem) rotate(-20deg)}}@keyframes zprawej{from{transform:translateX(90rem) rotate(20deg)}}.minirunda{flex-direction:column;align-items:center;gap:1rem}
 .zasady{font-size:2.7rem;max-width:52rem}body.mini{background:radial-gradient(ellipse 60% 70% at 50% 30%,#8a2f5c,transparent),linear-gradient(#3a1238 70%,#2a0c2a 70%)}
 .odliczanie b{font-size:20rem}
+/* duże okno prowadzącego u góry, na środku */
+main{grid-template:auto 1fr/20rem 1fr;gap:.8rem 2rem;padding:1.4rem 2rem 0}
+.dymek{grid-column:2;grid-row:1;margin:0 9rem 0 0;min-height:6.6rem;display:block;padding:1rem 2rem;font-size:2.35rem;line-height:1.12;text-align:center;align-content:center;border-radius:1.8rem;box-shadow:0 .5rem 0 #c9b98f}.dymek s{visibility:hidden}
+.dymek:after{left:-1.5rem;bottom:1rem;border:1.2rem solid transparent;border-right:1.6rem solid var(--krem);border-left:0}
+.prow{grid-column:1;grid-row:1/3}.prow .zwierz{width:19rem}.srodek{grid-column:2;grid-row:2;gap:1rem;min-height:0}
+.plyta{width:16.5rem;height:16.5rem}.plyta div{width:9.8rem;height:9.8rem;font-size:4.4rem}.plyta small{font-size:1.05rem;margin-top:.5rem}.mod~.plyta{width:12.5rem;height:12.5rem}.mod~.plyta div{width:8rem;height:8rem;font-size:3.4rem}
+.odp{gap:.5rem}.odp div{min-height:3.9rem;padding:.4rem 1rem;font-size:1.55rem}.lobby{grid-template-columns:18rem 1fr;gap:2rem}.lobby h1{font-size:2.5rem}.lobby p{margin:.2rem 0 .5rem!important;font-size:1.25rem}.lobby .pastylka{font-size:1.15rem;padding:.25rem .8rem}.kats{gap:.4rem;margin:.3rem 0 .6rem!important}.lobby .rzad{margin-top:.4rem!important}.lobby .glowny{font-size:1.7rem;padding:.4rem 1.6rem}
+.minirunda{font-size:7.4rem;gap:.6rem}.minirunda span{padding:.7rem 2rem .2rem}.odliczanie b{font-size:18rem}.mod~.odliczanie b{font-size:13rem}.swiatlo{width:21rem;height:21rem;font-size:4rem}.bikona{font-size:6.5rem}.bikona.mala{font-size:4rem}.pyt{font-size:3rem}.emoji{font-size:6.5rem}.butelka{font-size:9rem}.balony{max-height:14rem;min-height:13rem}.gwiazda{width:11rem;margin-top:0}.petarda{width:14rem}.beben{height:13rem}.beben .poz{height:11.8rem}
+.karta{padding:1.2rem 2rem}.karta img{width:10rem;height:10rem}
+body:has(#sala[hidden]) .podium .p1{width:16rem}
+.lobby h1{font-size:2rem}.lobby p{font-size:1.1rem}.lobby h2{font-size:1.35rem}.lobby .pastylka{font-size:1.05rem;padding:.18rem .7rem}.lobby .glowny{font-size:1.5rem}.petarda{width:11.5rem}

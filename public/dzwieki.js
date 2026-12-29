@@ -26,6 +26,7 @@ export const graj = {
   korek: () => { stuk(0, 0.12, 0.9, 500); ton(180, 0, 0.15, { do: 900, g: 0.4 }); stuk(0.12, 1.6, 0.35, 7000); },
   syk: () => { stuk(0, 0.35, 0.25, 4500); ton(700, 0, 0.12, { do: 1200, g: 0.15 }); },
   pik: () => ton(520, 0, 0.22, { typ: 'square', g: 0.16 }),
+  mamrot: () => { const f = 150 + Math.random() * 90; ton(f, 0, 0.07, { typ: 'sawtooth', g: 0.05, do: f * (0.8 + Math.random() * 0.5) }); },
   dolaczyl: () => { ton(500, 0, 0.12, { do: 900 }); ton(900, 0.13, 0.18); },
   wygrana: () => { [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => { ton(f, i * 0.17, 0.3); ton(f / 2, i * 0.17, 0.3, { typ: 'sawtooth', g: 0.08 }); }); for (let i = 0; i < 8; i++) stuk(1.5 + i * 0.3, 0.6, 0.2, 700 + i * 300); },
 };

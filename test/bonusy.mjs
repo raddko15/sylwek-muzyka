@@ -1,6 +1,7 @@
 // Każdy bonus na prawdziwych ekranach (TV + 4 telefony). node test/bonusy.mjs [katalog zrzutów] [id,id…]
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { miesci } from './miesci.mjs';
 import { createRequire } from 'node:module';
 import { MINIGRY, UTRUDNIENIA } from '../server/bonusy.js';
 import { ZWIERZAKI } from '../public/zwierzaki.js';
@@ -12,7 +13,7 @@ async function jeden(id) {
   const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, ATRAPA: '1', SZYBKO: "1", BONUS: id } }); await new Promise((r) => setTimeout(r, 900)); const ctxs = [];
   try {
     const strona = async (o, u) => { const c = await b.newContext(o); ctxs.push(c); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => bledy.push(e.message)); await p.goto(u); return p; };
-    const zdj = (p, n) => kat && p.screenshot({ path: `${kat}/${n}.png` });
+    const zdj = async (p, n) => { if (kat) await p.screenshot({ path: `${kat}/${n}.png` }); if (!n.startsWith('bt-')) { const z = await miesci(p); if (z.length) bledy.push(n + ': ' + z); } };
     const tv = await strona({ viewport: { width: 1280, height: 720 } }, U); await tv.click('#wlacz');
     const tel = await Promise.all([0, 1, 2, 3].map(() => strona({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }, U + '/graj')));
     for (const t of tel) await t.addStyleTag({ content: '*{animation:none!important}' });

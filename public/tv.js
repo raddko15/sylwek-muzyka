@@ -1,5 +1,5 @@
 import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
-import { zwierz, esc } from './rysuj.js';
+import { zwierz, esc, ruch, TANCE, RADOSCI } from './rysuj.js';
 import { graj, audio } from './dzwieki.js';
 import { polacz } from './polacz.js';
 import { Prowadzacy } from './teksty.js';
@@ -19,8 +19,8 @@ function mow(pula, ja) {
   const osobista = pula === 'dolacza' && Math.random() < 0.6 ? 'dolacza_' + ja.zwierzak : pula;
   const t = baltazar.powiedz(osobista, { ja: ja?.nick, ktos: los(inni)?.nick, pkt: r?.stawka, lider: roznica ? rank[0].nick : null, ogon: roznica && rank.at(-1) !== ja ? rank.at(-1).nick : null });
   if (!t) return;
-  kwestia = t; mowaOd = performance.now(); const d = $('.dymek');
-  if (d) { d.textContent = t; d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
+  kwestia = t; mowaOd = performance.now(); const d = $('.dymek'); ostatnie = -1;
+  if (d) { d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
 }
 // W dłuższych momentach Baltazar sam zagaduje.
 setInterval(() => {
@@ -65,7 +65,7 @@ const minelo = () => (s.runda ? s.runda.minelo + (s.faza === 'gra' && !s.pauza ?
 const zostalo = () => Math.max(0, (s.zostalo || 0) - (s.pauza ? 0 : performance.now() - odebrano));
 
 // ---- rysowanie ----
-const prow = (n) => `<div class="prow"><div class="dymek"></div>${zwierz(PROWADZACY, n)}</div>`;
+const prow = (n) => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY, n)}</div>`;
 const mod = (m) => `<div class="mod"><i>${m.ikona}</i><div><b>${esc(m.nazwa)}</b><span>${esc(m.opis)}</span></div></div>`;
 function rysuj() {
   const r = s.runda, G = s.gracze, kto = r && G.find((g) => g.id === r.odpowiada);
@@ -113,7 +113,7 @@ function rysuj() {
     h = prow('radosc') + `<div class="srodek"><h1>Wygrywa ${esc(p[0]?.nick)}!</h1><div class="podium">${kol.map((g) => `<div class="${g === p[0] ? 'p1' : ''}">${zwierz(Z[g.zwierzak], g === p[0] ? 'radosc' : 'tanczy', g.noszone)}<b>${esc(g.nick)}: ${g.punkty}</b></div>`).join('')}</div>${p[0]?.oferta ? '<h2 class="cichy">Zwycięski telefon wybiera nagrodę…</h2>' : p[0]?.nowe ? `<h2>Nagroda: ${esc(AKCESORIA.find((a) => a.id === p[0].nowe).nazwa)}!</h2>` : ''}<button class="glowny" id="lobby">Zagraj jeszcze raz</button></div>`;
   }
   const klucz = s.faza + (r?.nr || '');
-  if (h !== widok && !(mysz && s.faza === 'lobby')) { document.body.classList.toggle('mini', s.faza === 'bonus'); $('#scena').innerHTML = h; widok = h; $('.dymek').textContent = kwestia; if (s.faza === 'losowanie' && r) krecBebnem(r.kategoria, klucz); }
+  if (h !== widok && !(mysz && s.faza === 'lobby')) { document.body.classList.toggle('mini', s.faza === 'bonus'); $('#scena').innerHTML = h; widok = h; ostatnie = -1; mowienie(); if (s.faza === 'losowanie' && r) krecBebnem(r.kategoria, klucz); }
   if (s.faza === 'bonus') {
     const b = s.bonus, ma = b.odpowiedzieli.length, ilu = b.tylko ? b.tylko.length : G.filter((g) => g.online && !b.bez.includes(g.id)).length;
     if ($('#ilu')) $('#ilu').textContent = b.typ === 'wystep' && b.etap === 'trwa' ? '' : `Odpowiedzi: ${ma} z ${ilu}`;
@@ -121,11 +121,28 @@ function rysuj() {
   }
   rysujSale();
 }
+// Litery pojawiają się po kolei, a Baltazar rusza pyszczkiem i mamrocze (cicho, i nigdy w trakcie piosenki).
+let ostatnie = -1;
+function mowienie() {
+  const d = $('.dymek'); if (!d) return;
+  const n = Math.min(kwestia.length, Math.floor((performance.now() - mowaOd) / 32)); if (n === ostatnie) return;
+  d.firstChild.textContent = kwestia.slice(0, n); d.lastChild.textContent = kwestia.slice(n); // niewidoczna reszta trzyma rozmiar okna
+  $('.prow svg').classList.toggle('mowi', n < kwestia.length);
+  if (n < kwestia.length && ostatnie >= 0 && !M.gra && n % 4 === 0 && /\p{L}/u.test(kwestia[n])) graj.mamrot();
+  ostatnie = n;
+}
 function rysujPauze() {
   $('#pauza').hidden = !s.pauza; $('#guzikPauzy').hidden = ['lobby', 'koniec'].includes(s.faza); $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
   if (s.pauza && !poprz.pauza) { audio().suspend(); $('#pauza').innerHTML = `<div class="pbors">${zwierz(PROWADZACY)}</div><div><h1>Pauza</h1><h2>${esc(baltazar.powiedz('pauza'))}</h2></div>`; }
   if (!s.pauza && poprz.pauza) audio().resume();
 }
+// Każdy tańczy co innego, co kilka sekund następuje zmiana, a czasem cała sala rusza tym samym krokiem.
+const kroki = {}; const krok = (id, ile) => (kroki[id] ||= Math.random()) && Math.floor(kroki[id] * ile) + 1;
+setInterval(() => {
+  if (!s || !wlaczone || s.pauza) return; const razem = Math.random() < 0.25 ? Math.random() || 0.5 : 0;
+  for (const g of s.gracze) kroki[g.id] = razem || Math.random() || 0.5;
+  for (const e of $('#sala').children) if (e.dataset.ruch === 'tanczy') e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', 'tanczy', krok(e.dataset.id, TANCE)));
+}, 6000);
 function rysujSale() {
   const r = s.runda, sala = $('#sala'); sala.hidden = s.faza === 'koniec';
   const ids = new Set(s.gracze.map((g) => g.id)); [...sala.children].forEach((e) => ids.has(e.dataset.id) || e.remove());
@@ -142,14 +159,17 @@ function rysujSale() {
     let n = '';
     if (b?.etap === 'wynik') n = dostal > 0 ? 'radosc' : dostal < 0 ? 'smutek' : ''; else if (b) n = b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap) || b.odpowiedzieli.includes(g.id) ? '' : 'mysli';
     else if (akt) n = 'mysli'; else if (s.faza === 'wynik' && r.trafil === g.id) n = 'radosc'; else if (odpadl) n = 'smutek'; else if (['gra', 'wynik', 'lobby'].includes(s.faza)) n = 'tanczy';
-    e.querySelector('svg').setAttribute('class', 'zwierz ' + n);
+    if (e.dataset.ruch !== n || !e.querySelector('svg').classList.contains(n || 'zwierz')) {
+      if (n === 'radosc') kroki[g.id] = Math.random() || 0.5; e.dataset.ruch = n;
+      e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', n, krok(g.id, n === 'radosc' ? RADOSCI : TANCE)));
+    }
     e.querySelector('.pkt').textContent = g.punkty; e.querySelector('.nick').textContent = (g.wygrane ? '👑'.repeat(Math.min(3, g.wygrane)) + ' ' : '') + g.nick;
     const st = poprz.punkty?.[g.id];
     if (st !== undefined && st !== g.punkty && s.faza !== 'lobby' && poprz.faza !== 'lobby') { const d = document.createElement('span'); d.className = 'zmiana ' + (g.punkty < st ? 'minus' : ''); d.textContent = (g.punkty > st ? '+' : '−') + Math.abs(g.punkty - st); e.append(d); setTimeout(() => d.remove(), 2200); }
   }
 }
 function krecBebnem(kat, klucz) {
-  const b = $('.beben'), t = b.firstElementChild, N = 26, wys = 13.8;
+  const b = $('.beben'), t = b.firstElementChild, N = 26, wys = 11.8;
   const lista = Array.from({ length: N }, () => los(s.kategorie)); lista[N - 1] = kat;
   t.innerHTML = lista.map((k) => `<div class="poz"><i>${k.ikona}</i>${esc(k.nazwa)}</div>`).join('');
   const czas = Math.max(400, zostalo() - 1200), t0 = performance.now(); let ost = 0; graj.werble(czas / 1000);
@@ -201,6 +221,7 @@ function konfetti(n) { K.width = innerWidth; K.height = innerHeight; for (let i 
   requestAnimationFrame(petla); if (!s) return;
   if (M.gra && M.analiza) { dane ||= new Uint8Array(M.analiza.frequencyBinCount); M.analiza.getByteFrequencyData(dane); document.documentElement.style.setProperty('--bas', ((dane[1] + dane[2] + dane[3]) / 765).toFixed(2)); } else document.documentElement.style.setProperty('--bas', 0);
   if (s.pauza) return;
+  mowienie();
   if ($('#odl')) { const n = String(Math.max(0, Math.ceil(zostalo() / (s.czasy.odliczanie / 4)) - 1)), e = $('#odl'); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; n === '0' ? graj.gong() : graj.pik(); } }
   if (s.faza === 'gra' && $('#pkt')) { const x = Math.min(1, Math.max(0, (minelo() - 1000) / (s.czasy.utwor - 1000))); $('#pkt').textContent = Math.round(Math.round((100 - 90 * x) / 5) * 5 * s.runda.mod.mnoznik / 5) * 5; $('#pas').style.transform = `scaleX(${1 - minelo() / s.czasy.utwor})`; }
   if ((s.faza === 'odpowiedz' || s.faza === 'bonus') && $('#sek')) { const n = Math.ceil(zostalo() / 1000); if (n !== sekunda || !$('#sek').textContent) { sekunda = n; $('#sek').textContent = n; $('#sek').classList.toggle('malo', n <= 3); if (s.faza === 'odpowiedz' || n <= 5) graj.tik(); } }

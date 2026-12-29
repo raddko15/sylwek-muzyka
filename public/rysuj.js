@@ -14,10 +14,15 @@ function akc(id, z, ox, oy) {
     peleryna: '<path d="M66 152 L16 236 Q58 226 100 240 Q142 226 184 236 L134 152Z" fill="#d8283f"/><path d="M66 152 L42 230 M134 152 L158 230" stroke="#96162a" stroke-width="4"/>',
   }[id] || ''}</g>`;
 }
+// Tańce i radości: t1–t10, r1–r5 w styl.css. Bez podanego wariantu zwierzak ma swój popisowy numer.
+export const TANCE = 10, RADOSCI = 5;
+const nr = (id, ile) => id === 'baltazar' ? 4 : ([...id].reduce((a, x) => a + x.charCodeAt(0), 0) % ile) + 1;
+export const ruch = (id, nastroj, n) => (nastroj === 'tanczy' ? `tanczy t${n || nr(id, TANCE)}` : nastroj === 'radosc' ? `radosc r${n || nr(id, RADOSCI)}` : nastroj);
 export function zwierz(z, nastroj = '', noszone = {}) {
   const N = (m) => (noszone?.[m] ? akc(noszone[m], z, z.uszy === 'galy' ? 66 : 74, z.uszy === 'galy' ? 42 : 86) : '');
   const f = z.futro, j = z.jasne, c = z.ciemne, ma = (x) => z.cechy.includes(x);
   const lus = (s) => s + `<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
+  const kontur = z.cechy.includes('dziob') || z.id === 'jacus' ? '#a89f90' : c; // obrys, żeby łapa odcinała się od ciała
   const uszy = {
     szpic: lus(`<path d="M42 72 L46 24 L88 50 Z" fill="${f}"/><path d="M52 60 L53 38 L72 50 Z" fill="${j}"/>`),
     'szpic-duze': lus(`<path d="M40 78 L38 8 L90 48 Z" fill="${ma('maska') ? c : f}"/><path d="M50 60 L48 28 L74 48 Z" fill="${j}"/>`),
@@ -36,10 +41,10 @@ export function zwierz(z, nastroj = '', noszone = {}) {
        ${ma('ryj') ? `<ellipse cx="100" cy="108" rx="20" ry="14" fill="#e08d85"/><circle cx="93" cy="108" r="4" fill="${c}"/><circle cx="107" cy="108" r="4" fill="${c}"/>` : z.id === 'grazyna' ? '' : '<path d="M90 102 h20 q-2 12 -10 12 q-8 0 -10 -12Z" fill="#3a2028"/>'}
        <g class="usta"><path d="M78 119 Q100 152 122 119 Q100 128 78 119Z" fill="#7a1f35"/>${ma('jezyk') ? '<path d="M92 130 h18 v14 q-9 10 -18 0Z" fill="#ff7f93"/>' : ''}${ma('zeby') ? '<rect x="91" y="123" width="8.5" height="12" rx="2" fill="#fff"/><rect x="101" y="123" width="8.5" height="12" rx="2" fill="#fff"/>' : ''}${ma('kly') ? '<path d="M74 122 q-2 -16 6 -20 q0 12 4 20Z M126 122 q2 -16 -6 -20 q0 12 -4 20Z" fill="#fff"/>' : ''}</g>
        <path class="smutne" d="M84 134 Q100 120 116 134" fill="none" stroke="#7a1f35" stroke-width="5" stroke-linecap="round"/>`;
-  return `<svg class="zwierz ${nastroj}" viewBox="0 0 200 240" role="img" aria-label="${esc(z.imie)}, ${esc(z.gatunek)}">
+  return `<svg class="zwierz ${ruch(z.id, nastroj)}" viewBox="0 0 200 240" role="img" aria-label="${esc(z.imie)}, ${esc(z.gatunek)}">
   <g class="cialo">${N('plecy')}
-    <g class="lapa lewa"><path d="M62 172 Q26 180 24 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="24" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
-    <g class="lapa prawa"><path d="M138 172 Q174 180 176 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="176" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
+    <g class="lapa lewa"><path d="M62 172 Q26 180 24 208" stroke="${kontur}" stroke-width="29" stroke-linecap="round" fill="none"/><circle cx="24" cy="210" r="15.5" fill="${kontur}"/><path d="M62 172 Q26 180 24 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="24" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
+    <g class="lapa prawa"><path d="M138 172 Q174 180 176 208" stroke="${kontur}" stroke-width="29" stroke-linecap="round" fill="none"/><circle cx="176" cy="210" r="15.5" fill="${kontur}"/><path d="M138 172 Q174 180 176 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="176" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
     <path d="M52 240 Q46 146 100 146 Q154 146 148 240Z" fill="${ma('garnitur') ? '#6b1f3a' : f}"/>
     ${ma('garnitur') ? '<path d="M78 148 L100 214 L122 148Z" fill="#fff"/><path d="M78 148 L64 184 L98 236 L100 212Z M122 148 L136 184 L102 236 L100 212Z" fill="#8c2a4c"/><path d="M82 156 L100 165 L118 156 L118 178 L100 169 L82 178Z" fill="#f2c14e"/>' : `<ellipse cx="100" cy="206" rx="28" ry="33" fill="${j}"/>`}
     <g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${uszy}

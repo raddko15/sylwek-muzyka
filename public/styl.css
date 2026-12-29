@@ -15,8 +15,31 @@ button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}butt
 .zwierz{display:block;width:100%;height:auto;overflow:visible}.zwierz .smutne{display:none}.zwierz.smutek .smutne{display:block}.zwierz.smutek .usta{display:none}
 .zwierz .cialo{transform-origin:100px 240px;animation:oddech 3s ease-in-out infinite}.zwierz .glowa{transform-origin:100px 146px}.zwierz .oko{animation:mrug 4.3s infinite}
 .zwierz .lapa{transition:transform .25s}.zwierz .lewa{transform-origin:62px 172px}.zwierz .prawa{transform-origin:138px 172px}
+/* t1 bujanie, t2 twist, t3 ręce w górze, t4 disco, t5 robot, t6 wiatrak, t7 rockowe kiwanie głową, t8 fala, t9 kaczuszki, t10 piruet */
 .zwierz.tanczy .cialo{animation:bujaj 1s ease-in-out infinite}.zwierz.tanczy .glowa{animation:kiwaj .5s ease-in-out infinite alternate}.zwierz.tanczy .lewa{animation:machL .5s ease-in-out infinite alternate}.zwierz.tanczy .prawa{animation:machP .5s ease-in-out infinite alternate-reverse}
-.zwierz.radosc .cialo{animation:skok .45s cubic-bezier(.3,0,.6,1) infinite alternate}.zwierz.radosc .lewa{transform:rotate(125deg)}.zwierz.radosc .prawa{transform:rotate(-125deg)}
+.zwierz.t2 .cialo{animation:twist .6s ease-in-out infinite alternate}.zwierz.t2 .glowa{animation:kiwaj .6s ease-in-out infinite alternate-reverse}.zwierz.t2 .lewa,.zwierz.t2 .prawa{animation-duration:.3s}
+.zwierz.t3 .cialo{animation:hop .5s ease-in-out infinite alternate}.zwierz.t3 .lewa{animation:goraL .5s ease-in-out infinite alternate}.zwierz.t3 .prawa{animation:goraP .5s ease-in-out infinite alternate}
+.zwierz.t4 .cialo{animation:biodro 1s ease-in-out infinite}.zwierz.t4 .lewa{animation:none;transform:rotate(24deg)}.zwierz.t4 .prawa{animation:disco 1s cubic-bezier(.4,0,.2,1) infinite}
+.zwierz.t5 .cialo{animation:robot 2s steps(1) infinite}.zwierz.t5 .glowa{animation:robotG 2s steps(1) infinite}.zwierz.t5 .lewa{animation:robotL 2s steps(1) infinite}.zwierz.t5 .prawa{animation:robotP 2s steps(1) infinite}
+.zwierz.t6 .cialo{animation:hop .4s ease-in-out infinite alternate}.zwierz.t6 .lewa{animation:wiatrL .8s linear infinite}.zwierz.t6 .prawa{animation:wiatrP .8s linear infinite}
+.zwierz.t7 .cialo{animation:none}.zwierz.t7 .glowa{animation:rock .32s ease-in infinite alternate}.zwierz.t7 .lewa{animation:none;transform:rotate(20deg)}.zwierz.t7 .prawa{animation:goraP .32s ease-in-out infinite alternate}
+.zwierz.t8 .cialo{animation:bujaj 1.4s ease-in-out infinite}.zwierz.t8 .lewa{animation:falaL 1.4s ease-in-out infinite}.zwierz.t8 .prawa{animation:falaP 1.4s ease-in-out infinite}
+.zwierz.t9 .cialo{animation:przysiad .5s ease-in-out infinite alternate}.zwierz.t9 .lewa{animation:skrzydloL .25s ease-in-out infinite alternate}.zwierz.t9 .prawa{animation:skrzydloP .25s ease-in-out infinite alternate}
+.zwierz.t10 .cialo{animation:piruet 2.4s ease-in-out infinite}.zwierz.t10 .lewa{animation:none;transform:rotate(62deg) scale(1.15)}.zwierz.t10 .prawa{animation:none;transform:rotate(-62deg) scale(1.15)}
+@keyframes twist{from{transform:skewX(-9deg) scaleY(.96)}to{transform:skewX(9deg) scaleY(1.02)}}@keyframes hop{from{transform:scaleY(.95)}to{transform:translateY(-16px) scaleY(1.03)}}
+@keyframes goraL{from{transform:rotate(82deg) scale(1.5)}to{transform:rotate(104deg) scale(1.6)}}@keyframes goraP{from{transform:rotate(-82deg) scale(1.5)}to{transform:rotate(-104deg) scale(1.6)}}
+@keyframes biodro{0%,100%{transform:translateX(-11px) rotate(5deg)}50%{transform:translateX(11px) rotate(-5deg)}}@keyframes disco{0%,15%,100%{transform:rotate(18deg) scale(1.1)}45%,70%{transform:rotate(-92deg) scale(1.65)}}
+@keyframes robot{0%{transform:rotate(-5deg)}25%{transform:rotate(5deg)}50%{transform:translateY(-8px)}75%{transform:scaleY(.95)}}@keyframes robotG{0%{transform:rotate(9deg)}25%{transform:rotate(-9deg)}50%{transform:rotate(0)}75%{transform:translateY(7px)}}@keyframes robotL{0%{transform:rotate(48deg)}25%{transform:rotate(95deg) scale(1.5)}50%{transform:rotate(0)}75%{transform:rotate(48deg)}}@keyframes robotP{0%{transform:rotate(0)}25%{transform:rotate(-48deg)}50%{transform:rotate(-95deg) scale(1.5)}75%{transform:rotate(-48deg)}}
+@keyframes wiatrL{to{transform:rotate(360deg)}}@keyframes wiatrP{to{transform:rotate(-360deg)}}@keyframes rock{from{transform:translateY(-4px) rotate(-4deg)}to{transform:translateY(17px) rotate(5deg) scaleY(.93)}}
+@keyframes falaL{0%,100%{transform:rotate(20deg) scale(1.2)}25%{transform:rotate(92deg) scale(1.5)}50%{transform:rotate(45deg) scale(1.25)}}@keyframes falaP{0%,100%{transform:rotate(-20deg) scale(1.2)}75%{transform:rotate(-92deg) scale(1.5)}50%{transform:rotate(-45deg) scale(1.25)}}
+@keyframes przysiad{from{transform:none}to{transform:scale(1.05,.86)}}@keyframes skrzydloL{from{transform:rotate(14deg)}to{transform:rotate(58deg)}}@keyframes skrzydloP{from{transform:rotate(-14deg)}to{transform:rotate(-58deg)}}
+@keyframes piruet{0%,20%,100%{transform:none}40%{transform:translateY(-14px) scaleX(-1)}60%{transform:translateY(-14px) scaleX(1)}75%{transform:scaleX(-1)}88%{transform:scaleX(1)}}
+/* r1 skok, r2 zwycięski piruet, r3 pięść w górę, r4 machanie do tłumu, r5 ukłon i wyskok */
+.zwierz.radosc .cialo{animation:skok .45s cubic-bezier(.3,0,.6,1) infinite alternate}.zwierz.radosc .lewa{animation:goraL .3s ease-in-out infinite alternate}.zwierz.radosc .prawa{animation:goraP .3s ease-in-out infinite alternate}
+.zwierz.r2 .cialo{animation:piruet 1.5s ease-in-out infinite}.zwierz.r3 .cialo{animation:hop .35s ease-in-out infinite alternate}.zwierz.r3 .lewa{animation:none;transform:rotate(18deg)}.zwierz.r3 .prawa{animation:piesc .35s cubic-bezier(.3,0,.2,1) infinite alternate}
+.zwierz.r4 .cialo{animation:bujaj .9s ease-in-out infinite}.zwierz.r4 .lewa{animation:goraL .22s ease-in-out infinite alternate}.zwierz.r4 .prawa{animation:goraP .22s ease-in-out infinite alternate-reverse}
+.zwierz.r5 .cialo{animation:uklon 1.6s ease-in-out infinite}.zwierz.r5 .glowa{animation:none}.zwierz.r5 .lewa,.zwierz.r5 .prawa{animation-duration:.8s}
+@keyframes piesc{from{transform:rotate(-58deg) scale(1.15)}to{transform:rotate(-98deg) scale(1.75)}}@keyframes uklon{0%,100%{transform:none}25%{transform:rotate(14deg) scaleY(.88)}55%{transform:translateY(-38px)}75%{transform:scaleY(.93)}}
 .zwierz.smutek .glowa{animation:nie .3s 3 alternate;transform:translateY(10px) rotate(-7deg)}
 .zwierz.mysli .glowa{animation:mysl 1.6s ease-in-out infinite alternate}.zwierz.mysli .prawa{transform:rotate(-118deg) scale(.8)}
 @keyframes oddech{50%{transform:scaleY(1.025)}}@keyframes mrug{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
@@ -35,3 +58,4 @@ button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}butt
 .radosc .akc-szalik .kraniec{animation:majta .25s ease-in-out infinite alternate}@keyframes majta{from{transform:rotate(-14deg)}to{transform:rotate(34deg)}}
 .radosc .akc-peleryna,.tanczy .akc-peleryna{transform-origin:50% 0;animation:powiew .5s ease-in-out infinite alternate}@keyframes powiew{from{transform:skewX(-9deg)}to{transform:skewX(9deg) scale(1.12,1.04)}}
 .odliczanie b{display:block;font-size:min(46vh,60vw);line-height:.85;color:var(--zloto);animation:cyfra .5s cubic-bezier(.2,1.5,.5,1)}@keyframes cyfra{from{transform:scale(2.4) rotate(-14deg);opacity:0}}
+.zwierz .usta{transform-origin:100px 121px}.zwierz.mowi .usta{animation:gada .17s ease-in-out infinite alternate}.zwierz.mowi.smutek .usta{display:block}.zwierz.mowi.smutek .smutne{display:none}@keyframes gada{from{transform:scale(1.05,.3)}to{transform:scale(.88,1.15)}}

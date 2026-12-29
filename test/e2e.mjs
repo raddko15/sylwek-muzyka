@@ -1,6 +1,7 @@
 // Pełna gra: jeden TV i 10 telefonów. Uruchom: node test/e2e.mjs [katalog na zrzuty]
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { miesci } from './miesci.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const kat = process.argv[2], PORT = Number(process.env.PORT) || 3456, U = `http://localhost:${PORT}`;
@@ -9,7 +10,7 @@ await new Promise((r) => setTimeout(r, 700));
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const bledy = [], dziennik = [];
 try {
   const strona = async (opt, url) => { const p = await (await b.newContext(opt)).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => bledy.push(e.message)); p.on('console', (m) => m.type() === 'error' && bledy.push(m.text())); await p.goto(url); if (opt.viewport.width < 500) await p.addStyleTag({ content: '*{animation:none!important}' }); return p; }; // bez animacji na telefonach: 12 stron w jednej przeglądarce dławi procesor
-  const zdj = (p, n) => kat && p.screenshot({ path: `${kat}/${n}.png` });
+  const zdj = async (p, n) => { if (kat) await p.screenshot({ path: `${kat}/${n}.png` }); if (n.startsWith('tv') && n !== 'tv-beben') { const z = await miesci(p); if (z.length) { bledy.push(n + ': ' + z); } } };
   const tv = await strona({ viewport: { width: 1280, height: 720 } }, U); await tv.exposeFunction('zapis', (x) => dziennik.push(Date.now() % 1e6 + ' ' + x)); await tv.evaluate(() => new MutationObserver(() => window.zapis(document.querySelector('#scena').innerText.replace(/\s+/g, ' ').slice(0, 70) + ' | bęben: ' + !!document.querySelector('.beben'))).observe(document.querySelector('#scena'), { childList: true })); await tv.click('#wlacz');
   const tel = await Promise.all(Array.from({ length: 10 }, () => strona({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }, U + '/graj')));
   await zdj(tel[0], 'tel-wybor');
@@ -35,8 +36,5 @@ try {
   }
   await tv.waitForSelector('.karta', { timeout: 3000 }); await tv.waitForTimeout(500); await zdj(tv, 'tv-wynik');
   await tel[2].waitForSelector('#buz', { timeout: 12000 }); console.log('druga runda ruszyła');
-  // najdłuższy tekst prowadzącego mieści się na ekranie
-  const gora = await tv.evaluate(async () => { const { TEKSTY } = await import('/teksty.js'); const d = document.querySelector('.dymek'); d.textContent = Object.values(TEKSTY).flat().sort((a, b) => b.length - a.length)[0]; return d.getBoundingClientRect().top; });
-  await zdj(tv, 'tv-dlugi-dymek'); assert.ok(gora >= 0, 'dymek wychodzi poza ekran: ' + gora);
   assert.deepEqual(bledy, []); console.log('E2E OK');
 } catch (e) { console.log("BŁĘDY STRON:", bledy, "\nTV:", dziennik.join("\n")); throw e; } finally { await b.close(); srv.kill(); }
