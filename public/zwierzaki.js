@@ -2,7 +2,7 @@
 export const ZWIERZAKI = [
   { id: 'geralt', imie: 'Geralt', gatunek: 'kot bury', futro: '#8d8272', jasne: '#d9cdb8', ciemne: '#4d453b', uszy: 'szpic', cechy: ['pregi', 'wasy'], kolor: '#f2c14e' },
   { id: 'mokka', imie: 'Mokka', gatunek: 'owczarek niemiecki', futro: '#c08a4b', jasne: '#e6bd84', ciemne: '#2e2521', uszy: 'szpic-duze', cechy: ['maska', 'jezyk'], kolor: '#ff7a59' },
-  { id: 'jacus', imie: 'Jacuś', gatunek: 'świnka morska', futro: '#f3ece0', jasne: '#ffffff', ciemne: '#b5652b', uszy: 'platki', cechy: ['lata', 'jednooki', 'zeby'], kolor: '#7bdff2' },
+  { id: 'jacus', imie: 'Jacuś', gatunek: 'świnka morska', futro: '#29242f', jasne: '#d9742b', ciemne: '#1d1922', uszy: 'brak', cechy: ['swinka', 'zeby', 'jednooki', 'wasy'], kolor: '#7bdff2' },
   { id: 'bogdan', imie: 'Bogdan', gatunek: 'bóbr', futro: '#7a4a2a', jasne: '#c99a6b', ciemne: '#46280f', uszy: 'male', cechy: ['zeby', 'wasy'], kolor: '#9be564' },
   { id: 'halina', imie: 'Halina', gatunek: 'gęś', futro: '#fbfaf5', jasne: '#ffffff', ciemne: '#d8d4c6', uszy: 'brak', cechy: ['dziob'], kolor: '#ff9ecb' },
   { id: 'zdzich', imie: 'Zdzichu', gatunek: 'żubr', futro: '#5b3a26', jasne: '#a87f5f', ciemne: '#2f1c11', uszy: 'rogi', cechy: ['grzywa'], kolor: '#c9a0ff' },
