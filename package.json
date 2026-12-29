@@ -8,6 +8,12 @@
     "katalog": "node tools/katalog.js",
     "test": "node --test test/*.test.js"
   },
-  "engines": { "node": ">=20" },
-  "dependencies": { "qrcode": "^1.5.4", "ws": "^8.18.0" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "three": "^0.188.0",
+    "ws": "^8.18.0"
+  }
 }

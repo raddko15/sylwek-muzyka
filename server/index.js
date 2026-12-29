@@ -29,8 +29,8 @@ const gra = new Gra({
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
 
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
-const STRONY = { '/': '/tv.html', '/graj': '/telefon.html' };
-const PUBLIC = new URL('../public/', import.meta.url);
+const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/3d': '/scena3d.html' };
+const PUBLIC = new URL('../public/', import.meta.url), THREE = new URL('../node_modules/three/', import.meta.url);
 const serwer = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -46,8 +46,9 @@ const serwer = http.createServer(async (req, res) => {
       }));
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(l));
     }
-    const plik = new URL('.' + (STRONY[url.pathname] || url.pathname), PUBLIC);
-    if (!plik.href.startsWith(PUBLIC.href)) { res.writeHead(403); return res.end(); }
+    const baza = url.pathname.startsWith('/three/') ? THREE : PUBLIC;
+    const plik = new URL('.' + (baza === THREE ? url.pathname.slice(6) : STRONY[url.pathname] || url.pathname), baza);
+    if (!plik.href.startsWith(baza.href)) { res.writeHead(403); return res.end(); }
     const tresc = await readFile(plik);
     res.writeHead(200, { 'content-type': TYPY[extname(plik.pathname)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(tresc);
   } catch { res.writeHead(404); res.end('Nie ma takiej strony'); }

@@ -1,0 +1,10 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Próba sceny 3D</title>
+<link rel="stylesheet" href="/styl.css">
+<style>
+body{overflow:hidden}canvas{position:fixed;inset:0;display:block}
+#okno{position:fixed;left:50%;top:3vh;transform:translateX(-50%);width:min(62rem,72vw);min-height:5.4rem;padding:1rem 2rem;border-radius:1.8rem;background:var(--krem);color:var(--noc);font-size:2.1rem;line-height:1.15;font-weight:700;text-align:center;align-content:center;box-shadow:0 .5rem 0 #c9b98f}#okno s{visibility:hidden}
+#panel{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;width:94vw}#panel button{font:inherit;font-weight:700;font-size:.95rem;padding:.35rem .8rem;border:0;border-radius:1rem;background:#37246e;color:var(--krem);cursor:pointer}#panel button[aria-pressed=true]{background:var(--zloto);color:var(--noc)}
+#fps{position:fixed;right:1.2rem;top:1rem;font-size:1rem;opacity:.8}
+</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><div id="okno"><span></span><s></s></div><div id="fps"></div><div id="panel"></div><script type="module" src="/scena3d.js"></script></body></html>
