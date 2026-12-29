@@ -19,10 +19,11 @@ export function adresy() {
 const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1' });
 const klienci = new Set();
 const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
 const gra = new Gra({
   muzyka,
-  zmiana: () => { const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : tel); },
-  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4 } : {},
+  zmiana: () => { const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
@@ -61,7 +62,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'tv') { ws.tv = true; return wyslij(ws, gra.stan(true)); }
     if (m.typ === 'wroc') {
       ws.token = m.token; const g = gra.polaczenie(m.token, true);
-      if (!g) ws.token = null; wyslij(ws, { typ: 'ja', gracz: g || null }); return wyslij(ws, gra.stan());
+      if (!g) ws.token = null; wyslij(ws, { typ: 'ja', gracz: g || null }); return wyslij(ws, dla(ws, gra.stan()));
     }
     if (m.typ === 'dolacz' && !ws.tv && !ws.token) {
       const w = gra.dolacz(m.nick, m.zwierzak);
@@ -80,6 +81,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'ustaw') gra.ustaw(m);
     if (m.typ === 'start') gra.start();
     if (m.typ === 'pomin') gra.pomin();
+    if (m.typ === 'pauza') gra.pauza ? gra.wznow() : gra.zapauzuj();
     if (m.typ === 'lobby') gra.doLobby();
     if (m.typ === 'usun' && ws.tv) {
       const g = gra.gracze.find((x) => x.id === m.id); if (!g) return;

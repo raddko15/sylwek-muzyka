@@ -1,4 +1,4 @@
-import { QUIZ, EMOJI, PRAWDA, LICZBY, KTO, WYSTEPY } from '../data/pytania.js';
+import { QUIZ, EMOJI, PRAWDA, LICZBY, KTO, WYSTEPY, SONDA, TLUMACZ, PRZYSLOWIA, KALAMBURY } from '../data/pytania.js';
 import { shuffle } from './music.js';
 
 // ---- piosenki z utrudnieniem ----
@@ -12,6 +12,11 @@ export const UTRUDNIENIA = [
   { id: 'zolw', nazwa: 'Żółwie tempo', ikona: '🐢', opis: 'Magnetofonowi siadają baterie.', efekt: 'zolw' },
   { id: 'sciana', nazwa: 'Impreza u sąsiada', ikona: '🧱', opis: 'Słyszysz to przez ścianę.', mnoznik: 1.5, efekt: 'sciana' },
   { id: 'chwila', nazwa: 'Trzy sekundy', ikona: '⚡', opis: 'Muzyka gra tylko przez trzy sekundy!', mnoznik: 1.5, efekt: 'chwila' },
+  { id: 'lazienka', nazwa: 'Koncert w łazience', ikona: '🛁', opis: 'Echo jak pod prysznicem.', efekt: 'lazienka' },
+  { id: 'zacina', nazwa: 'Porysowana płyta', ikona: '💿', opis: 'Muzyka co chwilę się urywa.', mnoznik: 1.5, efekt: 'zacina' },
+  { id: 'radio', nazwa: 'Radio dziadka', ikona: '📻', opis: 'Fale krótkie, dźwięk jeszcze krótszy.', efekt: 'radio' },
+  { id: 'poszampanie', nazwa: 'Po szampanie', ikona: '🥴', opis: 'Melodia trochę się chwieje.', mnoznik: 1.5, efekt: 'poszampanie' },
+  { id: 'happyhour', nazwa: 'Happy hour', ikona: '🍹', opis: 'Pudło nic nie kosztuje. Strzelajcie!', kara: 0 },
 ].map((u) => ({ mnoznik: 1, kara: 20, efekt: null, ...u }));
 
 // ---- minigry między piosenkami ----
@@ -51,5 +56,18 @@ export const MINIGRY = [
   { id: 'karaoke', nazwa: 'Karaoke', ikona: '🎤', opis: 'Kto zgadł, ten śpiewa! Jeśli sala uzna występ, jest 80 punktów.', typ: 'wystep', muzyka: true, czas: 25000, moze: (g) => { const t = g.runda?.trafil; return g.polaczeni.length > 1 && g.polaczeni.some((x) => x.id === t); },
     start: (g) => { const id = g.runda.trafil; return { gwiazda: id, pytanie: `${nazwa(g, id)} śpiewa: ${g.runda.utwor.t}`, glosPytanie: 'Zaliczamy ten występ?', opcje: [{ t: '👏 Tak, brawo!' }, { t: '🙉 Moje uszy…' }], bez: [id] }; },
     licz: (g, b) => { const l = wpisy(b), tak = l.filter((o) => o.v === 0).length, ok = tak > 0 && tak * 2 >= l.length; return { podpis: ok ? 'Zaliczone!' : 'Sala mówi: nie', komentarz: `Za: ${tak}, przeciw: ${l.length - tak}`, punkty: ok ? { [b.gwiazda]: 80 } : {} }; } },
+  { id: 'sonda', nazwa: 'Mniejszość ma rację', ikona: '🐑', opis: 'Wybierz tak, jak mniej osób. Mniejszość dostaje po 40.', typ: 'wybor', czas: 10000, moze: (g) => g.polaczeni.length > 2, start: (g) => ({ pytanie: 'Co wybierze mniejszość?', opcje: shuffle(bierz(g, 'sonda', SONDA)).map((t) => ({ t })) }),
+    licz: (g, b) => { const ile = [0, 1].map((i) => wpisy(b).filter((o) => o.v === i).length), w = ile[0] === ile[1] || !ile[0] || !ile[1] ? -1 : ile[0] < ile[1] ? 0 : 1; return { podpis: w < 0 ? 'Nie ma mniejszości!' : b.opcje[w].t, komentarz: b.opcje.map((o, i) => `${o.t}: ${ile[i]}`).join(', '), punkty: w < 0 ? {} : Object.fromEntries(wpisy(b).filter((o) => o.v === w).map((o) => [o.id, 40])) }; } },
+  { id: 'unikat', nazwa: 'Samotny wilk', ikona: '🐺', opis: 'Wybierz numer, którego nikt inny nie wybierze. Za unikat 50 punktów.', typ: 'wybor', czas: 12000, moze: (g) => g.polaczeni.length > 1, start: (g) => ({ pytanie: 'Który numer będzie tylko Twój?', opcje: Array.from({ length: Math.min(8, g.polaczeni.length + 1) }, (_, i) => ({ t: String(i + 1) })) }),
+    licz: (g, b) => { const l = wpisy(b), ok = l.filter((o) => l.filter((x) => x.v === o.v).length === 1); return { podpis: ok.length ? ok.map((o) => nazwa(g, o.id)).join(', ') : 'Same stada!', komentarz: ok.length ? 'Nikt inny nie wybrał tego numeru' : 'Każdy numer się powtórzył', punkty: Object.fromEntries(ok.map((o) => [o.id, 50])) }; } },
+  { id: 'prezent', nazwa: 'Spóźniony Mikołaj', ikona: '🎁', opis: 'W pudełkach jest 80, 40, zero i minus 40. Skarpety też się liczą.', typ: 'wybor', czas: 10000, start: () => ({ pytanie: 'Które pudełko otwierasz?', opcje: ['czerwone', 'zielone', 'złote', 'podejrzanie miękkie'].map((x) => ({ t: `🎁 ${x}` })), w: shuffle([80, 40, 0, -40]) }),
+    licz: (g, b) => ({ podpis: `Najlepsze było ${b.opcje[b.w.indexOf(80)].t.slice(3)}`, komentarz: `Skarpety (−40) kryło ${b.opcje[b.w.indexOf(-40)].t.slice(3)}`, punkty: Object.fromEntries(wpisy(b).filter((o) => b.w[o.v]).map((o) => [o.id, b.w[o.v]])) }) },
+  { id: 'petarda', nazwa: 'Gorąca petarda', ikona: '🧨', opis: 'Podawaj dalej, zanim wybuchnie! Kto ją trzyma na końcu, traci 50, a reszta dostaje po 15.', typ: 'petarda', moze: (g) => g.polaczeni.length > 2, start: (g) => ({ trzyma: shuffle(g.polaczeni)[0].id, czas: 9000 + Math.random() * 11000 }),
+    licz: (g, b) => ({ podpis: `BUM! ${nazwa(g, b.trzyma)}`, komentarz: 'Wąsy odrosną do Wielkanocy.', punkty: Object.fromEntries(g.polaczeni.map((x) => [x.id, x.id === b.trzyma ? -50 : 15])) }) },
+  { id: 'tlumacz', nazwa: 'Tłumacz przysięgły', ikona: '📖', opis: 'Jaki hit przełożyłem słowo w słowo?', typ: 'wybor', czas: 15000, start: (g) => { const [p, t] = bierz(g, 'tlumacz', TLUMACZ); return { pytanie: `„${p}”`, ...zPoprawna(t, [t, ...shuffle(TLUMACZ.filter((x) => x[1] !== t)).slice(0, 3).map((x) => x[1])]) }; }, licz: trafieni(40, 20) },
+  { id: 'przyslowie', nazwa: 'Mądrości babci', ikona: '👵', opis: 'Dokończ przysłowie. Prawdziwe, nie takie, jak u Was w domu.', typ: 'wybor', czas: 12000, start: (g) => { const [p, ...w] = bierz(g, 'przyslowia', PRZYSLOWIA); return { pytanie: p, ...zPoprawna(w[0], w) }; }, licz: trafieni(30, 10) },
+  { id: 'balony', nazwa: 'Ile balonów?', ikona: '🎈', opis: 'Policz balony na ekranie. Najbliższy wynik wygrywa.', typ: 'liczba', czas: 14000, start: () => { const n = 17 + Math.floor(Math.random() * 25); return { pytanie: 'Ile balonów jest na telewizorze?', liczba: n, jednostka: '', balony: n }; }, licz: (g, b) => MINIGRY.find((m) => m.id === 'liczba').licz(g, b) },
+  { id: 'kalambury', nazwa: 'Kalambury', ikona: '🤐', opis: 'Jedna osoba pokazuje tytuł bez słów, reszta zgaduje na telefonach.', typ: 'wybor', czas: 45000, moze: (g) => g.polaczeni.length > 2, start: (g) => { const id = shuffle(g.polaczeni)[0].id, t = bierz(g, 'kalambury', KALAMBURY); return { gwiazda: id, bez: [id], tajne: t, pytanie: `${nazwa(g, id)} pokazuje tytuł!`, ...zPoprawna(t, [t, ...shuffle(KALAMBURY.filter((x) => x !== t)).slice(0, 5)]) }; },
+    licz: (g, b) => { const w = trafieni(40)(g, b), n = Object.keys(w.punkty).length; if (n) w.punkty[b.gwiazda] = Math.min(60, 20 * n); w.komentarz = `Zgadło osób: ${n}`; return w; } },
   wystep('taniec', 'Bitwa taneczna', '🕺', true), wystep('zwierzak', 'Teatr zwierzaków', '🎭', false), wystep('mina', 'Mistrz miny', '😬', false), wystep('toast', 'Toast wieczoru', '🥂', false),
 ].map((m) => ({ moze: () => true, ...m }));

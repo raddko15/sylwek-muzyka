@@ -9,7 +9,7 @@ const kat = process.argv[2] || null, ids = process.argv[3]?.split(',') || [...MI
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let zle = 0, port = 3500 + Math.floor(Math.random() * 400);
 async function jeden(id) {
   const PORT = port++, U = `http://localhost:${PORT}`, mini = MINIGRY.find((m) => m.id === id), bledy = [];
-  const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, ATRAPA: '1', SZYBKO: '1', BONUS: id } }); await new Promise((r) => setTimeout(r, 900)); const ctxs = [];
+  const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, ATRAPA: '1', SZYBKO: "1", BONUS: id } }); await new Promise((r) => setTimeout(r, 900)); const ctxs = [];
   try {
     const strona = async (o, u) => { const c = await b.newContext(o); ctxs.push(c); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => bledy.push(e.message)); await p.goto(u); return p; };
     const zdj = (p, n) => kat && p.screenshot({ path: `${kat}/${n}.png` });
@@ -22,16 +22,17 @@ async function jeden(id) {
     const zgaduj = async () => { for (let k = 0; k < 60; k++) { if (await tv.locator('.karta').count()) return; for (const t of tel) { if (await t.locator('[data-odp]').count()) { await t.tap(`[data-odp="${k % 8}"]`); break; } if (await t.locator('#buz').count()) { await t.tap('#buz').catch(() => {}); break; } } await tv.waitForTimeout(120); } };
     if (!mini) { await tel[1].waitForSelector('#buz'); await tv.waitForSelector('.mod'); await tv.waitForTimeout(500); await zdj(tv, 'b-' + id); await zgaduj(); await tv.waitForSelector('.karta'); }
     else {
-      for (let i = 0; i < 6 && !(await tv.locator('.bikona').count()); i++) { await tel[1].waitForSelector('#buz, .wys', {}); await zgaduj(); await tv.waitForSelector('.bikona, .beben', {}); if (!(await tv.locator('.bikona').count())) await tel[1].waitForSelector('#buz'); }
-      await tv.waitForSelector('.bikona'); await tv.waitForTimeout(400); if (id === 'quiz') await zdj(tv, 'b-zapowiedz');
-      const sel = { wybor: '[data-bonus]', wystep: '[data-bonus]', liczba: '#liczba', stuk: '#stukaj', refleks: '#refleks.teraz' }[mini.typ];
+      for (let i = 0; i < 6 && !(await tv.locator('.minirunda, .bikona').count()); i++) { await tel[1].waitForSelector('#buz, .wys', {}); await zgaduj(); await tv.waitForSelector('.minirunda, .bikona, .beben', {}); if (!(await tv.locator('.minirunda, .bikona').count())) await tel[1].waitForSelector('#buz'); }
+      if (id === 'quiz') { await tv.waitForSelector('.minirunda'); await tv.waitForTimeout(900); await zdj(tv, 'b-tytul'); } await tv.waitForSelector('.bikona'); await tv.waitForTimeout(400); if (id === 'quiz') await zdj(tv, 'b-zapowiedz');
+      const sel = { wybor: '[data-bonus]', wystep: '[data-bonus]', liczba: '#liczba', stuk: '#stukaj', refleks: '#refleks.teraz', petarda: '#petarda' }[mini.typ];
       if (mini.typ === 'wystep') { await tv.waitForSelector('#sek'); await tv.waitForTimeout(400); await zdj(tv, 'b-' + id); }
-      await Promise.any(tel.map((t) => t.waitForSelector(sel, { timeout: 25000 }))); if (mini.typ !== 'refleks') await tv.waitForTimeout(250);
+      await Promise.any(tel.map((t) => t.waitForSelector(sel, { timeout: 25000 }))); if (!['refleks', 'petarda'].includes(mini.typ)) await tv.waitForTimeout(250);
       if (mini.typ !== 'wystep') await zdj(tv, 'b-' + id); for (const t of tel) if (await t.locator(sel).count()) { await zdj(t, 'bt-' + id); break; }
       await Promise.all(tel.map(async (t, i) => {
         if (!(await t.locator(sel).count())) return;
         if (mini.typ === 'liczba') { await t.fill('#liczba', String(1900 + i)); await t.tap('#wyslijLiczbe'); }
         else if (mini.typ === 'stuk') for (let k = 0; k < 6; k++) await t.tap('#stukaj').catch(() => {});
+        else if (mini.typ === 'petarda') await t.tap('#petarda', { timeout: 1000 }).catch(() => {});
         else if (mini.typ === 'refleks') await t.tap('#refleks').catch(() => {});
         else await t.locator(sel).first().tap();
       }));

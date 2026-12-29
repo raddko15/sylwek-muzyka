@@ -6,7 +6,7 @@ import { shuffle } from './music.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 4500, utwor: 29000, odpowiedz: 10000, wynik: 7000, czekajNaTv: 15000, zapowiedz: 6000, wynikBonusu: 7000, glosowanie: 15000, bonusX: 1 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1 };
 // 100 punktów na starcie, potem coraz mniej, na końcu fragmentu 10.
 export const punktyPo = (ms, calosc = CZASY.utwor) => {
   const x = Math.min(1, Math.max(0, (ms - 1000) / (calosc - 1000)));
@@ -49,8 +49,22 @@ export class Gra {
     this.sprawdzCzyWszyscyOdpadli(); this.sprawdzCzyWszyscyOddali(); this.zmiana();
   }
   // ---- przebieg ----
-  zegar(ms, fn) { clearTimeout(this.timer); this.koniecFazy = Date.now() + ms; this.timer = setTimeout(fn, ms); }
-  stop() { clearTimeout(this.timer); this.koniecFazy = null; }
+  zegar(ms, fn) { clearTimeout(this.timer); this.pauza = null; this.poCzasie = fn; this.koniecFazy = Date.now() + ms; this.timer = setTimeout(fn, ms); }
+  stop() { clearTimeout(this.timer); this.pauza = null; this.poCzasie = null; this.koniecFazy = null; }
+  // Pauza zatrzymuje wszystko: zegar, punkty, odpowiedzi i muzykę na TV.
+  zapauzuj() {
+    if (this.pauza || !this.koniecFazy || ['lobby', 'koniec'].includes(this.faza)) return;
+    if (this.faza === 'gra') this.runda.minelo = this.minelo;
+    clearTimeout(this.timer); this.pauza = { zostalo: Math.max(0, this.koniecFazy - Date.now()), od: Date.now() }; this.zmiana();
+  }
+  wznow() {
+    const p = this.pauza; if (!p) return;
+    if (this.faza === 'gra') this.runda.start = Date.now();
+    if (this.bonus?.od) { const d = Date.now() - p.od; this.bonus.od += d; for (const o of Object.values(this.bonus.odp)) o.kiedy += d; }
+    this.zegar(p.zostalo, this.poCzasie);
+    if (this.faza === 'losowanie') this.graj();
+    this.sprawdzCzyWszyscyOdpadli(); this.sprawdzCzyWszyscyOddali(); this.zmiana();
+  }
   ustaw({ kategorie, cel, bonusy }) {
     if (this.faza !== 'lobby') return;
     if (Array.isArray(kategorie)) {
@@ -77,7 +91,7 @@ export class Gra {
       const p = await this.przygotuj(); if (sesja !== this.sesja) return;
       this.nastepna = null; this.nrRundy++;
       this.runda = { ...p, nr: this.nrRundy, mod: this.utrudnienie(this.nrRundy), minelo: 0, odpadli: [], odpowiada: null, tvGotowe: false, bebenGotowy: false };
-      this.zegar(this.czasy.losowanie, () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
+      this.zegar(this.czasy.losowanie + (this.runda.mod.id ? this.czasy.utrudnienie : 0), () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
       this.zmiana();
     } catch (e) {
       if (sesja !== this.sesja) return;
@@ -87,21 +101,26 @@ export class Gra {
   // Zegar punktów rusza dopiero, gdy TV ma wczytaną muzykę.
   tvGotowe(audio) { if (this.runda?.audio === audio && this.faza === 'losowanie') { this.runda.tvGotowe = true; this.graj(); } }
   graj(mimoTv = false) {
-    const r = this.runda; if (this.faza === 'odpowiedz' || (r.bebenGotowy && (r.tvGotowe || mimoTv) && this.faza === 'losowanie')) {
+    const r = this.runda; if (this.pauza) return;
+    if (this.faza === 'losowanie') { // muzyka wczytana i bęben stoi: 3, 2, 1, 0…
+      if (r.bebenGotowy && (r.tvGotowe || mimoTv)) { this.faza = 'odliczanie'; this.zegar(this.czasy.odliczanie, () => this.graj()); this.zmiana(); }
+      return;
+    }
+    if (this.faza === 'odpowiedz' || this.faza === 'odliczanie') {
       this.faza = 'gra'; r.odpowiada = null; r.start = Date.now();
       this.zegar(this.czasy.utwor - r.minelo, () => this.wynik(null)); this.przygotuj(); this.zmiana();
     }
   }
-  get minelo() { const r = this.runda; return !r ? 0 : this.faza === 'gra' ? r.minelo + Date.now() - r.start : r.minelo; }
+  get minelo() { const r = this.runda; return !r ? 0 : this.faza === 'gra' && !this.pauza ? r.minelo + Date.now() - r.start : r.minelo; }
   zglos(token) {
     const g = this.gracz(token);
-    if (!g || this.faza !== 'gra' || this.runda.odpadli.includes(g.id)) return false;
+    if (!g || this.pauza || this.faza !== 'gra' || this.runda.odpadli.includes(g.id)) return false;
     const r = this.runda; r.minelo = this.minelo; r.stawka = Math.round(punktyPo(r.minelo, this.czasy.utwor) * r.mod.mnoznik / 5) * 5; r.odpowiada = g.id;
     this.faza = 'odpowiedz'; this.zegar(this.czasy.odpowiedz, () => this.odpowiedz(token, -1)); this.zmiana(); return true;
   }
   odpowiedz(token, nr) {
     const g = this.gracz(token); const r = this.runda;
-    if (!g || this.faza !== 'odpowiedz' || r.odpowiada !== g.id) return;
+    if (!g || (this.pauza && nr >= 0) || this.faza !== 'odpowiedz' || r.odpowiada !== g.id) return;
     if (nr === r.poprawna) {
       g.punkty += r.stawka;
       const ofiara = r.mod.kradziez && this.gracze.filter((x) => x !== g && x.punkty > 0).sort((a, b) => b.punkty - a.punkty)[0];
@@ -114,7 +133,7 @@ export class Gra {
   }
   ktosMozeGrac() { return this.polaczeni.some((g) => !this.runda.odpadli.includes(g.id)); }
   // Gdy ktoś wyjdzie, a cała reszta już spudłowała, nie ma na co czekać.
-  sprawdzCzyWszyscyOdpadli() { if (this.faza === 'gra' && this.polaczeni.length && !this.ktosMozeGrac()) this.wynik(null); }
+  sprawdzCzyWszyscyOdpadli() { if (!this.pauza && this.faza === 'gra' && this.polaczeni.length && !this.ktosMozeGrac()) this.wynik(null); }
   wynik(g) {
     this.runda.minelo = this.minelo; this.runda.trafil = g?.id || null; this.runda.odpowiada = null; this.faza = 'wynik';
     this.zegar(this.czasy.wynik, () => this.dalej()); this.zmiana();
@@ -131,7 +150,10 @@ export class Gra {
     return this.nowaRunda();
   }
   pomin() {
-    if (this.faza === 'gra') this.wynik(null);
+    if (this.pauza) return;
+    if (this.faza === 'gra') return this.wynik(null);
+    if (this.faza === 'wynik') return this.dalej();
+    if (this.faza === 'bonus' && this.bonus.etap === 'tytul') return;
     if (this.faza === 'bonus') { this.poBonusie = true; this.dalej(); }
   }
   // ---- bonusy ----
@@ -154,26 +176,28 @@ export class Gra {
   }
   startBonusu(m) {
     this.faza = 'bonus'; this.wstrzymana = false; this.poBonusie = true;
-    this.bonus = { m, odp: {}, etap: 'zapowiedz', bez: [], tylko: null, ...m.start(this) };
-    this.zegar(this.czasy.zapowiedz, () => this.trwaj()); this.przygotuj(); this.zmiana();
+    this.bonus = { m, odp: {}, etap: 'tytul', bez: [], tylko: null, ...m.start(this) };
+    // napis MINIRUNDA → zasady z odliczaniem → gra
+    this.zegar(this.czasy.tytul, () => { this.bonus.etap = 'zapowiedz'; this.zegar(this.czasy.zapowiedz, () => { this.bonus.etap = 'odliczanie'; this.zegar(this.czasy.odliczanie, () => this.trwaj()); this.zmiana(); }); this.zmiana(); }); this.przygotuj(); this.zmiana();
   }
   trwaj() {
     const b = this.bonus, x = this.czasy.bonusX; b.etap = 'trwa'; b.od = Date.now();
     if (b.m.typ === 'refleks') this.zegar((2000 + Math.random() * 4500) * x, () => { b.swiatlo = true; b.od = Date.now(); this.zegar(b.m.czas * x, () => this.wynikBonusu()); this.zmiana(); });
-    else this.zegar(b.m.czas * x, () => (b.m.typ === 'wystep' ? this.glosowanie() : this.wynikBonusu()));
+    else this.zegar((b.czas || b.m.czas) * x, () => (b.m.typ === 'wystep' ? this.glosowanie() : this.wynikBonusu()));
     this.zmiana();
   }
   glosowanie() { this.bonus.etap = 'glosowanie'; this.bonus.od = Date.now(); this.zegar(this.czasy.glosowanie, () => this.wynikBonusu()); this.zmiana(); }
   uprawnieni() { const b = this.bonus; return this.polaczeni.filter((g) => !b.bez.includes(g.id) && (!b.tylko || b.tylko.includes(g.id))); }
   bonusOdpowiedz(token, v) {
     const g = this.gracz(token), b = this.bonus;
-    if (!g || this.faza !== 'bonus' || !Number.isInteger(v) || !this.uprawnieni().includes(g)) return;
+    if (!g || this.pauza || this.faza !== 'bonus' || !Number.isInteger(v) || !this.uprawnieni().includes(g)) return;
     const typ = b.m.typ, kiedy = Date.now();
     if (typ === 'stuk') {
       if (b.etap !== 'trwa' || v < 1) return;
       const o = (b.odp[g.id] ||= { v: 0, kiedy }); o.v = Math.min(o.v + Math.min(v, 20), 5 + Math.ceil((kiedy - b.od) / 1000 * 16)); // palec ma swoje granice
       return this.zmiana();
     }
+    if (typ === 'petarda') { if (b.etap === 'trwa' && b.trzyma === g.id) { this.podajPetarde(); this.zmiana(); } return; }
     if (b.odp[g.id]) return;
     if (typ === 'refleks') { if (b.etap !== 'trwa') return; v = b.swiatlo ? kiedy - b.od : -1; }
     else if (typ === 'liczba') { if (b.etap !== 'trwa' || Math.abs(v) > 1e9) return; }
@@ -183,8 +207,11 @@ export class Gra {
     }
     b.odp[g.id] = { v, kiedy }; this.sprawdzCzyWszyscyOddali(); this.zmiana();
   }
+  podajPetarde() { const b = this.bonus, inni = this.polaczeni.filter((g) => g.id !== b.trzyma); if (inni.length) b.trzyma = shuffle(inni)[0].id; }
   sprawdzCzyWszyscyOddali() {
-    const b = this.bonus; if (this.faza !== 'bonus' || b.m.typ === 'stuk' || !(b.etap === 'glosowanie' || (b.etap === 'trwa' && b.m.typ !== 'wystep'))) return;
+    const b = this.bonus; if (this.pauza || this.faza !== 'bonus') return;
+    if (b.m.typ === 'petarda') { if (b.etap !== 'wynik' && !this.polaczeni.some((g) => g.id === b.trzyma)) this.podajPetarde(); return; }
+    if (b.m.typ === 'stuk' || !(b.etap === 'glosowanie' || (b.etap === 'trwa' && b.m.typ !== 'wystep'))) return;
     const u = this.uprawnieni(); if (u.every((g) => b.odp[g.id])) this.wynikBonusu();
   }
   wynikBonusu() {
@@ -192,10 +219,12 @@ export class Gra {
     for (const g of this.gracze) if (b.wynik.punkty[g.id]) g.punkty = Math.max(0, g.punkty + b.wynik.punkty[g.id]);
     this.zegar(this.czasy.wynikBonusu, () => this.dalej()); this.zmiana();
   }
-  widokBonusu() {
+  // Hasło do kalamburów widzi tylko osoba, która pokazuje.
+  tajne(token) { const b = this.bonus; return this.faza === 'bonus' && b.tajne && b.etap === 'trwa' && this.gracz(token)?.id === b.gwiazda ? b.tajne : null; }
+  widokBonusu(dlaTv) {
     const b = this.bonus; if (!b || this.faza !== 'bonus') return null;
-    const { id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka } = b.m, zap = b.etap === 'zapowiedz', koniec = b.etap === 'wynik';
-    return { id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka, etap: b.etap, pytanie: zap ? null : b.pytanie, glosPytanie: b.glosPytanie, opcje: zap ? null : b.opcje, gwiazda: b.gwiazda, tylko: b.tylko, bez: b.bez, nieSiebie: b.nieSiebie, swiatlo: b.swiatlo,
+    const { id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka } = b.m, zap = ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap), koniec = b.etap === 'wynik';
+    return { ...(dlaTv && !zap ? { balony: b.balony } : {}), trzyma: zap ? undefined : b.trzyma, id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka, etap: b.etap, pytanie: zap ? null : b.pytanie, glosPytanie: b.glosPytanie, opcje: zap ? null : b.opcje, gwiazda: b.gwiazda, tylko: b.tylko, bez: b.bez, nieSiebie: b.nieSiebie, swiatlo: b.swiatlo,
       odpowiedzieli: Object.keys(b.odp), stuki: typ === 'stuk' ? Object.values(b.odp).reduce((x, o) => x + o.v, 0) : undefined, ...(koniec ? { wynik: b.wynik, poprawna: b.poprawna } : {}) };
   }
   // ---- nagrody ----
@@ -216,8 +245,8 @@ export class Gra {
     const r = this.runda; const jawne = ['wynik', 'koniec', 'bonus'].includes(this.faza);
     return {
       typ: 'stan', faza: this.faza, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
-      lider: this.lider?.id || null, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(),
-      zostalo: this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
+      lider: this.lider?.id || null, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza,
+      zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, ...g }) => g),
       runda: r && {
         nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, odpadli: r.odpadli, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,

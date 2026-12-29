@@ -34,3 +34,4 @@ button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}butt
 .radosc .akc-muszka{transform-origin:50% 50%;animation:smiglo .5s linear infinite}@keyframes smiglo{to{transform:rotate(360deg)}}.tanczy .akc-muszka{transform-origin:50% 50%;animation:pulsuje .5s infinite alternate}
 .radosc .akc-szalik .kraniec{animation:majta .25s ease-in-out infinite alternate}@keyframes majta{from{transform:rotate(-14deg)}to{transform:rotate(34deg)}}
 .radosc .akc-peleryna,.tanczy .akc-peleryna{transform-origin:50% 0;animation:powiew .5s ease-in-out infinite alternate}@keyframes powiew{from{transform:skewX(-9deg)}to{transform:skewX(9deg) scale(1.12,1.04)}}
+.odliczanie b{display:block;font-size:min(46vh,60vw);line-height:.85;color:var(--zloto);animation:cyfra .5s cubic-bezier(.2,1.5,.5,1)}@keyframes cyfra{from{transform:scale(2.4) rotate(-14deg);opacity:0}}

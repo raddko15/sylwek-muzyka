@@ -13,7 +13,7 @@ const spij = (ms) => new Promise((r) => setTimeout(r, ms));
 const runda = (n) => ({ kategoria: { id: 'x' }, utwor: { w: 'W', t: 'T' + n }, audio: '/audio/' + n, opcje: [...'abcdefgh'], poprawna: 3 });
 function nowa(ile = 2, czasy = {}) {
   let n = 0;
-  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, ...czasy } });
+  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, ...czasy } });
   const g = Array.from({ length: ile }, (_, i) => gra.dolacz('G' + i, ZWIERZAKI[i].id).gracz);
   return { gra, g };
 }
@@ -96,7 +96,7 @@ test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dym
 });
 // ---- bonusy i nagrody ----
 async function wBonusie(id, ile = 3) {
-  const { gra, g } = nowa(ile, { zapowiedz: 5, wynikBonusu: 15, glosowanie: 400, bonusX: 0.02 }); gra.wymus = id; gra.start(); await doGry(gra);
+  const { gra, g } = nowa(ile, { tytul: 3, zapowiedz: 5, wynikBonusu: 15, glosowanie: 400, bonusX: 0.02 }); gra.wymus = id; gra.start(); await doGry(gra);
   g[1].punkty = 100; gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 3); g[2].punkty = 0;
   while (gra.faza !== 'bonus') await spij(1); return { gra, g };
 }
@@ -104,7 +104,7 @@ test('każda minigra: startuje, przyjmuje odpowiedzi, nie zdradza wyniku i gra t
   for (const m of MINIGRY) {
     const { gra, g } = await wBonusie(m.id); assert.equal(gra.bonus.m.id, m.id);
     assert.equal(gra.stan().bonus.pytanie, null, 'pytanie dopiero po zapowiedzi');
-    while (gra.bonus.etap === 'zapowiedz') await spij(1);
+    while (['tytul', 'zapowiedz', 'odliczanie'].includes(gra.bonus.etap)) await spij(1);
     if (m.typ === 'wystep') while (gra.bonus.etap === 'trwa') await spij(1);
     if (m.typ === 'refleks') while (!gra.bonus.swiatlo) await spij(1);
     assert.equal(gra.stan().bonus.poprawna, undefined); assert.equal(gra.stan().bonus.wynik, undefined);
@@ -115,7 +115,7 @@ test('każda minigra: startuje, przyjmuje odpowiedzi, nie zdradza wyniku i gra t
   }
 });
 test('minigra kończy się sama, gdy nikt nie odpowiada', async () => {
-  for (const id of ['quiz', 'karaoke', 'refleks', 'robin', 'szampan', 'liczba', 'kto', 'taniec']) { const { gra } = await wBonusie(id); gra.czasy.glosowanie = 10; for (let i = 0; gra.faza === 'bonus' && i < 500; i++) await spij(2); assert.equal(gra.faza, 'losowanie', id); gra.stop(); gra.sesja++; }
+  for (const id of ['petarda', 'balony', 'kalambury', 'sonda', 'quiz', 'karaoke', 'refleks', 'robin', 'szampan', 'liczba', 'kto', 'taniec']) { const { gra } = await wBonusie(id); gra.czasy.glosowanie = 10; for (let i = 0; gra.faza === 'bonus' && i < 500; i++) await spij(2); assert.equal(gra.faza, 'losowanie', id); gra.stop(); gra.sesja++; }
 });
 test('karaoke: śpiewa ten, kto zgadł, i nie głosuje na siebie', async () => {
   const { gra, g } = await wBonusie('karaoke'); while (gra.bonus.etap !== 'glosowanie') await spij(1); assert.equal(gra.bonus.gwiazda, g[0].id);
@@ -146,4 +146,30 @@ test('nagroda: wybór z trzech, zostaje po rewanżu, można zdjąć', async () =
 test('pytania: komplet i bez powtórzonych odpowiedzi', () => {
   for (const q of QUIZ) { assert.equal(q.length, 5); assert.equal(new Set(q).size, 5, q[0]); } assert.equal(new Set(EMOJI.map((e) => e[1])).size, EMOJI.length);
   for (const p of PRAWDA) assert.equal(typeof p[1], 'boolean'); for (const l of LICZBY) assert.ok(Number.isInteger(l[1]));
+});
+test('pauza zatrzymuje zegar, punkty i odpowiedzi, a potem wszystko rusza dalej', async () => {
+  const { gra, g } = nowa(3); gra.start(); await doGry(gra); gra.zapauzuj(); const m = gra.minelo; await spij(450);
+  assert.equal(gra.faza, 'gra'); assert.equal(gra.minelo, m); assert.equal(gra.zglos(g[0].token), false);
+  g.forEach((x) => gra.polaczenie(x.token, false)); g.forEach((x) => gra.polaczenie(x.token, true)); assert.equal(gra.faza, 'gra'); assert.ok(gra.pauza);
+  gra.wznow(); assert.ok(gra.zglos(g[0].token)); gra.zapauzuj(); gra.odpowiedz(g[0].token, 3); await spij(100); assert.equal(gra.faza, 'odpowiedz');
+  gra.wznow(); gra.odpowiedz(g[0].token, 3); assert.equal(gra.faza, 'wynik'); gra.zapauzuj(); await spij(50); assert.equal(gra.faza, 'wynik'); gra.wznow(); while (gra.faza === 'wynik') await spij(5); gra.stop();
+});
+test('pauza podczas losowania nie gubi rundy', async () => {
+  const { gra } = nowa(); gra.start(); while (!gra.runda) await spij(1); gra.zapauzuj(); gra.tvGotowe(gra.runda.audio); await spij(40); assert.equal(gra.faza, 'losowanie');
+  gra.wznow(); for (let i = 0; gra.faza !== 'gra' && i < 50; i++) await spij(5); assert.equal(gra.faza, 'gra'); gra.stop();
+});
+test('petarda: podaje tylko trzymający, wybuch kosztuje', async () => {
+  const { gra, g } = await wBonusie('petarda'); while (gra.bonus.etap !== 'trwa') await spij(1);
+  const kto = g.find((x) => x.id === gra.bonus.trzyma), inny = g.find((x) => x !== kto); gra.bonusOdpowiedz(inny.token, 1); assert.equal(gra.bonus.trzyma, kto.id);
+  gra.bonusOdpowiedz(kto.token, 1); assert.notEqual(gra.bonus.trzyma, kto.id); const t = g.find((x) => x.id === gra.bonus.trzyma); gra.polaczenie(t.token, false); assert.notEqual(gra.bonus.trzyma, t.id); gra.stop();
+});
+test('hasło do kalamburów i liczba balonów nie wyciekają na telefony', async () => {
+  const { gra, g } = await wBonusie('kalambury'); while (gra.bonus.etap !== 'trwa') await spij(1); const b = gra.bonus;
+  for (const x of g) assert.equal(gra.tajne(x.token), x.id === b.gwiazda ? b.tajne : null); assert.equal(gra.stan().bonus.tajne, undefined); gra.stop();
+  const z = await wBonusie('balony'); while (z.gra.bonus.etap !== 'trwa') await spij(1); assert.equal(z.gra.stan().bonus.balony, undefined); assert.ok(z.gra.stan(true).bonus.balony); z.gra.stop();
+});
+test('każda runda zaczyna się od odliczania, a pudło nie odlicza od nowa', async () => {
+  const fazy = []; const { gra, g } = nowa(2, { odliczanie: 30 }); gra.zmiana = () => { const f = gra.faza + (gra.bonus?.etap || ''); if (fazy.at(-1) !== f) fazy.push(f); };
+  gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); assert.deepEqual(fazy, ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'gra']); gra.stop();
+  const z = await wBonusie('quiz'); while (z.gra.bonus.etap !== 'odliczanie') await spij(1); assert.equal(z.gra.stan().bonus.pytanie, null); z.gra.stop();
 });
