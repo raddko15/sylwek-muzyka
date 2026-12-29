@@ -26,7 +26,7 @@ function mow(pula, ja, min) {
 // W dłuższych momentach Baltazar sam zagaduje.
 setInterval(() => {
   if (!s || !wlaczone || document.hidden) return; const cisza = performance.now() - mowaOd;
-  if (s.polnoc) { if (cisza > 13000 && (s.polnoc.etap === 'po' || doPolnocy() > 14000)) mow(s.polnoc.etap === 'po' ? 'polnocPo' : 'polnocPrzed'); return; }
+  if (s.polnoc) { if (cisza > (s.polnoc.etap === 'po' ? 13000 : 20000) && (s.polnoc.etap === 'po' || doPolnocy() > 14000)) mow(s.polnoc.etap === 'po' ? 'polnocPo' : 'polnocPrzed'); return; }
   if (s.pauza) return;
   if (s.faza === 'lobby' && cisza > 24000) mow(Math.random() < 0.45 ? 'ciekawostka' : 'lobby');
   if (s.faza === 'gra' && cisza > 13000) mow(minelo() > 14000 ? 'graDlugo' : 'gra');
@@ -272,7 +272,7 @@ function petlaPolnocy(dp) {
   requestAnimationFrame(petla); if (!s) return;
   if (M.gra && M.analiza) { dane ||= new Uint8Array(M.analiza.frequencyBinCount); M.analiza.getByteFrequencyData(dane); document.documentElement.style.setProperty('--bas', ((dane[1] + dane[2] + dane[3]) / 765).toFixed(2)); } else document.documentElement.style.setProperty('--bas', 0);
   const dp = doPolnocy(), zn = $('#doPolnocy'), pokaz = !s.polnoc && dp < 3600000 && wlaczone; if (zn.hidden === pokaz) zn.hidden = !pokaz; if (pokaz) zn.lastChild.textContent = zegar(dp);
-  if (wlaczone && !s.polnoc && !s.pauza) { const min = [5, 10, 30].find((x) => dp <= x * 60000 && poprzDp > x * 60000); if (min) { kwestia = ''; mow('polnocMinuty', null, min); } } poprzDp = dp;
+  if (wlaczone && !s.polnoc && !s.pauza) { const min = [10, 30].find((x) => dp <= x * 60000 && poprzDp > x * 60000); if (min) { kwestia = ''; mow('polnocMinuty', null, min); } } poprzDp = dp;
   if (s.polnoc && wlaczone) petlaPolnocy(dp); else if (s.pauza) return;
   mowienie();
   if ($('#odl')) { const n = String(Math.max(0, Math.ceil(zostalo() / (s.czasy.odliczanie / 4)) - 1)), e = $('#odl'); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; n === '0' ? graj.gong() : graj.pik(); } }

@@ -55,7 +55,7 @@ Testy: `node test/gra3d.mjs [katalog] [bonus albo koniec]` i `node test/scena3d.
 
 ## Północ, gala, rzuty i własne playlisty
 
-- **Północ:** o 23:58 gra sama staje, odlicza do zera i składa życzenia. Liczy się zegar komputera z grą. Przycisk „Próba północy” w poczekalni pokazuje całość w 25 sekund.
+- **Północ:** o 23:55 gra sama staje, odlicza do zera i składa życzenia. Liczy się zegar komputera z grą. Przycisk „Próba północy” w poczekalni pokazuje całość w 25 sekund.
 - **Rzuty:** na telefonie wybierz pomidora, kapeć, serce albo konfetti i stuknij w zwierzaka lub Baltazara.
 - **Gala:** po ostatniej piosence każdy gracz dostaje tytuł z prawdziwych wyników gry.
 - **Playlisty:** „+ Własna playlista” w poczekalni, na TV albo na telefonie osoby prowadzącej stolik. Wpisz nazwę lub wklej link do publicznej playlisty z Deezera. Zapisują się w `data/moje-playlisty.json`.
