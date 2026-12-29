@@ -19,10 +19,18 @@ Potrzebny jest [Node.js 20+](https://nodejs.org) i internet (fragmenty piosenek 
 
 Kto pierwszy wciśnie „ZNAM TO!”, zatrzymuje muzykę i ma 10 s na wybór z 8 odpowiedzi. Stawka spada od 100 do 10 punktów. Pudło kosztuje 20 punktów i kończy tę rundę dla gracza. Wygrywa pierwszy z 1000 (lub 500) punktów.
 
+## Bonusy i nagrody
+
+Co trzecią piosenkę dzieje się coś specjalnego, a w ustawieniach można wybrać „Dużo” albo „Bez”. Jest 15 minigier (m.in. karaoke, quiz, emoji, refleks, szampan, Robin Hood, bitwa taneczna) i 8 utrudnień piosenek (podwójna stawka, va banque, złodziej, od tyłu, turbo, żółwie tempo, przez ścianę, trzy sekundy). Lider może pominąć każdy bonus.
+
+Zwycięzca gry wybiera jedno z trzech akcesoriów. Zostaje na kolejne gry, dopóki działa serwer. W poczekalni można je zakładać i zdejmować.
+
+Jeden bonus wypróbujesz tak: `BONUS=karaoke npm start` (identyfikatory są w `server/bonusy.js`). Własne pytania dopiszesz w `data/pytania.js`, a teksty prowadzącego w `public/teksty.js`.
+
 ## Piosenki
 
 Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2 minut); na końcu zobaczysz, czego Deezer nie ma.
 
 ## Testy
 
-`npm test` sprawdza zasady, `node test/e2e.mjs` całą grę z 10 telefonami (wymaga Playwrighta), a `ATRAPA=1 npm start` uruchamia grę bez internetu, z melodyjką zamiast piosenek.
+`npm test` sprawdza zasady, `node test/e2e.mjs` całą grę z 10 telefonami, `node test/bonusy.mjs` każdy bonus, a `node test/nagroda.mjs` wygraną i nagrodę (wymagają Playwrighta), a `ATRAPA=1 npm start` uruchamia grę bez internetu, z melodyjką zamiast piosenek.

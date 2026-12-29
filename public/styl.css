@@ -24,3 +24,13 @@ button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}butt
 @keyframes machL{to{transform:rotate(75deg)}}@keyframes machP{to{transform:rotate(-75deg)}}@keyframes skok{to{transform:translateY(-34px) scaleY(1.05)}}
 @keyframes nie{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}@keyframes mysl{from{transform:rotate(-9deg)}to{transform:rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:4s!important}}
+/* akcesoria: każde ma swój gest, gdy zwierzak się cieszy */
+.akc{transform-box:fill-box;transform-origin:50% 100%}.akc-szalik .kraniec{transform-box:fill-box;transform-origin:50% 0;animation:majta 2s ease-in-out infinite alternate}.akc-mikolaj{transform-origin:85% 100%}
+.radosc .akc-cylinder{animation:podrzut 1.5s cubic-bezier(.3,0,.5,1) infinite}@keyframes podrzut{0%,15%,85%,100%{transform:none}50%{transform:translateY(-95px) rotate(360deg)}84%{transform:translateY(4px) rotate(360deg)}}
+.radosc .akc-korona{animation:wiruje 1.4s ease-in-out infinite}@keyframes wiruje{0%,100%{transform:none}25%{transform:translateY(-26px) scaleX(0)}50%{transform:translateY(-34px) scaleX(-1)}75%{transform:translateY(-26px) scaleX(0)}}
+.radosc .akc-mikolaj,.tanczy .akc-cylinder{animation:uchyl 1.6s ease-in-out infinite}@keyframes uchyl{0%,30%,100%{transform:none}60%{transform:translateY(-26px) rotate(24deg)}}
+.radosc .akc-sluchawki,.tanczy .akc-sluchawki{transform-origin:50% 50%;animation:pulsuje .4s infinite alternate}@keyframes pulsuje{to{transform:scale(1.09)}}
+.radosc .akc-okulary{animation:zsun 1.7s ease-in-out infinite}@keyframes zsun{0%,25%,100%{transform:none}45%,80%{transform:translateY(18px) rotate(-6deg)}}
+.radosc .akc-muszka{transform-origin:50% 50%;animation:smiglo .5s linear infinite}@keyframes smiglo{to{transform:rotate(360deg)}}.tanczy .akc-muszka{transform-origin:50% 50%;animation:pulsuje .5s infinite alternate}
+.radosc .akc-szalik .kraniec{animation:majta .25s ease-in-out infinite alternate}@keyframes majta{from{transform:rotate(-14deg)}to{transform:rotate(34deg)}}
+.radosc .akc-peleryna,.tanczy .akc-peleryna{transform-origin:50% 0;animation:powiew .5s ease-in-out infinite alternate}@keyframes powiew{from{transform:skewX(-9deg)}to{transform:skewX(9deg) scale(1.12,1.04)}}

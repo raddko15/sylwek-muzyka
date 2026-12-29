@@ -22,8 +22,10 @@ const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m));
 const gra = new Gra({
   muzyka,
   zmiana: () => { const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : tel); },
-  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500 } : {},
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4 } : {},
+  wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
+if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
 
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
 const STRONY = { '/': '/tv.html', '/graj': '/telefon.html' };
@@ -68,6 +70,9 @@ wss.on('connection', (ws) => {
     }
     if (m.typ === 'zglos') return gra.zglos(ws.token);
     if (m.typ === 'odpowiedz') return Number.isInteger(m.nr) && m.nr >= 0 && gra.odpowiedz(ws.token, m.nr);
+    if (m.typ === 'bonus') return gra.bonusOdpowiedz(ws.token, m.v);
+    if (m.typ === 'nagroda') return gra.nagroda(ws.token, m.id);
+    if (m.typ === 'zaloz') return gra.zaloz(ws.token, m.id);
     if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
     const ja = gra.gracz(ws.token);
     if (m.typ === 'wyjdz' && ja && gra.faza === 'lobby') { ws.token = null; gra.usun(ja.id); return wyslij(ws, { typ: 'ja', gracz: null }); }

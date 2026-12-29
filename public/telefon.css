@@ -10,3 +10,6 @@ input{width:100%;font-size:22px;font-weight:800;padding:12px 16px;border-radius:
 .czas{height:12px;border-radius:9px;background:var(--sala);overflow:hidden}.czas i{display:block;height:100%;background:var(--zloto);transform-origin:left;animation:ubywa linear forwards}@keyframes ubywa{from{transform:scaleX(var(--od))}to{transform:scaleX(0)}}
 .kats{display:flex;flex-wrap:wrap;gap:7px}details summary{font-weight:800;padding:8px 0;cursor:pointer}
 #toast,#siec{position:fixed;left:16px;right:16px;top:12px;background:var(--koral);color:var(--noc);font-weight:800;padding:12px 16px;border-radius:14px;z-index:9;text-align:center}
+.wielki{flex:1;width:100%;min-height:55vh;border-radius:36px;background:var(--scena);font-size:60px;line-height:1.1}.wielki small{display:block;font-size:22px}.wielki.teraz{background:var(--mieta);color:var(--noc)}#stukaj{background:var(--zloto);color:var(--noc);font-size:110px}#stukaj:active{transform:scale(.96)}
+.nagrody{display:grid;gap:10px;flex:1}.nagrody button{background:var(--sala);display:flex;align-items:center;gap:18px;padding:26px 18px 10px;text-align:left;font-size:22px;overflow:hidden}.nagrody .zwierz{width:88px;flex:none}.nagrody small{display:block;font-weight:500;font-size:16px;color:var(--cichy)}.szafa{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.odp.duze button{font-size:26px;text-align:center}
