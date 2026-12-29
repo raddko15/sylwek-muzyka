@@ -35,5 +35,8 @@ try {
   }
   await tv.waitForSelector('.karta', { timeout: 3000 }); await tv.waitForTimeout(500); await zdj(tv, 'tv-wynik');
   await tel[2].waitForSelector('#buz', { timeout: 12000 }); console.log('druga runda ruszyła');
+  // najdłuższy tekst prowadzącego mieści się na ekranie
+  const gora = await tv.evaluate(async () => { const { TEKSTY } = await import('/teksty.js'); const d = document.querySelector('.dymek'); d.textContent = Object.values(TEKSTY).flat().sort((a, b) => b.length - a.length)[0]; return d.getBoundingClientRect().top; });
+  await zdj(tv, 'tv-dlugi-dymek'); assert.ok(gora >= 0, 'dymek wychodzi poza ekran: ' + gora);
   assert.deepEqual(bledy, []); console.log('E2E OK');
 } catch (e) { console.log("BŁĘDY STRON:", bledy, "\nTV:", dziennik.join("\n")); throw e; } finally { await b.close(); srv.kill(); }

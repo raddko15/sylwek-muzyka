@@ -2,22 +2,27 @@ import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
 import { zwierz, esc } from './rysuj.js';
 import { graj, audio } from './dzwieki.js';
 import { polacz } from './polacz.js';
+import { Prowadzacy } from './teksty.js';
 
 const $ = (s) => document.querySelector(s);
 const Z = Object.fromEntries(ZWIERZAKI.map((z) => [z.id, z]));
 const los = (a) => a[Math.floor(Math.random() * a.length)];
-const TEKSTY = {
-  lobby: ['Skanujcie kod i wybierajcie futro!', 'Garnitur wyprasowany, możemy zaczynać.', 'Kto nie skanuje, ten zmywa.'],
-  losowanie: ['Kręcimy! Co tam dziś w norze grają?', 'Bęben poszedł. Łapy na telefony!', 'Uwaga, uszy do góry!'],
-  gra: ['Znacie to? Wciskajcie!', 'Im dłużej czekasz, tym mniej punktów.', 'Moja babcia już by wiedziała.', 'Nóżka sama chodzi!'],
-  odpowiedz: ['Pewny głos… czy pewna wpadka?', 'Osiem opcji, jedna prawda.', 'Cisza na sali, ktoś myśli!'],
-  trafil: ['Brawo! Słuch absolutny, futro też.', 'No proszę, encyklopedia na łapach!', 'Punkty lecą, zazdrość rośnie.'],
-  nikt: ['Nikt? Udam, że tego nie widziałem.', 'Sąsiedzi wiedzieli. Słyszałem przez ścianę.', 'To wróci w przyszłym roku.'],
-  pudlo: ['Auć. Reszta gra dalej!', 'Odważnie. Źle, ale odważnie.', 'Prawie! No dobrze, wcale nie.'],
-  koniec: ['Mamy króla parkietu!', 'Szampan dla zwycięzcy, miska wody dla reszty.'],
-};
 let s = null, adresy = [], nrAdresu = 0, poprz = {}, kwestia = '', muzyka = null, ladowane = null, widok = '', wlaczone = false;
-const mow = (k) => { kwestia = los(TEKSTY[k]); };
+const baltazar = new Prowadzacy(); let seria = { id: null, ile: 0 }, mowaOd = 0;
+function mow(pula, ja) {
+  const G = s.gracze.filter((g) => g.online), rank = [...G].sort((a, b) => b.punkty - a.punkty), r = s.runda;
+  const roznica = rank.length > 1 && rank[0].punkty > rank.at(-1).punkty, inni = G.filter((g) => g !== ja);
+  const t = baltazar.powiedz(pula, { ja: ja?.nick, ktos: los(inni)?.nick, pkt: r?.stawka, lider: roznica ? rank[0].nick : null, ogon: roznica && rank.at(-1) !== ja ? rank.at(-1).nick : null });
+  if (!t) return;
+  kwestia = t; mowaOd = performance.now(); const d = $('.dymek');
+  if (d) { d.textContent = t; d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
+}
+// W dłuższych momentach Baltazar sam zagaduje.
+setInterval(() => {
+  if (!s || !wlaczone || document.hidden) return; const cisza = performance.now() - mowaOd;
+  if (s.faza === 'lobby' && cisza > 9000) mow(Math.random() < 0.5 ? 'ciekawostka' : 'lobby');
+  if (s.faza === 'gra' && cisza > 7500) mow(minelo() > 14000 ? 'graDlugo' : 'gra');
+}, 500);
 
 // ---- muzyka: dekodujemy fragment w pamięci, żeby pauza i wznowienie były co do ułamka sekundy ----
 const M = { gra: null, analiza: null };
@@ -40,7 +45,7 @@ const minelo = () => (s.runda ? s.runda.minelo + (s.faza === 'gra' ? performance
 const zostalo = () => Math.max(0, (s.zostalo || 0) - (performance.now() - odebrano));
 
 // ---- rysowanie ----
-const prow = (n) => `<div class="prow"><div class="dymek">${esc(kwestia)}</div>${zwierz(PROWADZACY, n)}</div>`;
+const prow = (n) => `<div class="prow"><div class="dymek"></div>${zwierz(PROWADZACY, n)}</div>`;
 function rysuj() {
   const r = s.runda, G = s.gracze, kto = r && G.find((g) => g.id === r.odpowiada);
   let h = '';
@@ -67,7 +72,7 @@ function rysuj() {
     h = prow('radosc') + `<div class="srodek"><h1>Wygrywa ${esc(p[0]?.nick)}!</h1><div class="podium">${kol.map((g) => `<div class="${g === p[0] ? 'p1' : ''}">${zwierz(Z[g.zwierzak], g === p[0] ? 'radosc' : 'tanczy')}<b>${esc(g.nick)}: ${g.punkty}</b></div>`).join('')}</div><button class="glowny" id="lobby">Zagraj jeszcze raz</button></div>`;
   }
   const klucz = s.faza + (r?.nr || '');
-  if (h !== widok && !(mysz && s.faza === 'lobby')) { $('#scena').innerHTML = h; widok = h; if (s.faza === 'losowanie' && r) krecBebnem(r.kategoria, klucz); }
+  if (h !== widok && !(mysz && s.faza === 'lobby')) { $('#scena').innerHTML = h; widok = h; $('.dymek').textContent = kwestia; if (s.faza === 'losowanie' && r) krecBebnem(r.kategoria, klucz); }
   rysujSale();
 }
 function rysujSale() {
@@ -106,16 +111,18 @@ function krecBebnem(kat, klucz) {
 // ---- co się zmieniło: dźwięki, muzyka, prowadzący ----
 function zdarzenia() {
   const r = s.runda, nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr;
-  if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) graj.dolaczyl();
+  if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) { graj.dolaczyl(); mow('dolacza', s.gracze.at(-1)); }
   const pudlo = r?.pudlo && r.pudlo.licznik !== poprz.pudlo && poprz.nr === r.nr;
-  if (pudlo) { graj.zle(); mow('pudlo'); }
+  if (pudlo) { graj.zle(); mow('pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
   if (nowa) {
-    if (s.faza === 'lobby') { mow('lobby'); stopMuzyki(); }
-    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { mow('losowanie'); stopMuzyki(); } }
+    if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
+    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); mow(poprz.nr > 1 && x < 0.4 && s.gracze.length > 1 ? 'zaczepka' : x < 0.6 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (s.faza === 'gra') { if (!pudlo) mow('gra'); if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000), 900); else grajOd(minelo() / 1000); }
-    if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); mow('odpowiedz'); }
-    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); mow('trafil'); } else { if (!pudlo) graj.nikt(); mow('nikt'); } if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.minelo / 1000), 900); }
-    if (s.faza === 'koniec') { stopMuzyki(); graj.wygrana(); konfetti(400); mow('koniec'); }
+    if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
+    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil);
+        seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
+        mow(seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.minelo / 1000), 900); }
+    if (s.faza === 'koniec') { stopMuzyki(); graj.wygrana(); konfetti(400); seria = { id: null, ile: 0 }; mow('koniec', s.gracze.find((g) => g.id === s.zwyciezca)); }
   }
   if (r?.audio) wczytaj(r.audio);
 }

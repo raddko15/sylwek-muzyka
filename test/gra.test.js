@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Gra, punktyPo, KARA } from '../server/game.js';
 import { Muzyka, dobierzOpcje } from '../server/music.js';
 import { cleanTitle, norm } from '../server/titles.js';
+import { TEKSTY, Prowadzacy } from '../public/teksty.js';
 import { ZWIERZAKI } from '../public/zwierzaki.js';
 
 const spij = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,4 +83,12 @@ test('losowanie nigdy nie zawodzi, a kategorie wypadają po równo', async () =>
   const m = new Muzyka(); m.pobierz = async () => ({}); const ile = {}; const ids = m.kategorie.map((k) => k.id);
   for (let i = 0; i < 5000; i++) { const k = (await m.losuj(ids)).kategoria.id; ile[k] = (ile[k] || 0) + 1; }
   for (const id of ids) assert.ok(ile[id] > 380 && ile[id] < 620, id + ' ' + ile[id]);
+});
+test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dymku', () => {
+  const b = new Prowadzacy(); const d = { ja: 'Ola', ktos: 'Kuba', lider: 'Ewa', ogon: 'Jan', pkt: 90 };
+  for (const [pula, l] of Object.entries(TEKSTY)) {
+    const s = l.map(() => b.powiedz(pula, d)); assert.equal(new Set(s).size, l.length, pula);
+    for (const t of s) { assert.doesNotMatch(t, /[{}]|undefined/); assert.ok(t.length <= 115, t); }
+  }
+  for (let i = 0; i < 200; i++) for (const pula of ['zaczepka', 'losowanie', 'nikt', 'gra', 'graDlugo']) assert.doesNotMatch(new Prowadzacy().powiedz(pula, { lider: null, ogon: null }), /null|undefined|[{}]/);
 });
