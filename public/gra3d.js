@@ -3,7 +3,7 @@
 import { THREE, r, sc, kam, tlo, kurtyna, glowne, kule, nowaPostac, model, rusz, ubierz, ruszTlo, mierz, gestosc, opisPlynnosci, TANCE } from './swiat3d.js';
 import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
 const { min, max, abs } = Math, WYS = 3.75, KROKI = Object.keys(TANCE), RADOSC = ['Radość', 'Zwycięski piruet', 'Pięść w górę', 'Machanie do tłumu', 'Ukłon i wyskok'];
-const plotno = r.domElement; plotno.id = 'swiat'; kurtyna.material.color.set('#38206e'); const barwa = { gra: new THREE.Color('#38206e'), mini: new THREE.Color('#8a1f55') };
+const plotno = r.domElement; plotno.id = 'swiat'; kurtyna.material.color.set('#38206e'); const barwa = { gra: new THREE.Color('#38206e'), mini: new THREE.Color('#8a1f55'), polnoc: new THREE.Color('#1b3a7a') };
 kule.forEach((k, i) => { k.visible = k.linka.visible = i === 1; k.position.x = k.linka.position.x = 8.1; k.position.y = 5.6; k.linka.position.y = 9; }); // w grze jedna kula, po prawej, żeby nie wchodziła pod napisy
 kam.position.set(0, 4.4, 16); kam.fov = 30; kam.lookAt(0, 3.6, 0);
 const rozmiar = () => { r.setPixelRatio(gestosc()); r.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; kam.updateProjectionMatrix(); podloga = null; };
@@ -35,7 +35,7 @@ function ustawObsade(dt) {
 function klatka(teraz) {
   const dt = min(0.05, max(0, (teraz - pop) / 1000)); pop = teraz; if (!document.querySelector('#pauza').hidden) return; t += dt; // pauza zatrzymuje też tańce
   ustawObsade(dt); for (const o of obsada.values()) if (o.p?.g.visible) rusz(o.p, t, dt);
-  kurtyna.material.color.lerp(document.body.classList.contains('mini') ? barwa.mini : barwa.gra, min(1, dt * 2)); ruszTlo(t); r.render(sc, kam);
+  kurtyna.material.color.lerp(document.body.classList.contains('polnoc') ? barwa.polnoc : document.body.classList.contains('mini') ? barwa.mini : barwa.gra, min(1, dt * 2)); ruszTlo(t); r.render(sc, kam);
   if (mierz(teraz, rozmiar)) document.querySelector('#fps').textContent = opisPlynnosci();
 }
 export async function wlacz3d() {

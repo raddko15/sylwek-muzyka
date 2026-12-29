@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { norm } from './titles.js';
+import { norm, cleanTitle } from './titles.js';
 
 export const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -24,11 +24,37 @@ export function dobierzOpcje(utwor, pula, ile = 8) {
 }
 
 export class Muzyka {
-  constructor({ atrapa = false } = {}) {
+  constructor({ atrapa = false, plik = null } = {}) {
     this.katalog = JSON.parse(readFileSync(new URL('../data/katalog.json', import.meta.url)));
-    this.kategorie = this.katalog.map((k) => ({ id: k.id, nazwa: k.nazwa, ikona: k.ikona, ile: k.utwory.length }));
+    this.plik = plik; this.wbudowane = this.katalog.length;
+    if (plik) try { this.katalog.push(...JSON.parse(readFileSync(plik))); } catch { /* jeszcze nie ma własnych playlist */ }
     this.uzyte = new Set(); this.audio = new Map(); this.atrapa = atrapa;
   }
+  get kategorie() { return this.katalog.map((k) => ({ id: k.id, nazwa: k.nazwa, ikona: k.ikona, ile: k.utwory.length, wlasna: !!k.wlasna })); }
+  // ---- własne playlisty z Deezera: link, krótki link z telefonu albo nazwa do wyszukania ----
+  async json(sciezka) {
+    if (this.atrapa) return atrapaDeezera(sciezka);
+    const r = await fetch('https://api.deezer.com' + sciezka, { signal: AbortSignal.timeout(10000) }), j = await r.json(); if (j.error) throw new Error(j.error.message || 'błąd Deezera'); return j;
+  }
+  async szukajPlaylist(tekst) {
+    tekst = String(tekst || '').trim().slice(0, 300); if (!tekst) return [];
+    const nr = (x) => x.match(/playlist\/(\d+)/)?.[1] || x.match(/^\d{5,}$/)?.[0]; let id = nr(tekst);
+    const krotki = tekst.match(/https:\/\/(?:link\.deezer\.com|deezer\.page\.link)\/[\w/-]+/)?.[0];
+    if (!id && krotki) { const r = await fetch(krotki, { signal: AbortSignal.timeout(10000) }); id = nr(r.url) || nr(decodeURIComponent((await r.text()).replace(/%(?![0-9a-f]{2})/gi, '')).slice(0, 500000)); }
+    if (id) { const p = await this.json('/playlist/' + id + '?limit=1'); return [{ id: String(p.id), nazwa: p.title, ile: p.nb_tracks }]; }
+    if (/^https?:/i.test(tekst)) throw new Error('To nie jest link do playlisty z Deezera.');
+    return (await this.json('/search/playlist?limit=8&q=' + encodeURIComponent(tekst))).data.filter((p) => p.nb_tracks >= 8).slice(0, 6).map((p) => ({ id: String(p.id), nazwa: p.title, ile: p.nb_tracks }));
+  }
+  async dodajPlayliste(id) {
+    if (!/^\d{1,15}$/.test(id)) throw new Error('Nie rozpoznaję tej playlisty.'); const kid = 'pl' + id, stara = this.katalog.find((k) => k.id === kid); if (stara) return { id: kid, nazwa: stara.nazwa, ile: stara.utwory.length };
+    if (this.katalog.length - this.wbudowane >= 6) throw new Error('Zmieści się 6 playlist. Usuń którąś krzyżykiem.');
+    const { title } = await this.json(`/playlist/${id}?limit=1`), utwory = new Map();
+    for (let i = 0; i < 400; i += 100) { const { data = [], next } = await this.json(`/playlist/${id}/tracks?limit=100&index=${i}`); for (const u of data) if (u.preview && u.artist?.name) { const t = cleanTitle(u.title_short || u.title), n = norm(u.artist.name + t); if (t && !utwory.has(n)) utwory.set(n, { id: u.id, w: u.artist.name, t, k: 'x' }); } if (!next) break; }
+    if (utwory.size < 8) throw new Error(`Za mało piosenek z fragmentem do odsłuchu (${utwory.size}). Potrzeba co najmniej 8.`);
+    const k = { id: kid, nazwa: String(title).replace(/[<>]/g, '').slice(0, 26), ikona: '🎧', wlasna: true, utwory: [...utwory.values()] }; this.katalog.push(k); this.zapisz(); return { id: kid, nazwa: k.nazwa, ile: k.utwory.length };
+  }
+  usunPlayliste(id) { const i = this.katalog.findIndex((k) => k.wlasna && k.id === id); if (i < 0) return false; this.katalog.splice(i, 1); this.zapisz(); return true; }
+  zapisz() { if (this.plik) try { writeFileSync(this.plik, JSON.stringify(this.katalog.filter((k) => k.wlasna))); } catch (e) { console.warn('Nie zapisałem playlist:', e.message); } }
   async losuj(idKategorii) {
     for (let i = 0; i < 6; i++) {
       const id = shuffle(idKategorii)[0]; const k = this.katalog.find((x) => x.id === id);
@@ -57,6 +83,11 @@ export class Muzyka {
   }
 }
 
+function atrapaDeezera(s) {
+  if (s.startsWith('/search')) return { data: [{ id: 11111, title: 'Hity cioci', nb_tracks: 40 }, { id: 22222, title: 'Za krótka', nb_tracks: 9 }] };
+  const id = Number(s.match(/playlist\/(\d+)/)[1]), ile = id === 22222 ? 3 : 40; if (!s.includes('/tracks')) return { id, title: id === 22222 ? 'Za krótka' : 'Hity cioci', nb_tracks: ile };
+  return { data: Array.from({ length: ile }, (_, i) => ({ id: 900 + i, title_short: 'Piosenka ' + i, artist: { name: 'Zespół ' + (i % 15) }, preview: i % 10 ? 'x' : '' })) };
+}
 // Prosta melodia WAV do testów bez internetu (ATRAPA=1).
 function sygnalTestowy(seed) {
   const sr = 8000, n = sr * 30, b = Buffer.alloc(44 + n * 2);

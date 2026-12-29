@@ -1,5 +1,6 @@
-import { ZWIERZAKI } from './zwierzaki.js';
+import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
 import { zwierz, esc } from './rysuj.js';
+import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
 import { polacz } from './polacz.js';
 import { AKCESORIA } from './akcesoria.js';
 
@@ -10,6 +11,9 @@ let s, ja, znam = false, nick = schowek.get('nick') || '', wybor = null, widok =
 const drgaj = (w) => navigator.vibrate?.(w);
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3000); }
 
+// Rzutnia: wybierz pocisk, stuknij w zwierzaka. Jest na ekranach czekania, nigdy przy odpowiadaniu.
+const POCISKI = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '🎉' }; let pocisk = 'pomidor';
+const rzutnia = (g) => `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}">${e}</button>`).join('')}</div><div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`;
 function ekran() {
   const g = ja && s.gracze.find((x) => x.id === ja.id);
   if (!g) {
@@ -20,12 +24,14 @@ function ekran() {
       <div class="dol"><button class="glowny pelny" id="dolacz">Wchodzę do gry</button></div>`;
   }
   const z = Z[g.zwierzak], r = s.runda, lider = s.lider === g.id;
-  const gora = `<div class="pasekja">${zwierz(z, '', g.noszone)}<span>${esc(g.nick)}</span>${lider ? '<button class="zwykly" id="pauzuj">Pauza</button>' : ''}<span>${g.punkty} pkt</span></div>`;
-  const wys = (n, t, p = '', d = '') => `${gora}<div class="wys">${zwierz(z, n, g.noszone)}<h1>${t}</h1>${p && `<p class="cichy">${p}</p>`}</div>${d}`;
-  if (s.faza === 'lobby') return `<div class="wys">${zwierz(z, 'tanczy', g.noszone)}<h1>${esc(g.nick)} i ${esc(z.imie)}</h1><p class="cichy">${lider ? 'Prowadzisz stolik: wystartuj, gdy wszyscy będą.' : 'Czekamy na start gry.'}</p></div>
+  const gora = `<div class="pasekja">${zwierz(z, '', g.noszone)}<span>${esc(g.nick)}</span>${lider && !s.polnoc && s.faza !== 'koniec' ? '<button class="zwykly" id="pauzuj">Pauza</button>' : ''}<span>${g.punkty} pkt</span></div>`;
+  const wys = (n, t, p = '', d = '') => `${gora}<div class="wys">${zwierz(z, n, g.noszone)}<h1>${t}</h1>${p && `<p class="cichy">${p}</p>`}</div>${s.pauza && !s.polnoc ? '' : rzutnia(g)}${d}`;
+  if (s.polnoc) return s.polnoc.etap === 'przed' ? `${gora}<div class="wys odliczanie"><h1>Szampan w dłoń!</h1><b id="zegar"></b></div>` : wys('radosc', `Szczęśliwego ${s.polnoc.rok}!`, '', lider ? '<button class="glowny pelny" id="koniecPolnocy">Wracamy do gry</button>' : '').replace('</h1>', `</h1><p class="zyczenie">${esc(s.polnoc.zyczenia[g.id] || '')}</p>`);
+  if (s.faza === 'gala') { const t = s.gala.ekrany[s.gala.nr].find((x) => x.id === g.id); return wys(t ? 'radosc' : 'tanczy', t ? `${t.ikona} ${esc(t.nazwa)}` : 'Wielka gala', t ? esc(t.opis) : 'Patrz na telewizor, tytuł czeka na każdego.', lider ? '<button class="zwykly" id="pomin">Dalej</button>' : ''); }
+  if (s.faza === 'lobby') return `<div class="wys">${zwierz(z, 'tanczy', g.noszone)}<h1>${esc(g.nick)} i ${esc(z.imie)}</h1><p class="cichy">${lider ? 'Prowadzisz stolik: wystartuj, gdy wszyscy będą.' : 'Czekamy na start gry.'}</p></div>${rzutnia(g)}
     ${g.akcesoria.length ? `<div class="szafa"><b>Szafa</b>${g.akcesoria.map((id) => { const a = AKCESORIA.find((x) => x.id === id); return `<button class="pastylka ${g.noszone[a.miejsce] === id ? 'on' : ''}" data-zaloz="${id}">${esc(a.nazwa)}</button>`; }).join('')}</div>` : ''}
     ${s.blad ? `<p>${esc(s.blad)}</p>` : ''}
-    ${lider ? `<details id="opcje" ${otwarte ? 'open' : ''}><summary>Kategorie (${s.ustawienia.kategorie.length}) i liczba punktów (${s.ustawienia.cel})</summary><div class="kats">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>`).join('')}${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">do ${c} pkt</button>`).join('')}${['Bez bonusów', 'Bonusy normalnie', 'Dużo bonusów'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}</div></details><button class="glowny pelny" id="start">Start gry (${s.gracze.length})</button>` : ''}
+    ${lider ? `<details id="opcje" ${otwarte ? 'open' : ''}><summary>Kategorie (${s.ustawienia.kategorie.length}) i liczba punktów (${s.ustawienia.cel})</summary><div class="kats">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>${k.wlasna ? `<button class="iks" data-usunpl="${k.id}" aria-label="Usuń playlistę ${esc(k.nazwa)}">×</button>` : ''}`).join('')}<button class="pastylka dodaj" id="dodajPl">+ Własna playlista</button>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">do ${c} pkt</button>`).join('')}${['Bez bonusów', 'Bonusy normalnie', 'Dużo bonusów'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}</div></details><button class="glowny pelny" id="start">Start gry (${s.gracze.length})</button>` : ''}
     <button class="zwykly pelny" id="wyjdz">Zmień zwierzaka</button>`;
   if (s.faza === 'losowanie') return r?.mod.id ? wys('radosc', `${r.mod.ikona} ${esc(r.mod.nazwa)}`, esc(r.mod.opis)) : wys('radosc', 'Losujemy piosenkę!', 'Patrz na telewizor.');
   if (s.faza === 'odliczanie') return `${gora}<div class="wys odliczanie"><b id="odl"></b><h1>Kciuk w gotowości!</h1></div>`;
@@ -38,8 +44,8 @@ function ekran() {
   }
   if (s.faza === 'wynik') return wys(r.trafil === g.id ? 'radosc' : r.odpadli.includes(g.id) ? 'smutek' : 'tanczy', r.trafil === g.id ? `Brawo! +${r.stawka + (r.lup?.ile || 0)}` : esc(r.tytul), `${esc(r.wykonawca)} – ${esc(r.tytul)}`, lider ? '<button class="zwykly" id="pomin">Dalej</button>' : '');
   if (g.oferta) return `<h1>Wygrywasz! Wybierz nagrodę</h1><p class="cichy">Zostaje z Tobą na następne gry.</p><div class="nagrody">${g.oferta.map((id) => { const a = AKCESORIA.find((x) => x.id === id); return `<button data-nagroda="${id}">${zwierz(z, 'radosc', { ...g.noszone, [a.miejsce]: id })}<span><b>${esc(a.nazwa)}</b><small>${esc(a.gest)}</small></span></button>`; }).join('')}</div>`;
-  const m = [...s.gracze].sort((a, b) => b.punkty - a.punkty).findIndex((x) => x.id === g.id) + 1;
-  return wys(s.zwyciezca === g.id ? 'radosc' : 'tanczy', s.zwyciezca === g.id ? 'Wygrywasz!' : `Miejsce ${m}`, '', lider ? '<button class="glowny pelny" id="lobby">Zagraj jeszcze raz</button>' : '');
+  const tyt = s.gala?.ekrany.flat().find((x) => x.id === g.id), m = [...s.gracze].sort((a, b) => b.punkty - a.punkty).findIndex((x) => x.id === g.id) + 1;
+  return wys(s.zwyciezca === g.id ? 'radosc' : 'tanczy', s.zwyciezca === g.id ? 'Wygrywasz!' : `Miejsce ${m}`, tyt ? `Tytuł: ${tyt.ikona} ${esc(tyt.nazwa)}` : '', lider ? '<button class="glowny pelny" id="lobby">Zagraj jeszcze raz</button>' : '');
 }
 function bonus(g, gora, wys, lider) {
   const b = s.bonus, dal = b.odpowiedzieli.includes(g.id) || wybrana !== null, poza = (b.tylko && !b.tylko.includes(g.id)) || (b.bez.includes(g.id) && b.etap === 'glosowanie');
@@ -58,15 +64,16 @@ function bonus(g, gora, wys, lider) {
   if (b.typ === 'liczba') return `${gora}<h1>${esc(b.pytanie)}</h1><input id="liczba" type="number" inputmode="numeric" placeholder="Twoja liczba" aria-label="Twoja liczba" autocomplete="off"><button class="glowny pelny" id="wyslijLiczbe">Zatwierdź</button>`;
   return `<h2>${esc(b.etap === 'glosowanie' ? b.glosPytanie : b.pytanie)}</h2><div class="odp ${b.opcje.length < 5 ? 'duze' : ''}">${b.opcje.map((o, i) => (b.nieSiebie && o.id === g.id ? '' : `<button data-bonus="${i}">${esc(o.t)}</button>`)).join('')}</div>`;
 }
+setInterval(() => { const e = $('#zegar'); if (!e || !s.polnoc) return; const n = Math.ceil(Math.max(0, s.polnoc.zostalo - (performance.now() - odebrano)) / 1000), t = n > 10 ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : String(n); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('dlugi', n > 10); if (n <= 10) drgaj(n ? 40 : 400); } }, 50);
 setInterval(() => {
   const e = $('#odl'); if (!e || s.pauza) return;
   const n = String(Math.max(0, Math.ceil((s.zostalo - (performance.now() - odebrano)) / (s.czasy.odliczanie / 4)) - 1)); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; drgaj(20); }
 }, 50);
-const klucz = () => s?.faza + (s?.bonus?.etap || '');
+const klucz = () => (s?.polnoc?.etap || '') + s?.faza + (s?.bonus?.etap || '');
 function rysuj() {
   if (!s || !znam) return;
-  const p = $('#pauza'), lider = ja && s.lider === ja.id; document.body.classList.toggle('pauza', s.pauza);
-  if (p.hidden === s.pauza || p.dataset.l !== String(lider)) { p.hidden = !s.pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button>' : ''}`; }
+  const p = $('#pauza'), lider = ja && s.lider === ja.id, pauza = s.pauza && !s.polnoc; document.body.classList.toggle('pauza', pauza);
+  if (p.hidden === pauza || p.dataset.l !== String(lider)) { p.hidden = !pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button>' : ''}`; }
   // Podmiana przycisku pod palcem gubi kliknięcie, więc w obrębie tej samej fazy czekamy na puszczenie.
   // Gdy przycisk zniknął razem z fazą, puszczenie palca już do nas nie dotrze, dlatego sami kończymy dotyk.
   if (dotyk && (dotyk.faza !== klucz() || Date.now() - dotyk.od > 1500)) dotyk = null;
@@ -77,7 +84,8 @@ function rysuj() {
   if (f) { const n = $('#nick'); n?.focus(); n?.setSelectionRange(nick.length, nick.length); }
 }
 function odbierz(m) {
-  if (m.typ === 'blad') return toast(m.tekst);
+  if (m.typ === 'blad') return toast(m.tekst); if (m.typ === 'playlisty') return wynikPlaylisty(m);
+  if (m.typ === 'rzut') { drgaj(m.co === 'serce' || m.co === 'konfetti' ? [30, 40, 30] : 200); return toast(`${m.kto} → Ty: ${POCISKI[m.co]}`); }
   if (m.typ === 'ja') { znam = true; ja = m.gracz; schowek.set('token', ja ? ja.token : null); return rysuj(); }
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now();
   if (klucz() !== poprzFaza) {
@@ -104,6 +112,9 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { setT
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'buz') wyslij('zglos');
+  if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); }
+  if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
+  if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (d.z) { wybor = d.z; rysuj(); }
   if (b.id === 'dolacz') { if (!nick.trim()) { toast('Wpisz swoje imię.'); return $('#nick').focus(); } if (!wybor) return toast('Wybierz zwierzaka.'); schowek.set('nick', nick.trim()); wyslij('dolacz', { nick, zwierzak: wybor }); }
   // Palec puszczony po „ZNAM TO!” nie może sam zaznaczyć odpowiedzi, która pojawiła się pod nim.

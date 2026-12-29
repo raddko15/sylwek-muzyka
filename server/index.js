@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { extname } from 'node:path';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Gra } from './game.js';
+import { Gra, najblizszyNowyRok } from './game.js';
 import { Muzyka } from './music.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -16,17 +16,21 @@ export function adresy() {
   return l.sort((x, y) => ocena(x) - ocena(y)).map((x) => x.a).concat(l.length ? [] : ['localhost']);
 }
 
-const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1' });
+const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1', plik: process.env.ATRAPA === '1' ? null : new URL('../data/moje-playlisty.json', import.meta.url) });
 const klienci = new Set();
 const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
 const gra = new Gra({
   muzyka,
   zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
-  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4 } : {},
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
+
+// Zegar komputera z grą decyduje, kiedy jest północ. POLNOC=40 udaje, że zostało 40 sekund.
+gra.ustawPolnoc(Number(process.env.POLNOC) ? Date.now() + process.env.POLNOC * 1000 : najblizszyNowyRok(), !!Number(process.env.POLNOC));
+setInterval(() => gra.tykaj(), 100);
 
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
 const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/tv.html', '/pokaz3d': '/scena3d.html' };
@@ -54,6 +58,7 @@ const serwer = http.createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end('Nie ma takiej strony'); }
 });
 
+const bladSieci = (e) => (/fetch|timeout|aborted|JSON/i.test(e.message) ? 'Deezer nie odpowiada. Sprawdź internet na komputerze z grą.' : /no data/i.test(e.message) ? 'Nie ma takiej playlisty albo jest prywatna.' : e.message);
 const wss = new WebSocketServer({ server: serwer, path: '/ws', maxPayload: 4096 });
 wss.on('connection', (ws) => {
   klienci.add(ws); ws.zywy = true; ws.on('pong', () => { ws.zywy = true; }); ws.on('error', () => {});
@@ -73,6 +78,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'zglos') return gra.zglos(ws.token);
     if (m.typ === 'odpowiedz') return Number.isInteger(m.nr) && m.nr >= 0 && gra.odpowiedz(ws.token, m.nr);
     if (m.typ === 'bonus') return gra.bonusOdpowiedz(ws.token, m.v);
+    if (m.typ === 'rzut') { const z = gra.rzut(ws.token, m.co, m.w); if (z) for (const c of klienci) if (c.tv || gra.gracz(c.token)?.id === z.w) wyslij(c, z); return; }
     if (m.typ === 'nagroda') return gra.nagroda(ws.token, m.id);
     if (m.typ === 'zaloz') return gra.zaloz(ws.token, m.id);
     if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
@@ -82,7 +88,12 @@ wss.on('connection', (ws) => {
     if (m.typ === 'ustaw') gra.ustaw(m);
     if (m.typ === 'start') gra.start();
     if (m.typ === 'pomin') gra.pomin();
-    if (m.typ === 'pauza') gra.pauza ? gra.wznow() : gra.zapauzuj();
+    if (m.typ === 'koniecPolnocy') gra.koniecPolnocy();
+    if (m.typ === 'probaPolnocy' && gra.faza === 'lobby' && !gra.polnoc) gra.ustawPolnoc(Date.now() + 25000, true);
+    if (m.typ === 'szukajPlaylist') muzyka.szukajPlaylist(m.q).then((lista) => wyslij(ws, { typ: 'playlisty', lista })).catch((e) => wyslij(ws, { typ: 'playlisty', blad: bladSieci(e) }));
+    if (m.typ === 'dodajPlayliste') gra.playlista(String(m.id)).then((k) => wyslij(ws, { typ: 'playlisty', ...(k.blad ? k : { dodana: k }) })).catch((e) => wyslij(ws, { typ: 'playlisty', blad: bladSieci(e) }));
+    if (m.typ === 'usunPlayliste') gra.usunPlayliste(m.id);
+    if (m.typ === 'pauza' && !gra.polnoc) gra.pauza ? gra.wznow() : gra.zapauzuj();
     if (m.typ === 'lobby') gra.doLobby();
     if (m.typ === 'usun' && ws.tv) {
       const g = gra.gracze.find((x) => x.id === m.id); if (!g) return;

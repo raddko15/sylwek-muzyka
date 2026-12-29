@@ -43,3 +43,8 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 - `public/swiat3d.js`: światła, scena, tańce, miny i 8 strojów. Modele: `blender/postacie.py` → `public/modele/*.glb` (np. `python blender/postacie.py public/modele jacus`).
 - Osobno dla 2D i 3D robi się tylko wygląd: nowe zwierzaki, stroje i tańce.
 - Nie mierzone na prawdziwej karcie graficznej. Jeśli 3D przycina, na imprezie gramy w 2D.
+
+## Północ, gala, rzuty, playlisty, stroje
+- Serwer: `gala.js` (tytuły ze statystyk `g.stat`), w `game.js` `tykaj()` (północ jest nakładką na każdą fazę i korzysta z pauzy), `rzut()`, `playlista()`; w `music.js` pobieranie playlist z Deezera.
+- TV: `petlaPolnocy`, `rzut`, faza `gala`. Telefon: `rzutnia`. Okno playlisty wspólne: `playlista.js`.
+- Własne stroje zwierzaków: 2D `ubrania.js`, 3D `ubrania3d.js` (tkanina wycinana z kształtu ciała). Nagroda zastępuje część stroju na tym samym miejscu.

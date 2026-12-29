@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ubrania } from './ubrania3d.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { sin, cos, abs, max, min, PI } = Math;
 
 const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -69,7 +70,7 @@ const wczytaj = new GLTFLoader(), modele = {};
 export const model = (plik) => (modele[plik] ||= wczytaj.loadAsync(`/modele/${plik}.glb`).then((g) => { g.scene.updateMatrixWorld(true); const miara = zmierz(g.scene); przyszyj(g.scene, plik, miara); return { o: g.scene, miara }; }));
 // Osobny egzemplarz postaci; kształty i kolory są wspólne, więc kopie prawie nic nie kosztują
 export async function nowaPostac(plik) {
-  const { o: wzor, miara } = await model(plik), o = wzor.clone(true), cz = {}, usta = []; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  const { o: wzor, miara } = await model(plik), o = wzor.clone(true), cz = {}, usta = []; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = !n.material.transparent; n.receiveShadow = true; } });
   cz.usta.traverse((n) => n.morphTargetInfluences && usta.push(n)); const g = new THREE.Group(); g.add(o); sc.add(g);
   return { plik, g, cz, usta, miara, poza: { ...ZERO }, ruch: 'Stoi', faza: Math.random() * 4, otw: 0, smutno: 0, mrug: 2 + Math.random() * 3, mowi: false, stroje: [], ubior: '{}' };
 }
@@ -111,10 +112,18 @@ const SZYCIE = {
   peleryna(g, m) { const k = new THREE.CylinderGeometry(0.46, 1.12, 1.45, 28, 6, true, PI / 2 + 0.15, PI - 0.3).translate(0, -0.72, 0); czesc(g, k, mCzerw); for (const x of [-1, 1]) czesc(g, new THREE.SphereGeometry(0.09, 14, 10), mZloto2, x * 0.42, 0, 0.16); g.position.set(0, 1.62, min(0, m.plecy + 0.52)); },
 };
 // Własne ubrania szyjemy raz na wzorze postaci; kopie dzielą z nim kształty
+// Wszystkie kawałki z jednego materiału łączymy w jeden kształt: łańcuch z 26 kulek kosztuje wtedy tyle co jedna.
+function zszyj(g) {
+  const wg = new Map(); g.updateMatrixWorld(true); const odw = g.matrixWorld.clone().invert();
+  g.traverse((n) => { if (!n.isMesh) return; let q = n.geometry.index ? n.geometry.toNonIndexed() : n.geometry.clone(); for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); q.applyMatrix4(odw.clone().multiply(n.matrixWorld)); if (!wg.has(n.material)) wg.set(n.material, []); wg.get(n.material).push(q); });
+  g.clear(); for (const [m, l] of wg) g.add(new THREE.Mesh(mergeGeometries(l), m));
+}
 const BEZ_MUCHY = ['geralt', 'rudolf']; let szafa;
 function przyszyj(o, plik, miara) {
   const gl = o.getObjectByName('glowa'), ci = o.getObjectByName('cialo');
-  for (const [miejsce, szyj] of Object.entries((szafa ||= ubrania({ THREE, M, czesc }))[plik] || {})) { const g = new THREE.Group(); szyj(g, miara, gl, ci); g.name = 'u_' + miejsce; (['glowa', 'oczy'].includes(miejsce) ? gl : ci).add(g); }
+  for (const [miejsce, szyj] of Object.entries((szafa ||= ubrania({ THREE, M, czesc }))[plik] || {})) {
+    if (miejsce === 'rekawy') { for (const l of ['lewa', 'prawa']) { const g = new THREE.Group(), lapa = o.getObjectByName(l); szyj(g, miara, lapa); zszyj(g); lapa.add(g); } continue; }
+    const g = new THREE.Group(); szyj(g, miara, gl, ci); zszyj(g); g.name = 'u_' + miejsce; (['glowa', 'oczy'].includes(miejsce) ? gl : ci).add(g); }
   if (BEZ_MUCHY.includes(plik)) o.getObjectByName('stroj').visible = false;
 }
 export function ubierz(p, noszone = {}) {

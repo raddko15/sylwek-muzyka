@@ -1,19 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Gra, punktyPo, KARA } from '../server/game.js';
+import { gala, nowyStat } from '../server/gala.js';
+import { Gra, punktyPo, KARA, najblizszyNowyRok } from '../server/game.js';
 import { MINIGRY, UTRUDNIENIA } from '../server/bonusy.js';
 import { QUIZ, EMOJI, PRAWDA, LICZBY } from '../data/pytania.js';
 import { Muzyka, dobierzOpcje } from '../server/music.js';
 import { cleanTitle, norm } from '../server/titles.js';
-import { TEKSTY, Prowadzacy } from '../public/teksty.js';
+import { TEKSTY, ZYCZENIA, Prowadzacy } from '../public/teksty.js';
 import { ZWIERZAKI } from '../public/zwierzaki.js';
 
 const spij = (ms) => new Promise((r) => setTimeout(r, ms));
 const runda = (n) => ({ kategoria: { id: 'x' }, utwor: { w: 'W', t: 'T' + n }, audio: '/audio/' + n, opcje: [...'abcdefgh'], poprawna: 3 });
 function nowa(ile = 2, czasy = {}) {
   let n = 0;
-  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, ...czasy } });
+  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, gala: 5, ...czasy } });
   const g = Array.from({ length: ile }, (_, i) => gra.dolacz('G' + i, ZWIERZAKI[i].id).gracz);
   return { gra, g };
 }
@@ -87,7 +88,7 @@ test('losowanie nigdy nie zawodzi, a kategorie wypadają po równo', async () =>
   for (const id of ids) assert.ok(ile[id] > 380 && ile[id] < 620, id + ' ' + ile[id]);
 });
 test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dymku', () => {
-  const b = new Prowadzacy(); const d = { ja: 'Ola', ktos: 'Kuba', lider: 'Ewa', ogon: 'Jan', pkt: 90 };
+  const b = new Prowadzacy(); const d = { ja: 'Ola', ktos: 'Kuba', lider: 'Ewa', ogon: 'Jan', pkt: 90, min: 5 };
   for (const [pula, l] of Object.entries(TEKSTY)) {
     const s = l.map(() => b.powiedz(pula, d)); assert.equal(new Set(s).size, l.length, pula);
     for (const t of s) { assert.doesNotMatch(t, /[{}]|undefined/); assert.ok(t.length <= 115, t); }
@@ -138,10 +139,10 @@ test('częstotliwość bonusów zgodna z ustawieniem', () => {
   }
 });
 test('nagroda: wybór z trzech, zostaje po rewanżu, można zdjąć', async () => {
-  const { gra, g } = nowa(); g[0].punkty = 1000; gra.dalej(); assert.equal(gra.faza, 'koniec'); assert.equal(g[0].oferta.length, 3);
+  const { gra, g } = nowa(); const koniec = () => { g[0].punkty = 1000; gra.dalej(); while (gra.faza === 'gala') gra.pomin(); }; koniec(); assert.equal(gra.faza, 'koniec'); assert.equal(g[0].oferta.length, 3);
   gra.nagroda(g[1].token, g[0].oferta[0]); assert.equal(g[1].akcesoria.length, 0);
   const id = g[0].oferta[1]; gra.nagroda(g[0].token, id); gra.nagroda(g[0].token, id); gra.doLobby(); assert.deepEqual(g[0].akcesoria, [id]); assert.ok(Object.values(g[0].noszone).includes(id));
-  gra.zaloz(g[0].token, id); assert.deepEqual(g[0].noszone, {}); g[0].punkty = 1000; gra.dalej(); assert.ok(!g[0].oferta.includes(id)); gra.doLobby(); assert.equal(g[0].akcesoria.length, 2);
+  gra.zaloz(g[0].token, id); assert.deepEqual(g[0].noszone, {}); koniec(); assert.ok(!g[0].oferta.includes(id)); gra.doLobby(); assert.equal(g[0].akcesoria.length, 2);
 });
 test('pytania: komplet i bez powtórzonych odpowiedzi', () => {
   for (const q of QUIZ) { assert.equal(q.length, 5); assert.equal(new Set(q).size, 5, q[0]); } assert.equal(new Set(EMOJI.map((e) => e[1])).size, EMOJI.length);
@@ -173,3 +174,38 @@ test('każda runda zaczyna się od odliczania, a pudło nie odlicza od nowa', as
   gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); assert.deepEqual(fazy, ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'gra']); gra.stop();
   const z = await wBonusie('quiz'); while (z.gra.bonus.etap !== 'odliczanie') await spij(1); assert.equal(z.gra.stan().bonus.pytanie, null); z.gra.stop();
 });
+
+test('gala: każdy dostaje jeden tytuł, ostatni wychodzi pierwszy', () => {
+  for (const ile of [1, 2, 5, 6, 7, 10]) for (let k = 0; k < 40; k++) {
+    const l = Array.from({ length: ile }, (_, i) => { const s = nowyStat(), n = (x) => Math.floor(Math.random() * x); if (k % 3) Object.assign(s, { zgloszenia: n(4), trafienia: n(4), pudla: n(4), czas: 900 + n(9000), tanio: n(90), bonus: n(90), lup: n(40), rzuty: n(9), oberwal: n(9), serca: n(5), kat: { 'Disco polo': n(4) } }); return { id: 'i' + i, nick: 'N' + i, zwierzak: 'geralt', punkty: i * 10, stat: s }; });
+    const e = gala(l), t = e.flat(); assert.equal(t.length, ile); assert.equal(new Set(t.map((x) => x.id)).size, ile); assert.equal(new Set(t.map((x) => x.nazwa)).size, ile); assert.ok(e.length <= 5); assert.equal(t[0].id, 'i0'); assert.equal(t.at(-1).id, 'i' + (ile - 1));
+    for (const x of t) assert.ok(x.nazwa && x.opis && !/undefined|NaN|Infinity|null/.test(x.nazwa + x.opis), x.opis);
+  }
+});
+test('gala jest między ostatnią piosenką a podium', async () => {
+  const { gra, g } = nowa(2, { gala: 40 }); gra.ustawienia.cel = 10; gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 3); while (gra.faza === 'wynik') await spij(2);
+  assert.equal(gra.faza, 'gala'); assert.equal(gra.zwyciezca, null); assert.ok(!('stat' in gra.stan().gracze[0])); gra.pomin(); assert.equal(gra.gala.nr, 1); while (gra.faza === 'gala') await spij(3);
+  assert.equal(gra.faza, 'koniec'); assert.equal(gra.zwyciezca, g[0].id); assert.equal(g[0].wygrane, 1); gra.doLobby(); assert.equal(gra.gala, null);
+});
+test('północ zatrzymuje grę, składa każdemu inne życzenia i oddaje grę w tym samym miejscu', async () => {
+  const { gra, g } = nowa(3, { przedPolnoca: 60, utwor: 3000 }); gra.start(); await doGry(gra); gra.ustawPolnoc(Date.now() + 500); assert.equal(gra.polnoc, null); gra.ustawPolnoc(Date.now() + 50);
+  assert.equal(gra.polnoc.etap, 'przed'); assert.ok(gra.pauza); const m = gra.minelo; gra.koniecPolnocy(); assert.ok(gra.polnoc, 'prawdziwej północy nie da się przeskoczyć'); assert.equal(gra.zglos(g[0].token), false);
+  await spij(70); gra.tykaj(); const p = gra.stan().polnoc; assert.equal(p.etap, 'po'); assert.equal(new Set(Object.values(p.zyczenia)).size, 3); assert.equal(gra.minelo, m);
+  gra.koniecPolnocy(); assert.equal(gra.polnoc, null); assert.equal(gra.faza, 'gra'); assert.ok(gra.minelo - m < 30); assert.ok(gra.oPolnocy > Date.now()); assert.ok(gra.zglos(g[0].token)); gra.stop();
+  assert.equal(najblizszyNowyRok(new Date(2026, 11, 31, 23, 59, 59).getTime()), new Date(2027, 0, 1).getTime());
+});
+test('północ w poczekalni nie psuje startu gry', async () => {
+  const { gra } = nowa(1, { przedPolnoca: 60 }); gra.ustawPolnoc(Date.now(), true); assert.equal(gra.polnoc.etap, 'po'); gra.start(); assert.equal(gra.faza, 'lobby'); gra.koniecPolnocy(); gra.start(); assert.equal(gra.faza, 'losowanie'); await doGry(gra); gra.stop();
+});
+test('rzuty: limit, cele i statystyki', async () => {
+  const { gra, g } = nowa(2, { rzut: 30 }); const [a, b] = g; assert.equal(gra.rzut(a.token, 'pomidor', a.id), null); assert.equal(gra.rzut(a.token, 'cegla', b.id), null); assert.equal(gra.rzut('obcy', 'serce', b.id), null); assert.equal(gra.rzut(a.token, 'serce', 'nikt'), null);
+  assert.equal(gra.rzut(a.token, 'pomidor', b.id).w, b.id); assert.equal(gra.rzut(a.token, 'pomidor', b.id), null); assert.ok(gra.rzut(b.token, 'serce', a.id)); await spij(35); assert.ok(gra.rzut(a.token, 'kapec', 'baltazar'));
+  assert.deepEqual([a.stat.rzuty, b.stat.oberwal, a.stat.serca], [2, 1, 1]);
+});
+test('własna playlista: dodanie, gra, za krótka, usunięcie', async () => {
+  const m = new Muzyka({ atrapa: true }), gra = new Gra({ muzyka: m }), ile = m.kategorie.length;
+  assert.equal((await m.szukajPlaylist('https://www.deezer.com/pl/playlist/11111?utm=1'))[0].id, '11111'); assert.equal((await m.szukajPlaylist('hity')).length, 2); await assert.rejects(m.szukajPlaylist('https://example.com/x'), /nie jest link/); await assert.rejects(m.dodajPlayliste('22222'), /Za mało/); await assert.rejects(m.dodajPlayliste('../x'), /rozpoznaję/);
+  const k = await gra.playlista('11111'); assert.equal(k.ile, 36); assert.deepEqual(gra.ustawienia.kategorie, ['pl11111']); await gra.playlista('11111'); assert.equal(m.kategorie.length, ile + 1);
+  const r = await m.losuj(['pl11111']); assert.equal(r.opcje.length, 8); assert.equal(new Set(r.opcje).size, 8); gra.usunPlayliste('pl11111'); assert.equal(m.kategorie.length, ile); assert.equal(gra.ustawienia.kategorie.length, ile); gra.usunPlayliste(m.kategorie[0].id); assert.equal(m.kategorie.length, ile);
+});
+test('życzenia: starczy dla wszystkich, bez powtórek', () => { assert.ok(new Set(ZYCZENIA).size >= 10); assert.ok(ZYCZENIA.every((z) => z.length <= 90)); });

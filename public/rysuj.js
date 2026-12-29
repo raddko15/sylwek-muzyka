@@ -1,4 +1,5 @@
 // Tymczasowe postacie w SVG. Nastrój ustawia klasa: tanczy, radosc, smutek, mysli.
+import { UBRANIA } from './ubrania.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export { esc };
 function akc(id, z, ox, oy) {
@@ -21,7 +22,7 @@ const nr = (id, ile) => id === 'baltazar' ? 4 : ([...id].reduce((a, x) => a + x.
 export const ruch = (id, nastroj, n) => (nastroj === 'tanczy' ? `tanczy t${n || nr(id, TANCE)}` : nastroj === 'radosc' ? `radosc r${n || nr(id, RADOSCI)}` : nastroj);
 const oczy = (z) => (z.uszy === 'galy' ? [66, 42] : z.cechy.includes('swinka') ? [62, 82] : [74, 86]);
 export function zwierz(z, nastroj = '', noszone = {}) {
-  const N = (m) => (noszone?.[m] ? akc(noszone[m], z, ...oczy(z)) : '');
+  const U = UBRANIA[z.id] || {}, N = (m) => (noszone?.[m] ? akc(noszone[m], z, ...oczy(z)) : U[m] || '');
   const f = z.futro, j = z.jasne, c = z.ciemne, ma = (x) => z.cechy.includes(x);
   const lus = (s) => s + `<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
   const kontur = ma('swinka') ? '#857b93' : ma('dziob') ? '#a89f90' : c; // obrys, żeby łapa odcinała się od ciała
@@ -29,7 +30,7 @@ export function zwierz(z, nastroj = '', noszone = {}) {
   // Najpierw cały obrys, potem całe wypełnienie, żeby w łokciu nie było szwu; obie warstwy ruszają się identycznie.
   const kosc = (strona, rekaw, dlon, g, r) => `<g transform="translate(${ma('swinka') ? 54 : 66} 170)"><g class="lapa ${strona}"><path d="M0 0V40" stroke="${rekaw}" stroke-width="${g}" stroke-linecap="round"/><g transform="translate(0 40)"><g class="przed"><path d="M0 0V30" stroke="${rekaw}" stroke-width="${g}" stroke-linecap="round"/><circle cy="32" r="${r}" fill="${dlon}"/></g></g></g></g>`;
   const dlon = ma('garnitur') ? c : ma('swinka') ? '#4d4456' : j;
-  const lapa = (strona) => kosc(strona, kontur, kontur, 28, 16.5) + kosc(strona, ma('garnitur') ? '#6b1f3a' : f, dlon, 21, 13);
+  const lapa = (strona) => kosc(strona, kontur, kontur, 28, 16.5) + kosc(strona, ma('garnitur') ? '#6b1f3a' : z.id === 'stefan' ? '#2f8060' : f, dlon, 21, 13);
   const uszy = {
     szpic: lus(`<path d="M42 72 L46 24 L88 50 Z" fill="${f}"/><path d="M52 60 L53 38 L72 50 Z" fill="${j}"/>`),
     'szpic-duze': lus(`<path d="M40 78 L38 8 L90 48 Z" fill="${ma('maska') ? c : f}"/><path d="M50 60 L48 28 L74 48 Z" fill="${j}"/>`),
@@ -59,13 +60,13 @@ export function zwierz(z, nastroj = '', noszone = {}) {
     ${lapa('lewa')}<g transform="translate(200 0) scale(-1 1)">${lapa('prawa')}</g>
     ${ma('swinka') ? `<path d="M36 240 Q32 142 100 142 Q168 142 164 240" fill="${f}" stroke="${kontur}" stroke-width="3"/>` : `<path d="M52 240 Q46 146 100 146 Q154 146 148 240Z" fill="${ma('garnitur') ? '#6b1f3a' : f}"/>`}
     ${ma('garnitur') ? '<path d="M78 148 L100 214 L122 148Z" fill="#fff"/><path d="M78 148 L64 184 L98 236 L100 212Z M122 148 L136 184 L102 236 L100 212Z" fill="#8c2a4c"/><path d="M82 156 L100 165 L118 156 L118 178 L100 169 L82 178Z" fill="#f2c14e"/>' : ma('swinka') ? `<ellipse cx="100" cy="206" rx="34" ry="35" fill="#3d3646"/><path d="M162 184 Q132 178 122 198 Q116 222 136 238 L163 238Z" fill="${j}"/>` : `<ellipse cx="100" cy="206" rx="28" ry="33" fill="${j}"/>`}
-    <g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${ma('swinka') ? swinka : `${uszy}
+    ${U.tulow || ''}<g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${ma('swinka') ? swinka : `${uszy}
       <ellipse cx="100" cy="94" rx="60" ry="54" fill="${f}"/>`}
       ${ma('pregi') ? `<path d="M100 42 v20 M84 44 l4 16 M116 44 l-4 16 M42 88 l16 4 M43 104 l15 0 M158 88 l-16 4 M157 104 l-15 0" stroke="${c}" stroke-width="6" stroke-linecap="round"/>` : ''}
       ${ma('maska') ? `<path d="M56 60 Q100 26 144 60 Q124 70 116 108 Q100 90 84 108 Q76 70 56 60Z" fill="${c}"/>` : ''}
       ${ma('policzki') ? `<path d="M42 100 Q70 92 100 122 Q130 92 158 100 Q150 148 100 148 Q50 148 42 100Z" fill="${j}"/>` : ''}
       ${ma('borsuk') ? lus(`<path d="M60 50 Q88 60 84 124 Q56 118 48 96 Q46 66 60 50Z" fill="${c}"/>`) : ''}
       ${ma('wasy') ? '<path d="M62 116 L26 108 M62 124 L28 128 M138 116 L174 108 M138 124 L172 128" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>' : ''}
-      ${pysk}${oko(ox)}${ma('jednooki') ? opaska : oko(200 - ox)}${N('oczy')}${N('glowa')}
+      ${noszone?.oczy ? '' : U.podOczy || ''}${pysk}${oko(ox)}${ma('jednooki') ? opaska : oko(200 - ox)}${N('oczy')}${N('glowa')}
     </g>${N('szyja')}</g></svg>`;
 }
