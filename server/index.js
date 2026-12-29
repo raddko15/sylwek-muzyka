@@ -22,7 +22,7 @@ const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m));
 const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
 const gra = new Gra({
   muzyka,
-  zmiana: () => { const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
+  zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
   czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
