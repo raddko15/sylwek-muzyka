@@ -35,4 +35,8 @@ Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2
 
 ## Testy
 
-`npm test` sprawdza zasady, `node test/e2e.mjs` całą grę z 10 telefonami, `node test/bonusy.mjs` każdy bonus, a `node test/tance.mjs plik.png` rysuje wszystkie tańce, `node test/pauza.mjs` sprawdza pauzę i odliczanie, a `node test/nagroda.mjs` wygraną i nagrodę (wymagają Playwrighta), a `ATRAPA=1 npm start` uruchamia grę bez internetu, z melodyjką zamiast piosenek.
+`npm test` sprawdza zasady, `node test/e2e.mjs` całą grę z 10 telefonami, `node test/bonusy.mjs` każdy bonus, a `node test/tance.mjs [katalog]` sprawdza tablicę animacji, `node test/pauza.mjs` sprawdza pauzę i odliczanie, a `node test/nagroda.mjs` wygraną i nagrodę (wymagają Playwrighta), a `ATRAPA=1 npm start` uruchamia grę bez internetu, z melodyjką zamiast piosenek.
+
+## Tablica animacji
+
+Wszystkie tańce, radości i nastroje na jednym ekranie, z wyborem zwierzaka, stroju i zwolnionym tempem: `http://localhost:3000/animacje`.

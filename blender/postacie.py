@@ -52,6 +52,46 @@ def zlacz(obs, nazwa, os_=None, remesh=False, kolor=None):
     o.name = o.data.name = nazwa; return o
 def dziecko(d, r):
     bpy.context.view_layer.update(); d.parent = r; d.matrix_parent_inverse = r.matrix_world.inverted(); return d
+# ---------- usta: cienkie płatki ułożone na powierzchni głowy (promień od przodu), z kształtami "otwarte" i "smutek" ----------
+def na_glowie(g, x, z, d):
+    o = Vector((x, -4, HZ+z))-g.location; ok, p, n, _ = g.ray_cast(o, Vector((0, 1, 0)))
+    if not ok or p.y+g.location.y > .1: ok, p, n, _ = g.closest_point_on_mesh(Vector((x, -.7, HZ+z))-g.location)
+    return p+n*d+g.location
+def rob_usta(g, z0, szer=.27, glebia=.25, kly=False, jezor=False, wargi='#2a1820', nos=-.13):
+    STANY = ('zamkniete', 'otwarte', 'smutek')
+    def gora(x, st): # linia warg: miękkie „w” z kącikami do góry albo podkówka
+        a = abs(x)/szer
+        if st == 'smutek': return z0-.02-.13*a**2
+        return z0-.05*math.sin(math.pi*min(1, a*.95))+.12*max(0, a-.62)**1.3*(1.2 if st == 'otwarte' else 1)
+    def dol(x, st):
+        a = min(1, abs(x)/(szer*.86)); return gora(x, st)-(glebia*(1-a**2.4)**.75 if st == 'otwarte' else .002)
+    W_ = szer*.86
+    platy = [ # (kolumny, wiersze, punkt(u -1..1, v 0..1, stan) -> (x, z), odstęp(u, v), kolor)
+        (28, 8, lambda u, v, st: (u*W_, gora(u*W_, st)*(1-v)+dol(u*W_, st)*v), lambda u, v: .006, '#4a1020'),
+        (16, 5, lambda u, v, st: (u*W_*.62, dol(u*W_*.62, st)+(glebia*.42*(1-u*u)**.6*v if st == 'otwarte' else 0)), lambda u, v: .011, '#ff7f93'),
+        (36, 2, lambda u, v, st: (u*szer*1.16, gora(u*szer*1.16, st)+(v-.5)*.03*(1-.75*abs(u)**3)), lambda u, v: .016, wargi),
+        (2, 6, lambda u, v, st: (u*.011, (nos-.03)*(1-v)+gora(0, st)*v), lambda u, v: .014, wargi)]
+    if kly: platy += [(6, 4, lambda u, v, st, s=s: (s*.085+u*.032*(1-v*.85), gora(s*.085, st)-(.085*v if st == 'otwarte' else .002*v)), lambda u, v: .02, '#fffdf5') for s in (1, -1)]
+    if jezor: platy.append((14, 14, lambda u, v, st: (.05+u*.1*(1-max(0, v-.62)**2*4.4)**.5, gora(.05, 'otwarte')-.05-v*(.3 if st == 'otwarte' else .24 if st == 'zamkniete' else .02)), lambda u, v: .02+.045*(1-u*u)*min(1, v*3)*(1-v**4), '#ff7f93'))
+    wierz, sciany, mats, ksztalty = [], [], [], {st: [] for st in STANY}
+    for i, (K, R, f, d, kol) in enumerate(platy):
+        b0 = len(ksztalty['zamkniete'])
+        for st in STANY:
+            for r_ in range(R+1):
+                for k in range(K+1):
+                    u, v = k/K*2-1, r_/R; ksztalty[st].append(na_glowie(g, *f(u, v, st), d(u, v)))
+        for r_ in range(R):
+            for k in range(K): a = b0+r_*(K+1)+k; sciany.append((a, a+K+1, a+K+2, a+1)); mats.append(i)
+    os_ = Vector((0, -.8, HZ+z0)); me = bpy.data.meshes.new('usta'); me.from_pydata([p-os_ for p in ksztalty['zamkniete']], [], sciany); o = bpy.data.objects.new('usta', me); o.location = os_; bpy.context.scene.collection.objects.link(o)
+    kolory = []
+    for *_, kol in platy:
+        if kol not in kolory: kolory.append(kol); me.materials.append(mat(kol, .55))
+    for p, i in zip(me.polygons, mats): p.material_index = kolory.index(platy[i][4]); p.use_smooth = True
+    o.shape_key_add(name='Basis')
+    for st in STANY[1:]:
+        sk = o.shape_key_add(name=st); sk.value = 0
+        for i, p in enumerate(ksztalty[st]): sk.data[i].co = p-os_
+    return o
 W, CZ = lin('#f7f1e4'), lin('#17131a')
 def oczy(t, dx=.33, z=.13, y=-.6, skala=1):
     l = []
@@ -60,25 +100,24 @@ def oczy(t, dx=.33, z=.13, y=-.6, skala=1):
         l += [kula(e, (.225*k, .2*k, .255*k), mat('#fffdf5', .15)), kula(e+Vector((-s*.03, -.125, 0))*k, (.18*k, .088*k, .205*k), mat(t, .2)),
               kula(e+Vector((-s*.035, -.18, 0))*k, (.112*k, .04*k, .16*k), mat('#0d0a10', .1)), kula(e+Vector((.045, -.205, .075))*k, (.045*k, .02*k, .052*k), mat('#ffffff', .3, Emission_Color=(1, 1, 1, 1), Emission_Strength=1), 12)]
     return zlacz(l, 'oczy', (0, y, HZ+z))
-def zwierz(k, glowa, kglowa, kcialo, klapa, knoga, dod_glowa, oko, dod_usta=(), ogon=None, kogon=None, dod_cialo=(), brew='#3d342a', pysk=(-.8, -.43), oczy_=None):
+def zwierz(k, glowa, kglowa, kcialo, klapa, knoga, dod_glowa, oko, usta, ogon=None, kogon=None, dod_cialo=(), brew='#3d342a', oczy_=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); materialy.clear()
     cialo = zlacz([kula((0, .03, 1.1), (.6, .5, .7)), kula((0, -.05, .85), (.66, .56, .5)), kula((0, 0, 1.66), (.38, .34, .3))], 'cialo', (0, 0, 0), True, kcialo)
     g = zlacz(glowa(), 'glowa', (0, 0, 1.8), True, kglowa); dziecko(g, cialo)
     czesci = dod_glowa()
-    for s in (1, -1): czesci.append(rura([(s*.17, -.8, HZ+.47), (s*.34, -.8, HZ+.6), (s*.55, -.68, HZ+.45)], .028, mat(brew, .8), [.7, 1.1, .5]))
+    for s in (1, -1): czesci.append(rura([na_glowie(g, s*x, z, .012) for x, z in ((.17, .5), (.25, .55), (.35, .57), (.46, .53), (.56, .43))], .028, mat(brew, .8), [.6, 1, 1.1, .9, .5]))
     dziecko(zlacz(czesci, 'detale'), g); dziecko(oczy(oko, **(oczy_ or {})), g)
-    y, z = pysk; dziecko(zlacz([kula((0, y, HZ+z), (.2, .08, .13), mat('#4a1020', .6)), kula((0, y-.035, HZ+z-.065), (.13, .055, .055), mat('#ff7f93', .4)), *dod_usta()] if dod_usta else [kula((0, y, HZ+z), (.2, .08, .13), mat('#4a1020', .6)), kula((0, y-.035, HZ+z-.065), (.13, .055, .055), mat('#ff7f93', .4))], 'usta', (0, y, HZ+z+.1)), g)
+    dziecko(rob_usta(g, **usta), g)
     for s, n in ((-1, 'lewa'), (1, 'prawa')):
         dziecko(zlacz([rura([(s*.36, 0, 1.52), (s*.62, -.02, 1.44), (s*.8, -.06, 1.2), (s*.88, -.1, .98)], .165, None, [1.15, 1.05, 1, 1]), kula((s*.9, -.12, .9), (.2, .2, .22)), kula((s*.8, -.26, .95), (.08, .1, .09))], n, (s*.44, 0, 1.5), True, klapa), cialo)
         dziecko(zlacz([kula((s*.34, -.03, .42), (.27, .28, .36)), kula((s*.36, -.22, .14), (.26, .38, .15))], 'nogaL' if s < 0 else 'nogaP', (s*.32, 0, .6), True, knoga), cialo)
     if ogon: dziecko(zlacz(ogon(), 'ogon', (0, .42, .6), True, kogon), cialo)
     if dod_cialo: dziecko(zlacz(dod_cialo(), 'stroj'), cialo)
     n = sum(len(o.data.vertices) for o in bpy.data.objects)
-    bpy.ops.export_scene.gltf(filepath=f'{KAT}/{k}.glb', export_format='GLB', export_yup=True, export_animations=False, export_texcoords=False, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=f'{KAT}/{k}.glb', export_format='GLB', export_yup=True, export_animations=False, export_texcoords=False, export_apply=False)
     print(k, n, 'wierzcholkow', os.path.getsize(f'{KAT}/{k}.glb')//1024, 'KB')
 baza = lambda: [kula((0, 0, HZ), (.92, .8, .78)), kula((.42, -.18, HZ-.2), (.46, .5, .42)), kula((-.42, -.18, HZ-.2), (.46, .5, .42))]
 def wasy(): return [rura([(s*.3, -.84, HZ-.22+k*.05), (s*.7, -.95, HZ-.18+k*.11), (s*1.1, -.86, HZ-.2+k*.2)], .01, mat('#ffffff', .5), [1, .8, .3]) for s in (1, -1) for k in (-1, 0, 1)]
-def usmiech(y=-.9, dz=0): return [rura([(0, y-.005, HZ-.2+dz), (s*.03, y-.015, HZ-.33+dz), (s*.24, y, HZ-.4+dz), (s*.44, y+.16, HZ-.2+dz)], .017, mat('#2a1820', .6), [1, 1, 1, .5]) for s in (1, -1)]
 def mucha(h, w): return [*[stozek((s*.17, -.42, 1.7), .16, .3, (0, -s*math.pi/2, 0), (1, .5, 1), mat(h, .5)) for s in (1, -1)], kula((0, -.45, 1.7), (.075, .065, .08), mat(w, .5))]
 
 def geralt():
@@ -100,7 +139,7 @@ def geralt():
     kn = lambda p: mix(F, J, 1-ss(.2, .28, p.z+noise.noise(p*4)*.04))
     og = lambda: [rura([(0, .4, .55), (.4, .85, .35), (.95, .8, .5), (1.15, .65, 1.0), (1.0, .6, 1.4), (1.2, .55, 1.62)], .13, None, [1.1, 1, 1, 1, 1, .9])]
     ko = lambda p: D if p.z > 1.42 else mix(F, D, 1-ss(.05, .1, abs(((p.z+p.x*.9) % .3)-.15)))
-    zwierz('geralt', glowa, kg, kc, kl, kn, lambda: wasy()+usmiech()+[kula((0, -.9, HZ-.13), (.095, .06, .062), mat('#c9707a', .3))], '#d8b62f', lambda: [kula((x, -.865, HZ-.35), (.022, .014, .04), mat('#fffdf5', .15), 10) for x in (-.055, .055)], og, ko, lambda: mucha('#ff6b57', '#c9402f'))
+    zwierz('geralt', glowa, kg, kc, kl, kn, lambda: wasy()+[kula((0, -.9, HZ-.13), (.095, .06, .062), mat('#c9707a', .3))], '#d8b62f', dict(z0=-.33, kly=True), og, ko, lambda: mucha('#ff6b57', '#c9402f'))
 
 def mokka():
     F, D, J = lin('#c08a4b'), lin('#2e2521'), lin('#e6bd84')
@@ -120,10 +159,9 @@ def mokka():
     kl = lambda p: mix(F, J, 1-ss(.95, 1.1, p.z+noise.noise(p*4)*.05)); kn = lambda p: mix(F, J, 1-ss(.2, .35, p.z+noise.noise(p*4)*.05))
     og = lambda: [rura([(0, .4, .6), (.12, .75, .5), (.3, 1.05, .7), (.42, 1.1, 1.15), (.4, .95, 1.5)], .19, None, [.7, 1.1, 1.35, 1.1, .35])]
     ko = lambda p: mix(F, D, ss(.7, 1.1, p.z+noise.noise(p*5)*.2))
-    dod = lambda: usmiech(-1.02, -.02)+[kula((0, -1.11, HZ-.08), (.125, .085, .085), mat('#17131a', .25))]
-    jez = lambda: [kula((.05, -1.02, HZ-.6), (.105, .05, .16), mat('#ff7f93', .4), 16, (.15, 0, 0))]
+    dod = lambda: [kula((0, -1.11, HZ-.08), (.125, .085, .085), mat('#17131a', .25))]
     obroza = lambda: [rura([(.42*math.cos(a), .38*math.sin(a)-.01, 1.7) for a in [i*math.pi/8 for i in range(18)]], .055, mat('#ff6b57', .5), None, 3), kula((0, -.44, 1.6), (.09, .04, .09), mat('#f2c14e', .3, Metallic=.6))]
-    zwierz('mokka', glowa, kg, kc, kl, kn, dod, '#8a5426', jez, og, ko, obroza, '#1d1613', (PY+.04, -.46), dict(dx=.31, z=.17, y=-.56, skala=.92))
+    zwierz('mokka', glowa, kg, kc, kl, kn, dod, '#8a5426', dict(z0=-.34, szer=.25, glebia=.22, jezor=True, wargi='#0f0b0e', nos=-.1), og, ko, obroza, '#1d1613', dict(dx=.31, z=.17, y=-.56, skala=.92))
 
 def baltazar():
     B, C, G, S = lin('#f4f1ec'), lin('#2b2b33'), lin('#8c2f45'), lin('#262230')
@@ -137,11 +175,11 @@ def baltazar():
         return c
     kc = lambda p: mix(G, W, (1-ss(.02, .07, abs(p.x)-.27*ss(.7, 1.55, p.z)))*(1-ss(-.25, -.15, p.y))*ss(.72, .8, p.z))
     kl = lambda p: mix(mix(G, W, 1-ss(1.06, 1.09, p.z)), C, 1-ss(1.0, 1.03, p.z)); kn = lambda p: mix(S, CZ, 1-ss(.24, .28, p.z))
-    dod = lambda: usmiech(-.93)+[kula((0, -.95, HZ-.13), (.125, .075, .08), mat('#17131a', .25))]
+    dod = lambda: [kula((0, -.95, HZ-.13), (.125, .075, .08), mat('#17131a', .25))]
     def stroj(): # klapy, guziki, chusteczka
         l = mucha('#f2c14e', '#d69a1e')
         for s in (1, -1): l.append(rura([(s*.24, -.33, 1.66), (s*.33, -.47, 1.42), (s*.2, -.58, 1.12), (s*.04, -.62, .82)], .05, mat('#6d2034', .6), [.8, 1.5, 1.1, .3]))
         return l+[kula((.03, -.625, z), (.035, .02, .035), mat('#f2c14e', .3), 12) for z in (.78, .62)]
-    zwierz('baltazar', glowa, kg, kc, kl, kn, dod, '#7a4a22', None, None, None, stroj, '#17131a', (-.83, -.44))
+    zwierz('baltazar', glowa, kg, kc, kl, kn, dod, '#7a4a22', dict(z0=-.34, szer=.29), None, None, stroj, '#17131a')
 os.makedirs(KAT, exist_ok=True)
 for k in KTO: globals()[k]()

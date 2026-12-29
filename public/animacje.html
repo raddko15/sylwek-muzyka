@@ -1,0 +1,10 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tablica animacji</title>
+<link rel="stylesheet" href="/styl.css">
+<style>
+body{padding:1.2rem 2rem 3rem;overflow:auto}h1{font-size:1.8rem;margin:0 0 .8rem}
+.pasek{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:.55rem}.pasek b{min-width:7.5rem}
+.pasek button{font:inherit;font-weight:700;font-size:1rem;padding:.35rem .85rem;border:0;border-radius:.9rem;background:#37246e;color:var(--krem);cursor:pointer}.pasek button[aria-pressed=true]{background:var(--zloto);color:var(--noc)}
+#tablica{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:4.5rem 2.6rem;padding:4.5rem 1rem 1rem}figure{margin:0;text-align:center}figcaption{margin-top:.4rem;font-weight:700;border-top:3px solid #4a2f95;padding-top:.3rem}
+</style></head><body><h1>Tablica animacji</h1>
+<div class="pasek" id="widok"><b>Pokaż</b></div><div class="pasek" id="ruchy"><b>Ruch</b></div><div class="pasek" id="kto"><b>Zwierzak</b></div><div class="pasek" id="stroj"><b>Strój</b></div><div class="pasek" id="tempo"><b>Tempo</b></div>
+<div id="tablica"></div><script type="module" src="/animacje.js"></script></body></html>

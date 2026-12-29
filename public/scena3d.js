@@ -51,7 +51,7 @@ export const TANCE = {
 const RUCHY = {
   Stoi: (u) => ({ sq: 0.015 * f(u / 2), l: 0.05 + 0.04 * f(u / 2), p: 0.05 + 0.04 * f(u / 2), gz: 0.04 * f(u / 4) }),
   Radość: (u) => ({ ty: 0.6 * h(u), sq: 0.14 * (1 - h(u)), l: 2.05 + 0.25 * f(u * 4), p: 2.05 - 0.25 * f(u * 4), nl: 0.45 * h(u), np: 0.45 * h(u), gx: -0.18, og: 1 }),
-  Smutek: (u) => ({ gx: 0.42, bx: 0.1, sq: 0.06, gz: 0.08 * f(u / 4), l: -0.05, p: -0.05, lx: -0.25, px: -0.25, oc: 0.62, og: -0.6 }),
+  Smutek: (u) => ({ gx: 0.14, bx: 0.06, sq: 0.06, gz: 0.08 * f(u / 4), l: -0.05, p: -0.05, lx: -0.25, px: -0.25, oc: 0.62, og: -0.6 }),
   Mówi: (u) => ({ p: 0.8 + 0.35 * f(u * 0.7), px: -0.9 + 0.3 * f(u * 1.1), l: 0.35 + 0.2 * f(u * 0.5), lx: -0.5, gz: 0.09 * f(u * 0.8), gy: 0.16 * f(u * 0.45), by: 0.1 * f(u * 0.4) }),
 };
 
@@ -60,8 +60,8 @@ const wczytaj = new GLTFLoader(), postacie = [];
 async function postac(plik, x, z, wys, skala, start) {
   const o = (await wczytaj.loadAsync(`/modele/${plik}.glb`)).scene, cz = {}; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
   const cialo = cz.cialo, y0 = podest(x, z, wys); const g = new THREE.Group(); g.position.set(x, y0, z); g.scale.setScalar(skala); g.rotation.y = -x * 0.09; g.add(o); sc.add(g);
-  const baza = {}; for (const k of ['lewa', 'prawa', 'nogaL', 'nogaP', 'glowa', 'ogon', 'usta', 'oczy']) if (cz[k]) baza[k] = cz[k].scale.clone();
-  postacie.push({ plik, cz, cialo, poza: { ...ZERO }, ruch: start, faza: Math.random() * 4, mrug: 2 + Math.random() * 3, mowi: false });
+  const usta = []; cz.usta.traverse((n) => n.morphTargetInfluences && usta.push(n));
+  postacie.push({ plik, cz, cialo, poza: { ...ZERO }, ruch: start, faza: Math.random() * 4, otw: 0, smutno: 0, usta, mrug: 2 + Math.random() * 3, mowi: false });
 }
 function rusz(p, t, dt) {
   const u = t * 2, cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, k = 1 - Math.exp(-dt * (p.ruch === 'Robot' ? 26 : 16));
@@ -72,7 +72,10 @@ function rusz(p, t, dt) {
   cz.nogaL.rotation.set(a.nlx, 0, -a.nl); cz.nogaP.rotation.set(a.npx, 0, a.np);
   if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : 5)), 0);
   p.mrug -= dt; if (p.mrug < -0.13) p.mrug = 2 + Math.random() * 4; cz.oczy.scale.y = p.mrug < 0 ? 0.08 : a.oc;
-  cz.usta.scale.y = p.mowi ? 0.35 + 0.85 * abs(sin(t * 17) * cos(t * 7.3)) : p.ruch === 'Smutek' ? 0.3 : p.ruch === 'Radość' ? 1.25 : 1;
+  // usta: 0 zamknięte, 1 szeroko otwarte; „smutek” zmienia uśmiech w podkówkę
+  const smutno = p.ruch === 'Smutek', otw = p.mowi ? 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : p.ruch === 'Radość' ? 1 : p.ruch === 'Stoi' || p.ruch === 'Mówi' ? 0.12 : 0.6;
+  p.otw += (otw - p.otw) * min(1, dt * 22); p.smutno += ((smutno && !p.mowi) - p.smutno) * min(1, dt * 8);
+  for (const m of p.usta) { m.morphTargetInfluences[m.morphTargetDictionary.otwarte] = p.otw; m.morphTargetInfluences[m.morphTargetDictionary.smutek] = p.smutno; }
 }
 
 // ---------- konfetti ----------

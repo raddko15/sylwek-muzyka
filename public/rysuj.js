@@ -15,7 +15,8 @@ function akc(id, z, ox, oy) {
   }[id] || ''}</g>`;
 }
 // Tańce i radości: t1–t10, r1–r5 w styl.css. Bez podanego wariantu zwierzak ma swój popisowy numer.
-export const TANCE = 10, RADOSCI = 5;
+export const NAZWY = { tanczy: ['Bujanie', 'Twist', 'Ręce w górze', 'Disco', 'Robot', 'Młynek', 'Rock', 'Fala', 'Kaczuszki', 'Piruet'], radosc: ['Hurra!', 'Zwycięski piruet', 'Pięść w górę', 'Machanie do tłumu', 'Ukłon i wyskok'] };
+export const TANCE = NAZWY.tanczy.length, RADOSCI = NAZWY.radosc.length;
 const nr = (id, ile) => id === 'baltazar' ? 4 : ([...id].reduce((a, x) => a + x.charCodeAt(0), 0) % ile) + 1;
 export const ruch = (id, nastroj, n) => (nastroj === 'tanczy' ? `tanczy t${n || nr(id, TANCE)}` : nastroj === 'radosc' ? `radosc r${n || nr(id, RADOSCI)}` : nastroj);
 export function zwierz(z, nastroj = '', noszone = {}) {
@@ -23,6 +24,10 @@ export function zwierz(z, nastroj = '', noszone = {}) {
   const f = z.futro, j = z.jasne, c = z.ciemne, ma = (x) => z.cechy.includes(x);
   const lus = (s) => s + `<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
   const kontur = z.cechy.includes('dziob') || z.id === 'jacus' ? '#a89f90' : c; // obrys, żeby łapa odcinała się od ciała
+  // Łapa: ramię i przedramię o stałej długości, zgięte w łokciu. Prawa to odbicie lewej, więc te same kąty znaczą to samo.
+  // Najpierw cały obrys, potem całe wypełnienie, żeby w łokciu nie było szwu; obie warstwy ruszają się identycznie.
+  const kosc = (strona, rekaw, dlon, g, r) => `<g transform="translate(66 170)"><g class="lapa ${strona}"><path d="M0 0V40" stroke="${rekaw}" stroke-width="${g}" stroke-linecap="round"/><g transform="translate(0 40)"><g class="przed"><path d="M0 0V30" stroke="${rekaw}" stroke-width="${g}" stroke-linecap="round"/><circle cy="32" r="${r}" fill="${dlon}"/></g></g></g></g>`;
+  const lapa = (strona) => kosc(strona, kontur, kontur, 28, 16.5) + kosc(strona, ma('garnitur') ? '#6b1f3a' : f, ma('garnitur') ? c : j, 21, 13);
   const uszy = {
     szpic: lus(`<path d="M42 72 L46 24 L88 50 Z" fill="${f}"/><path d="M52 60 L53 38 L72 50 Z" fill="${j}"/>`),
     'szpic-duze': lus(`<path d="M40 78 L38 8 L90 48 Z" fill="${ma('maska') ? c : f}"/><path d="M50 60 L48 28 L74 48 Z" fill="${j}"/>`),
@@ -43,8 +48,7 @@ export function zwierz(z, nastroj = '', noszone = {}) {
        <path class="smutne" d="M84 134 Q100 120 116 134" fill="none" stroke="#7a1f35" stroke-width="5" stroke-linecap="round"/>`;
   return `<svg class="zwierz ${ruch(z.id, nastroj)}" viewBox="0 0 200 240" role="img" aria-label="${esc(z.imie)}, ${esc(z.gatunek)}">
   <g class="cialo">${N('plecy')}
-    <g class="lapa lewa"><path d="M62 172 Q26 180 24 208" stroke="${kontur}" stroke-width="29" stroke-linecap="round" fill="none"/><circle cx="24" cy="210" r="15.5" fill="${kontur}"/><path d="M62 172 Q26 180 24 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="24" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
-    <g class="lapa prawa"><path d="M138 172 Q174 180 176 208" stroke="${kontur}" stroke-width="29" stroke-linecap="round" fill="none"/><circle cx="176" cy="210" r="15.5" fill="${kontur}"/><path d="M138 172 Q174 180 176 208" stroke="${ma('garnitur') ? '#6b1f3a' : f}" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="176" cy="210" r="12" fill="${ma('garnitur') ? c : j}"/></g>
+    ${lapa('lewa')}<g transform="translate(200 0) scale(-1 1)">${lapa('prawa')}</g>
     <path d="M52 240 Q46 146 100 146 Q154 146 148 240Z" fill="${ma('garnitur') ? '#6b1f3a' : f}"/>
     ${ma('garnitur') ? '<path d="M78 148 L100 214 L122 148Z" fill="#fff"/><path d="M78 148 L64 184 L98 236 L100 212Z M122 148 L136 184 L102 236 L100 212Z" fill="#8c2a4c"/><path d="M82 156 L100 165 L118 156 L118 178 L100 169 L82 178Z" fill="#f2c14e"/>' : `<ellipse cx="100" cy="206" rx="28" ry="33" fill="${j}"/>`}
     <g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${uszy}
