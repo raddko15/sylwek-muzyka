@@ -231,6 +231,17 @@ function konfetti(n) { K.width = innerWidth; K.height = innerHeight; for (let i 
   }
 })();
 
+// ---- widok 2D / 3D: ta sama gra, zmienia się tylko rysowanie postaci. Biblioteka 3D wczytuje się dopiero, gdy jest potrzebna. ----
+let trojka = null, zmieniam = false;
+async function widok3d(tak) {
+  if (zmieniam) return; zmieniam = true; const g = $('#guzik3d');
+  try { if (tak) { g.textContent = 'Wczytuję…'; trojka = await import('./gra3d.js'); await trojka.wlacz3d(); window.stan3d = trojka.stan3d; } else trojka?.wylacz3d(); history.replaceState(null, '', tak ? '/3d' : '/'); g.textContent = tak ? 'Widok 2D' : 'Widok 3D'; }
+  catch (e) { console.warn('Widok 3D:', e); trojka?.wylacz3d(); history.replaceState(null, '', '/'); g.textContent = '3D nie działa'; setTimeout(() => { g.textContent = 'Widok 3D'; }, 4000); }
+  zmieniam = false;
+}
+$('#guzik3d').onclick = (e) => { widok3d(!document.body.classList.contains('d3')); e.currentTarget.blur(); };
+if (location.pathname === '/3d') widok3d(true);
+
 addEventListener('pointerdown', () => { mysz = true; });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => { mysz = false; if (s && wlaczone) rysuj(); }, 60));
 addEventListener('keydown', (e) => { if (e.code === 'Space' && s && wlaczone && !['lobby', 'koniec'].includes(s.faza)) { e.preventDefault(); if (!e.repeat) wyslij('pauza'); } });

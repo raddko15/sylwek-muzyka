@@ -29,7 +29,7 @@ const gra = new Gra({
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
 
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
-const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/scena3d.html' };
+const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/tv.html', '/pokaz3d': '/scena3d.html' };
 const PUBLIC = new URL('../public/', import.meta.url), THREE = new URL('../node_modules/three/', import.meta.url);
 const serwer = http.createServer(async (req, res) => {
   try {

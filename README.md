@@ -40,3 +40,15 @@ Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2
 ## Tablica animacji
 
 Wszystkie tańce, radości i nastroje na jednym ekranie, z wyborem zwierzaka, stroju i zwolnionym tempem: `http://localhost:3000/animacje`.
+
+## Widok 2D i 3D
+
+To ta sama gra, zmienia się tylko rysowanie postaci na TV.
+
+- 2D: `http://localhost:3000`
+- 3D: `http://localhost:3000/3d`
+- Przełącznik „Widok 3D / Widok 2D” jest w prawym górnym rogu i działa także w trakcie gry.
+- W poczekalni 3D widać liczbę klatek. Poniżej 40 na sekundę jakość spada sama.
+- Pokaz postaci, tańców i strojów: `http://localhost:3000/pokaz3d` (3D) i `/animacje` (2D).
+
+Testy: `node test/gra3d.mjs [katalog] [bonus albo koniec]` i `node test/scena3d.mjs katalog "Disco,Radość:jacus:Korona"`.

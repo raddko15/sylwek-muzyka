@@ -54,7 +54,7 @@ export function zwierz(z, nastroj = '', noszone = {}) {
        ${ma('ryj') ? `<ellipse cx="100" cy="108" rx="20" ry="14" fill="#e08d85"/><circle cx="93" cy="108" r="4" fill="${c}"/><circle cx="107" cy="108" r="4" fill="${c}"/>` : z.id === 'grazyna' ? '' : '<path d="M90 102 h20 q-2 12 -10 12 q-8 0 -10 -12Z" fill="#3a2028"/>'}
        <g class="usta"><path d="M78 119 Q100 152 122 119 Q100 128 78 119Z" fill="#7a1f35"/>${ma('jezyk') ? '<path d="M92 130 h18 v14 q-9 10 -18 0Z" fill="#ff7f93"/>' : ''}${ma('zeby') ? '<rect x="91" y="123" width="8.5" height="12" rx="2" fill="#fff"/><rect x="101" y="123" width="8.5" height="12" rx="2" fill="#fff"/>' : ''}${ma('kly') ? '<path d="M74 122 q-2 -16 6 -20 q0 12 4 20Z M126 122 q2 -16 -6 -20 q0 12 -4 20Z" fill="#fff"/>' : ''}</g>
        <path class="smutne" d="M84 134 Q100 120 116 134" fill="none" stroke="#7a1f35" stroke-width="5" stroke-linecap="round"/>`;
-  return `<svg class="zwierz ${ruch(z.id, nastroj)}" viewBox="0 0 200 240" role="img" aria-label="${esc(z.imie)}, ${esc(z.gatunek)}">
+  return `<svg data-z="${z.id}" data-ubior="${esc(JSON.stringify(noszone || {}))}" class="zwierz ${ruch(z.id, nastroj)}" viewBox="0 0 200 240" role="img" aria-label="${esc(z.imie)}, ${esc(z.gatunek)}">
   <g class="cialo">${ma('swinka') ? `<g transform="translate(100 0) scale(1.35 1) translate(-100 0)">${N('plecy')}</g>` : N('plecy')}
     ${lapa('lewa')}<g transform="translate(200 0) scale(-1 1)">${lapa('prawa')}</g>
     ${ma('swinka') ? `<path d="M36 240 Q32 142 100 142 Q168 142 164 240" fill="${f}" stroke="${kontur}" stroke-width="3"/>` : `<path d="M52 240 Q46 146 100 146 Q154 146 148 240Z" fill="${ma('garnitur') ? '#6b1f3a' : f}"/>`}

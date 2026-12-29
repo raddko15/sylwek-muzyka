@@ -38,10 +38,9 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 - Opcjonalnie: własne playlisty, później Tajniacy na tych samych telefonach i zwierzakach.
 - Branch `3d`: próba sceny 3D ze wszystkimi postaciami. `main` zostaje przy 2D.
 
-## Branch `3d`
-- Podgląd: `npm install`, `npm start`, potem `http://localhost:3000/3d`. Przyciski na dole zmieniają taniec i nastrój, w rogu jest liczba klatek na sekundę.
-- Modele: `blender/postacie.py` → `public/modele/*.glb`. Scena i ruchy: `public/scena3d.js`. Test ze zrzutami: `node test/scena3d.mjs katalog "Disco,Radość"`.
-- To osobna strona pokazowa. Gra na tym branchu nadal wyświetla 2D.
-- Gotowych jest wszystkich 11 postaci. Rząd przycisków z imionami pokazuje jedną z bliska. Przebudowa modelu: `python blender/postacie.py public/modele jacus`.
-- Poniżej 40 klatek/s scena sama obniża jakość (napis w rogu).
-- Do pełnego 3D brakuje: podpięcia sceny pod przebieg gry z przełącznikiem 2D/3D i 8 akcesoriów w 3D.
+## Widok 3D (branch `3d`)
+- Gra: `/3d`, przełącznik w prawym górnym rogu. Pokaz postaci: `/pokaz3d`.
+- `public/gra3d.js` znajduje na ekranie rysunki 2D (`svg.zwierz` z `data-z` i `data-ubior`) i w ich miejscu ustawia modele. Nowe rundy i minigry działają więc w 3D bez dodatkowej pracy.
+- `public/swiat3d.js`: światła, scena, tańce, miny i 8 strojów. Modele: `blender/postacie.py` → `public/modele/*.glb` (np. `python blender/postacie.py public/modele jacus`).
+- Osobno dla 2D i 3D robi się tylko wygląd: nowe zwierzaki, stroje i tańce.
+- Nie mierzone na prawdziwej karcie graficznej. Jeśli 3D przycina, na imprezie gramy w 2D.

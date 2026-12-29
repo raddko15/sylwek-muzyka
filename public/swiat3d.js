@@ -1,0 +1,147 @@
+// Wspólny świat 3D: światła, scena, postacie, ruchy i stroje. Używa go gra (gra3d.js) i pokaz (scena3d.js). Modele: blender/postacie.py
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const { sin, cos, abs, max, min, PI } = Math;
+
+const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; 
+export { THREE, r };
+export const sc = new THREE.Scene(); sc.background = new THREE.Color('#150c2c'); sc.fog = new THREE.Fog('#150c2c', 14, 30);
+sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.35;
+export const kam = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+const dodaj = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.receiveShadow = true; tlo.add(o); return o; };
+export const tlo = new THREE.Group(); sc.add(tlo); // wszystko poza postaciami
+
+// ---------- scena ----------
+dodaj(new THREE.CircleGeometry(24, 48), M('#2a1758', { roughness: 0.32, metalness: 0.25 })).rotation.x = -PI / 2;
+const faldy = new THREE.PlaneGeometry(26, 11, 260, 1), fp = faldy.attributes.position;
+for (let i = 0; i < fp.count; i++) fp.setZ(i, 0.32 * sin(fp.getX(i) * 5) + 0.012 * fp.getX(i) ** 2);
+faldy.computeVertexNormals(); export const kurtyna = dodaj(faldy, M('#7a1f4d', { roughness: 0.85, side: THREE.DoubleSide }), 0, 5.4, -4.6);
+const zloto = M('#f2c14e', { metalness: 0.75, roughness: 0.28 }), fiolet = M('#4a2f95', { roughness: 0.4 });
+export const podest = (x, z, w, s) => { const R = 1.3 * s; dodaj(new THREE.CylinderGeometry(R, R + 0.06, w, 48), fiolet, x, w / 2, z).castShadow = true; dodaj(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.08, 48), zloto, x, w, z); return w + 0.04; };
+const zarowki = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial(), 66), mx = new THREE.Matrix4(), kol = new THREE.Color(), BARWY = ['#ffd76a', '#ff6b57', '#5fe0a8', '#8fb8ff'];
+for (let i = 0; i < 66; i++) { const rzad = i % 3, k = ((i / 3) | 0) / 21, x = -9 + 18 * k; zarowki.setMatrixAt(i, mx.makeTranslation(x, 7.3 - rzad * 0.95 - 0.55 * abs(sin(k * PI * 4 + rzad)), -3.9)); }
+tlo.add(zarowki);
+export const kule = [-5.1, 5.1].map((x) => { const l = dodaj(new THREE.CylinderGeometry(0.02, 0.02, 6), zloto, x, 8.4, -1.8), k = dodaj(new THREE.IcosahedronGeometry(0.62, 5), new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 0.12, flatShading: true, envMapIntensity: 4 }), x, 4.95, -1.8); k.linka = l; return k; });
+const gwiazdki = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); // plamki od kuli
+{ const p = [], c = []; for (let i = 0; i < 160; i++) { const a = Math.random() * PI * 2, d = 2 + Math.random() * 7; p.push(cos(a) * d, Math.random() < 0.5 ? 0.03 : Math.random() * 6, sin(a) * d * 0.5 - 1.2); kol.set(BARWY[i % 4]); c.push(kol.r, kol.g, kol.b); } gwiazdki.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gwiazdki.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); tlo.add(gwiazdki); }
+sc.add(new THREE.HemisphereLight('#b9a6ff', '#3a1d5c', 0.7));
+export const glowne = new THREE.DirectionalLight('#fff0d8', 1.9); glowne.position.set(-4, 8, 8); glowne.castShadow = true; glowne.shadow.mapSize.set(2048, 2048); Object.assign(glowne.shadow.camera, { left: -9, right: 9, top: 7, bottom: -5, far: 26 }); glowne.shadow.bias = -0.0008; glowne.shadow.normalBias = 0.03; sc.add(glowne);
+const reflektory = [['#ff5fa2', -6], ['#5fb8ff', 6]].map(([k, x]) => { const l = new THREE.SpotLight(k, 160, 22, 0.42, 0.6, 1.5); l.position.set(x, 8, -2.5); tlo.add(l, l.target);
+  const gs = new THREE.ConeGeometry(1.9, 9, 40, 12, true).translate(0, -4.5, 0), gp = gs.attributes.position, gc = []; for (let i = 0; i < gp.count; i++) { const j = max(0, 1 + gp.getY(i) / 7.5) ** 1.5; gc.push(j, j, j); } gs.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3)); // smuga gaśnie ku dołowi
+  const st = new THREE.Mesh(gs, new THREE.MeshBasicMaterial({ color: k, vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); st.position.copy(l.position); tlo.add(st); return { l, st, x }; });
+
+// ---------- ruchy: te same pomysły co w 2D; rytm 120 BPM, u = numer uderzenia ----------
+// ty wysokość, by obrót, bz przechył, bx pochylenie, sq zgniecenie, gx gz głowa, l p łapy na boki (0 = w dół, 2 = w górę), lx px łapy w przód, nl np nogi, og ogon, oc oczy
+const ZERO = { ty: 0, tx: 0, by: 0, bz: 0, bx: 0, sq: 0, gx: 0, gz: 0, gy: 0, l: 0, p: 0, lx: 0, px: 0, nl: 0, np: 0, nlx: 0, npx: 0, og: 0, oc: 1 };
+const h = (u) => abs(sin(u * PI)), f = (u) => sin(u * PI);
+export const TANCE = {
+  Bujanie: (u) => ({ bz: 0.13 * f(u / 1), gz: -0.12 * f(u), l: 0.6 + 0.5 * f(u), p: 0.6 - 0.5 * f(u), nl: max(0, f(u)) * 0.35, np: max(0, -f(u)) * 0.35, ty: 0.06 * h(u) }),
+  Twist: (u) => ({ by: 0.65 * f(u), sq: 0.07 * h(u), l: 0.7, p: 0.7, lx: -0.9 + 0.5 * f(u), px: -0.9 - 0.5 * f(u), gy: -0.5 * f(u) }),
+  'Ręce w górze': (u) => ({ ty: 0.32 * h(u), sq: 0.1 * (1 - h(u)), l: 2.0 + 0.3 * f(u * 2), p: 2.0 - 0.3 * f(u * 2), nl: 0.25 * h(u), np: 0.25 * h(u), gx: -0.12 }),
+  Disco: (u) => { const g = (1 - cos(u * PI)) / 2; return { tx: 0.12 * f(u), bz: -0.12 * f(u), l: 0.55, lx: 0.2, p: 2.15 * g, px: -0.5 * (1 - g), by: 0.3 - 0.5 * g, gy: 0.5 * g, np: 0.3 * g }; },
+  Robot: (u) => { const k = ((u % 4) + 4) % 4 | 0; return [{ l: 1.2, p: 0.1, by: -0.35, gy: 0.5 }, { l: 1.2, lx: -1.1, p: 1.2, by: 0, gz: 0.25 }, { l: 0.1, p: 1.2, by: 0.35, gy: -0.5 }, { l: 1.9, p: 1.2, px: -1.1, sq: 0.12, gz: -0.25 }][k]; },
+  Wiatrak: (u) => ({ l: 0.35, p: 0.35, lx: -u * PI, px: -u * PI - PI, ty: 0.2 * h(u), nl: 0.2 * h(u), np: 0.2 * h(u), krec: true }),
+  Rock: (u) => ({ gx: 0.42 * f(u * 2 - 0.5) + 0.2, bx: 0.12 + 0.08 * f(u * 2 - 0.5), l: 0.5, lx: -0.9 + 0.25 * f(u * 2), p: 1.95 + 0.12 * f(u * 2), nl: 0.3, np: 0.3 }),
+  Fala: (u) => ({ l: 1.15 + 0.7 * f(u / 2), p: 1.15 - 0.7 * f(u / 2), bz: -0.14 * f(u / 2), gz: 0.2 * f(u / 2 - 0.3), tx: 0.1 * f(u / 2) }),
+  Kaczuszki: (u) => ({ l: 0.75 + 0.4 * f(u * 2), p: 0.75 + 0.4 * f(u * 2), sq: 0.16 * h(u / 1), by: 0.25 * f(u / 2), nl: 0.3, np: 0.3, bx: 0.08 }),
+  Piruet: (u) => { const k = ((u % 4) + 4) % 4 / 4, e = k * k * (3 - 2 * k); return { by: e * PI * 2, krec: true, ty: 0.28 * sin(k * PI), l: 1.25, p: 1.25, npx: -0.7 * sin(k * PI) }; },
+};
+const wolniej = (x) => x * x * (3 - 2 * x);
+export const RUCHY = {
+  Stoi: (u) => ({ sq: 0.015 * f(u / 2), l: 0.05 + 0.04 * f(u / 2), p: 0.05 + 0.04 * f(u / 2), gz: 0.04 * f(u / 4) }),
+  Radość: (u) => ({ ty: 0.6 * h(u), sq: 0.14 * (1 - h(u)), l: 2.05 + 0.25 * f(u * 4), p: 2.05 - 0.25 * f(u * 4), nl: 0.45 * h(u), np: 0.45 * h(u), gx: -0.18, og: 1 }),
+  'Zwycięski piruet': (u) => { const k = (((u / 3) % 1) + 1) % 1; return { by: wolniej(k) * PI * 2, krec: true, ty: 0.45 * sin(k * PI), l: 1.9 + 0.2 * f(u * 2), p: 1.9 - 0.2 * f(u * 2) }; },
+  'Pięść w górę': (u) => ({ ty: 0.28 * h(u), l: 0.6, lx: 0.3, p: 1.2 + 0.95 * h(u), nl: 0.2 * h(u), np: 0.2 * h(u), gx: -0.12, bz: -0.06, og: 1 }),
+  'Machanie do tłumu': (u) => ({ l: 1.65 + 0.4 * f(u * 2), p: 1.65 + 0.4 * f(u * 2), bz: 0.12 * f(u), by: 0.35 * f(u / 2), ty: 0.08 * h(u), og: 1 }),
+  'Ukłon i wyskok': (u) => { const k = ((u % 3) + 3) % 3, d = k < 1.5 ? sin(k / 1.5 * PI) : 0, w = k >= 1.5 ? sin((k - 1.5) / 1.5 * PI) : 0; return { bx: 0.6 * d, gx: 0.2 * d, l: 0.6 + 1.5 * w, p: 0.6 + 1.5 * w, ty: 0.75 * w, nl: 0.4 * w, np: 0.4 * w }; },
+  Myśli: (u) => ({ gz: 0.16 + 0.05 * f(u / 3), gx: -0.08, gy: 0.18 * f(u / 5), p: 0.5, px: -1.95 + 0.12 * f(u), l: 0.2, bz: 0.03 * f(u / 4) }),
+  Smutek: (u) => ({ gx: 0.14, bx: 0.06, sq: 0.06, gz: 0.08 * f(u / 4), l: -0.05, p: -0.05, lx: -0.25, px: -0.25, oc: 0.62, og: -0.6 }),
+  Mówi: (u) => ({ p: 0.8 + 0.35 * f(u * 0.7), px: -0.9 + 0.3 * f(u * 1.1), l: 0.35 + 0.2 * f(u * 0.5), lx: -0.5, gz: 0.09 * f(u * 0.8), gy: 0.16 * f(u * 0.45), by: 0.1 * f(u * 0.4) }),
+};
+
+// ---------- postacie ----------
+export const WESOLE = new Set(['Radość', 'Zwycięski piruet', 'Pięść w górę', 'Machanie do tłumu', 'Ukłon i wyskok']);
+const wczytaj = new GLTFLoader(), modele = {};
+export const model = (plik) => (modele[plik] ||= wczytaj.loadAsync(`/modele/${plik}.glb`).then((g) => { g.scene.updateMatrixWorld(true); return { o: g.scene, miara: zmierz(g.scene) }; }));
+// Osobny egzemplarz postaci; kształty i kolory są wspólne, więc kopie prawie nic nie kosztują
+export async function nowaPostac(plik) {
+  const { o: wzor, miara } = await model(plik), o = wzor.clone(true), cz = {}, usta = []; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  cz.usta.traverse((n) => n.morphTargetInfluences && usta.push(n)); const g = new THREE.Group(); g.add(o); sc.add(g);
+  return { plik, g, cz, usta, miara, poza: { ...ZERO }, ruch: 'Stoi', faza: Math.random() * 4, otw: 0, smutno: 0, mrug: 2 + Math.random() * 3, mowi: false, stroje: [], ubior: '{}' };
+}
+export function rusz(p, t, dt) {
+  const u = t * 2, cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, k = 1 - Math.exp(-dt * (p.ruch === 'Robot' ? 26 : 16));
+  for (const n in ZERO) { let d = cel[n] - a[n]; if (cel.krec && (n === 'by' || n === 'lx' || n === 'px')) { d = ((d + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; } else if (abs(a[n]) > PI) a[n] %= 2 * PI; a[n] += (cel.krec && n !== 'l' && n !== 'p' ? max(k, 0.35) : k) * d; }
+  const { cz } = p; const y = cz.cialo; y.position.set(a.tx, a.ty, 0); y.rotation.set(a.bx, a.by, a.bz); y.scale.set(1 + a.sq * 0.5, 1 - a.sq, 1 + a.sq * 0.5);
+  cz.glowa.rotation.set(a.gx, a.gy, a.gz); // uniesiona łapa rośnie i idzie na bok oraz do przodu, żeby nie chowała się za głową
+  for (const [o, kat, x, s] of [[cz.lewa, a.l, a.lx, -1], [cz.prawa, a.p, a.px, 1]]) { const g = min(1, max(0, (kat - 0.9) / 1.1)); o.rotation.set(x - 0.45 * g, 0, s * (kat - 0.42 * g)); o.scale.setScalar(1 + 0.42 * g); }
+  cz.nogaL.rotation.set(a.nlx, 0, -a.nl); cz.nogaP.rotation.set(a.npx, 0, a.np);
+  if (!p.usta.length) cz.usta.rotation.x = p.otw * 0.5; // Halina otwiera dziób
+  if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : p.plik === 'zdzich' ? 3 : 5)), 0);
+  p.mrug -= dt; if (p.mrug < -0.13) p.mrug = 2 + Math.random() * 4; cz.oczy.scale.y = p.mrug < 0 ? 0.08 : a.oc;
+  // usta: 0 zamknięte, 1 szeroko otwarte; „smutek” zmienia uśmiech w podkówkę
+  const smutno = p.ruch === 'Smutek', otw = p.mowi ? 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : WESOLE.has(p.ruch) ? 1 : ['Stoi', 'Mówi', 'Myśli'].includes(p.ruch) ? 0.12 : 0.6;
+  p.otw += (otw - p.otw) * min(1, dt * 22); p.smutno += ((smutno && !p.mowi) - p.smutno) * min(1, dt * 8);
+  for (const m of p.usta) { m.morphTargetInfluences[m.morphTargetDictionary.otwarte] = p.otw; m.morphTargetInfluences[m.morphTargetDictionary.smutek] = p.smutno; }
+  gestyStrojow(p, t);
+}
+
+// ---------- stroje z nagród: dopasowują się do głowy i szyi zmierzonej na modelu ----------
+const promien = new THREE.Raycaster();
+function zmierz(o) {
+  const gl = o.getObjectByName('glowa'), ci = o.getObjectByName('cialo'), traf = (co, x, y, z, kx, ky, kz) => { promien.set(new THREE.Vector3(x, y, z), new THREE.Vector3(kx, ky, kz)); return promien.intersectObject(co, false)[0]?.point; };
+  const G = 1.8, oczy = new THREE.Box3().setFromObject(o.getObjectByName('oczy')), ro = (oczy.max.y - oczy.min.y) / 2 * 0.88;
+  return { gora: min(...[-0.3, 0, 0.3].map((x) => traf(gl, x, 6, 0.05, 0, -1, 0)?.y ?? 3.1)) - G, bok: (traf(gl, 5, 2.4, 0, -1, 0, 0)?.x ?? 0.9), oy: (oczy.min.y + oczy.max.y) / 2 - G, oz: oczy.max.z, ox: max(abs(oczy.min.x), abs(oczy.max.x)) - ro, ro, szyja: (traf(ci, 0, 1.62, 4, 0, 0, -1)?.z ?? 0.45), brzuch: (traf(ci, 0.24, 1.0, 4, 0, 0, -1)?.z ?? 0.55), plecy: (traf(ci, 0, 1.3, -4, 0, 0, 1)?.z ?? -0.5) };
+}
+const mFiolet = M('#5b4a96', { roughness: 0.55 }), mKoral = M('#ff6b57', { roughness: 0.45 }), mCzerw = M('#d8283f', { roughness: 0.7, side: THREE.DoubleSide }), mBial = M('#ffffff', { roughness: 0.85 }), mSzklo = M('#120d1c', { roughness: 0.08, metalness: 0.4, envMapIntensity: 3 }), mZloto2 = M('#f2c14e', { metalness: 0.75, roughness: 0.28, side: THREE.DoubleSide });
+const czesc = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+const SZYCIE = {
+  cylinder(g, m) { czesc(g, new THREE.CylinderGeometry(0.66, 0.66, 0.06, 40), mFiolet); czesc(g, new THREE.CylinderGeometry(0.46, 0.41, 0.74, 40), mFiolet, 0, 0.38); czesc(g, new THREE.CylinderGeometry(0.425, 0.42, 0.16, 40), mKoral, 0, 0.12); g.position.set(0.06, m.gora - 0.02, 0); g.rotation.z = -0.12; },
+  korona(g, m) { czesc(g, new THREE.CylinderGeometry(0.5, 0.45, 0.26, 40, 1, true), mZloto2, 0, 0.12); for (let i = 0; i < 8; i++) { const a = i * PI / 4, x = sin(a) * 0.5, z = cos(a) * 0.5; czesc(g, new THREE.ConeGeometry(0.27, 0.36, 4), mZloto2, x * 0.98, 0.42, z * 0.98, 0, a + PI / 4).scale.set(1, 1, 1); czesc(g, new THREE.SphereGeometry(0.06, 12, 8), i % 2 ? mKoral : mBial, x, 0.63, z); } g.position.set(0, m.gora - 0.04, 0); },
+  mikolaj(g, m) { const k = new THREE.ConeGeometry(0.62, 1.15, 32, 14).translate(0, 0.55, 0), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const y = max(0, p.getY(i)); p.setX(i, p.getX(i) + 0.55 * y * y); p.setY(i, p.getY(i) - 0.28 * y * y); } k.computeVertexNormals(); czesc(g, k, mCzerw); czesc(g, new THREE.TorusGeometry(0.6, 0.13, 14, 36), mBial, 0, 0.02, 0, PI / 2); czesc(g, new THREE.SphereGeometry(0.17, 18, 12), mBial, 0.76, 0.72); g.position.set(0, m.gora - 0.1, 0); },
+  sluchawki(g, m) { const R = m.bok + 0.07, y = 0.55; czesc(g, new THREE.TorusGeometry(1, 0.07, 12, 40, PI), mFiolet).scale.set(R, max(0.5, m.gora - y + 0.1), 1); for (const k of [-1, 1]) { czesc(g, new THREE.CylinderGeometry(0.27, 0.27, 0.2, 28), mKoral, k * R, 0, 0, 0, 0, PI / 2); czesc(g, new THREE.CylinderGeometry(0.17, 0.17, 0.24, 28), mFiolet, k * R, 0, 0, 0, 0, PI / 2); } g.position.y = y; },
+  okulary(g, m) { const R = m.ro * 1.12; for (const k of [-1, 1]) { czesc(g, new THREE.CylinderGeometry(R, R, 0.04, 32), mSzklo, k * m.ox, 0, 0, PI / 2); czesc(g, new THREE.TorusGeometry(R, 0.035, 10, 36), mZloto2, k * m.ox, 0, 0.01); czesc(g, new THREE.BoxGeometry(0.04, 0.05, m.oz * 0.9), mZloto2, k * (m.ox + R), 0.05, -m.oz * 0.45, 0, -k * 0.14); } czesc(g, new THREE.BoxGeometry(max(0.05, 2 * (m.ox - R)), 0.05, 0.05), mZloto2, 0, 0.05); g.position.set(0, m.oy, m.oz + 0.05); },
+  muszka(g, m) { for (const k of [-1, 1]) { const o = czesc(g, new THREE.ConeGeometry(0.27, 0.42, 28), mKoral, k * 0.21, 0, 0, 0, 0, k * PI / 2); o.scale.z = 0.5; } czesc(g, new THREE.SphereGeometry(0.11, 18, 12), M('#b33a2a'), 0, 0, 0.03); g.position.set(0, 1.62, m.szyja + 0.12); },
+  szalik(g, m) { for (const [y, mt] of [[0, mBial], [0.13, mCzerw]]) { const o = czesc(g, new THREE.TorusGeometry(m.szyja + 0.03, 0.115, 12, 36), mt, 0, y, 0, PI / 2); o.scale.x = 1.12; } const k = new THREE.Group(); k.name = 'kraniec'; for (let i = 0; i < 4; i++) czesc(k, new THREE.BoxGeometry(0.28, 0.19, 0.08), i % 2 ? mCzerw : mBial, 0, -0.1 - i * 0.19); k.position.set(0.24, 0, m.szyja + 0.12); k.rotation.x = -Math.atan2(max(0, m.brzuch - m.szyja) + 0.06, 0.6); // koniec leży na brzuchu, także pulchnym
+    g.add(k); g.position.y = 1.6; },
+  peleryna(g, m) { const k = new THREE.CylinderGeometry(0.46, 1.12, 1.45, 28, 6, true, PI / 2 + 0.15, PI - 0.3).translate(0, -0.72, 0); czesc(g, k, mCzerw); for (const x of [-1, 1]) czesc(g, new THREE.SphereGeometry(0.09, 14, 10), mZloto2, x * 0.42, 0, 0.16); g.position.set(0, 1.62, min(0, m.plecy + 0.52)); },
+};
+export function ubierz(p, noszone = {}) {
+  const klucz = JSON.stringify(noszone); if (klucz === p.ubior) return; p.ubior = klucz; for (const x of p.stroje) { x.g.parent.remove(x.g); x.g.traverse((n) => n.geometry?.dispose()); } p.stroje = [];
+  for (const [miejsce, id] of Object.entries(noszone)) { if (!SZYCIE[id]) continue; const g = new THREE.Group(); SZYCIE[id](g, p.miara); (['glowa', 'oczy'].includes(miejsce) ? p.cz.glowa : p.cz.cialo).add(g); p.stroje.push({ id, g, y: g.position.y, z: g.position.z, rz: g.rotation.z }); }
+  if (p.cz.stroj) p.cz.stroj.visible = !noszone.szyja; // własna mucha albo obroża ustępuje nagrodzie
+}
+function gestyStrojow(p, t) {
+  const wes = WESOLE.has(p.ruch), tan = p.ruch in TANCE;
+  for (const { id, g, y, z, rz } of p.stroje) {
+    g.position.y = y; g.position.z = z; g.rotation.set(0, 0, rz); g.scale.setScalar(1); const k = (t / 1.5) % 1, s = max(0, sin(k * PI * 2));
+    if (id === 'cylinder' && wes) { g.position.y = y + 1.1 * s; g.rotation.x = k < 0.5 ? k * 4 * PI : 0; }
+    else if (id === 'korona' && wes) { g.position.y = y + 0.25 * s; g.rotation.y = t * 5; }
+    else if (id === 'mikolaj' && wes || id === 'cylinder' && tan) { g.position.y = y + 0.3 * s; g.rotation.z = rz - 0.35 * s; }
+    else if (id === 'sluchawki' && (wes || tan)) g.scale.setScalar(1 + 0.05 * abs(sin(t * 2 * PI)));
+    else if (id === 'okulary' && wes) { g.position.y = y - 0.2 * s; g.position.z = z + 0.1 * s; }
+    else if (id === 'muszka') { if (wes) g.rotation.z = t * 11; else if (tan) g.scale.setScalar(1 + 0.12 * abs(sin(t * 2 * PI))); }
+    else if (id === 'szalik') g.getObjectByName('kraniec').rotation.z = (wes ? 0.6 : tan ? 0.25 : 0.04) * sin(t * (wes ? 12 : 6));
+    else if (id === 'peleryna') g.rotation.x = 0.06 + (wes ? 0.3 : tan ? 0.16 : 0.03) * (1 + sin(t * (wes ? 9 : 6)));
+  }
+}
+// ---------- tło w ruchu i dobór jakości ----------
+let ostatnie = -1;
+export function ruszTlo(t) {
+  for (const k of kule) k.rotation.y = t * 0.6; gwiazdki.rotation.y = t * 0.12;
+  for (const { l, st, x } of reflektory) { l.target.position.set(sin(t * 0.8 + x) * 3.4, 1.5, 0.5); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), l.target.position.clone().sub(l.position).normalize()); }
+  const takt = t * 4 | 0; if (takt !== ostatnie) { ostatnie = takt; for (let i = 0; i < 66; i++) zarowki.setColorAt(i, kol.set(BARWY[(i + (t * 2 | 0)) % 4]).multiplyScalar((i + takt) % 3 ? 1 : 0.35)); zarowki.instanceColor.needsUpdate = true; }
+}
+const PELNA = location.search.includes('pelna'); // ?pelna: bez obniżania jakości
+export const plynnosc = { fps: 0, jakosc: 0, wolno: 0, n: 0, od: 0 };
+export const opisPlynnosci = () => `${plynnosc.fps} klatek/s, jakość ${['pełna', 'dobra', 'średnia', 'niska'][plynnosc.jakosc]}`;
+export const gestosc = () => min(devicePixelRatio, [1.5, 1, 0.75, 0.6][plynnosc.jakosc]);
+// Raz na sekundę liczy klatki; słabszy komputer dostaje mniej pikseli, na końcu bez cieni. Zwraca true, gdy wynik jest nowy.
+export function mierz(teraz, rozmiar) {
+  const p = plynnosc; if (!p.od || teraz - p.od > 3000) { p.od = teraz; p.n = 0; return false; } p.n++; if (teraz - p.od < 1000) return false;
+  p.fps = Math.round(p.n * 1000 / (teraz - p.od)); p.n = 0; p.od = teraz; p.wolno = p.fps < 40 && !document.hidden ? p.wolno + 1 : 0;
+  if (p.wolno >= 3 && !PELNA && p.jakosc < 3) { p.jakosc++; p.wolno = 0; rozmiar(); if (p.jakosc === 3) glowne.castShadow = false; } return true;
+}
