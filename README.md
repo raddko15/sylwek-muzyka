@@ -1,0 +1,28 @@
+# Jaka to nuta, zwierzaku?
+
+Sylwestrowy teleturniej muzyczny: telewizor to scena, telefony to piloty. Do 10 graczy.
+
+## Uruchomienie
+
+Potrzebny jest [Node.js 20+](https://nodejs.org) i internet (fragmenty piosenek pochodzą z Deezera).
+
+    npm install
+    npm start
+
+1. Otwórz http://localhost:3000 na komputerze podłączonym do telewizora i kliknij „Włącz dźwięk”.
+2. Goście skanują kod QR. Telefony muszą być w tym samym Wi-Fi co komputer.
+3. Pierwsza osoba, która dołączy, może wystartować grę ze swojego telefonu.
+
+**Telefon nie może się połączyć?** Pozwól aplikacji Node.js na dostęp w zaporze Windows/macOS (sieć prywatna), nie używaj Wi-Fi „dla gości”, a na ekranie TV kliknij kod QR, żeby spróbować innego adresu. Adres można też wymusić: `ADRES=192.168.1.20 npm start`, port: `PORT=3001`.
+
+## Zasady
+
+Kto pierwszy wciśnie „ZNAM TO!”, zatrzymuje muzykę i ma 10 s na wybór z 8 odpowiedzi. Stawka spada od 100 do 10 punktów. Pudło kosztuje 20 punktów i kończy tę rundę dla gracza. Wygrywa pierwszy z 1000 (lub 500) punktów.
+
+## Piosenki
+
+Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2 minut); na końcu zobaczysz, czego Deezer nie ma.
+
+## Testy
+
+`npm test` sprawdza zasady, `node test/e2e.mjs` całą grę z 10 telefonami (wymaga Playwrighta), a `ATRAPA=1 npm start` uruchamia grę bez internetu, z melodyjką zamiast piosenek.

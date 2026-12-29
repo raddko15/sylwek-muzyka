@@ -1,0 +1,94 @@
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import { extname } from 'node:path';
+import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
+import { Gra } from './game.js';
+import { Muzyka } from './music.js';
+
+const PORT = Number(process.env.PORT) || 3000;
+const WIRTUALNE = /docker|veth|br-|vmware|virtualbox|vbox|vethernet|wsl|tailscale|zerotier|utun|tun|tap|hamachi/i;
+export function adresy() {
+  if (process.env.ADRES) return [process.env.ADRES];
+  const ocena = ({ n, a }) => (WIRTUALNE.test(n) ? 10 : 0) + (a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : a.startsWith('172.') ? 2 : 5);
+  const l = Object.entries(networkInterfaces()).flatMap(([n, x]) => x.filter((i) => i.family === 'IPv4' && !i.internal).map((i) => ({ n, a: i.address })));
+  return l.sort((x, y) => ocena(x) - ocena(y)).map((x) => x.a).concat(l.length ? [] : ['localhost']);
+}
+
+const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1' });
+const klienci = new Set();
+const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const gra = new Gra({
+  muzyka,
+  zmiana: () => { const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : tel); },
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500 } : {},
+});
+
+const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
+const STRONY = { '/': '/tv.html', '/graj': '/telefon.html' };
+const PUBLIC = new URL('../public/', import.meta.url);
+const serwer = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/audio/')) {
+      const b = muzyka.audio.get(url.pathname.slice(7));
+      if (!b) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': b.length, 'cache-control': 'no-store' }); return res.end(b);
+    }
+    if (url.pathname === '/adresy') {
+      const l = await Promise.all(adresy().map(async (a) => {
+        const u = `http://${a}:${PORT}/graj`;
+        return { url: u, qr: await QRCode.toString(u, { type: 'svg', margin: 2, color: { dark: '#1a1033', light: '#ffffff' } }) };
+      }));
+      res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(l));
+    }
+    const plik = new URL('.' + (STRONY[url.pathname] || url.pathname), PUBLIC);
+    if (!plik.href.startsWith(PUBLIC.href)) { res.writeHead(403); return res.end(); }
+    const tresc = await readFile(plik);
+    res.writeHead(200, { 'content-type': TYPY[extname(plik.pathname)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(tresc);
+  } catch { res.writeHead(404); res.end('Nie ma takiej strony'); }
+});
+
+const wss = new WebSocketServer({ server: serwer, path: '/ws', maxPayload: 4096 });
+wss.on('connection', (ws) => {
+  klienci.add(ws); ws.zywy = true; ws.on('pong', () => { ws.zywy = true; }); ws.on('error', () => {});
+  ws.on('message', (d) => {
+    let m; try { m = JSON.parse(d); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.typ === 'tv') { ws.tv = true; return wyslij(ws, gra.stan(true)); }
+    if (m.typ === 'wroc') {
+      ws.token = m.token; const g = gra.polaczenie(m.token, true);
+      if (!g) ws.token = null; wyslij(ws, { typ: 'ja', gracz: g || null }); return wyslij(ws, gra.stan());
+    }
+    if (m.typ === 'dolacz' && !ws.tv && !ws.token) {
+      const w = gra.dolacz(m.nick, m.zwierzak);
+      if (w.gracz) { ws.token = w.gracz.token; wyslij(ws, { typ: 'ja', gracz: w.gracz }); return wyslij(ws, gra.stan()); }
+      return wyslij(ws, { typ: 'blad', tekst: w.blad });
+    }
+    if (m.typ === 'zglos') return gra.zglos(ws.token);
+    if (m.typ === 'odpowiedz') return Number.isInteger(m.nr) && m.nr >= 0 && gra.odpowiedz(ws.token, m.nr);
+    if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
+    const ja = gra.gracz(ws.token);
+    if (m.typ === 'wyjdz' && ja && gra.faza === 'lobby') { ws.token = null; gra.usun(ja.id); return wyslij(ws, { typ: 'ja', gracz: null }); }
+    if (!ws.tv && !(ja && gra.lider === ja)) return; // dalej tylko TV i lider
+    if (m.typ === 'ustaw') gra.ustaw(m);
+    if (m.typ === 'start') gra.start();
+    if (m.typ === 'pomin') gra.pomin();
+    if (m.typ === 'lobby') gra.doLobby();
+    if (m.typ === 'usun' && ws.tv) {
+      const g = gra.gracze.find((x) => x.id === m.id); if (!g) return;
+      gra.usun(g.id); for (const c of klienci) if (c.token === g.token) { c.token = null; wyslij(c, { typ: 'ja', gracz: null }); }
+    }
+  });
+  ws.on('close', () => {
+    klienci.delete(ws);
+    if (ws.token && ![...klienci].some((c) => c.token === ws.token)) gra.polaczenie(ws.token, false);
+  });
+});
+setInterval(() => { for (const c of klienci) { if (!c.zywy) { c.terminate(); continue; } c.zywy = false; c.ping(); } }, 8000);
+
+serwer.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} jest zajęty. Uruchom z innym, np. PORT=3001` : e.message); process.exit(1); });
+serwer.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n  Ekran TV:   http://localhost:${PORT}\n  Telefony:   ${adresy().map((a) => `http://${a}:${PORT}/graj`).join('  albo  ')}\n`);
+});

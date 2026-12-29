@@ -1,0 +1,12 @@
+body{min-height:100dvh;user-select:none;-webkit-user-select:none}main{min-height:100dvh;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-width:560px;margin:auto}
+h1{font-size:30px;line-height:1.05}h2{font-size:24px;line-height:1.1}.cichy{color:var(--cichy)}.pelny{width:100%}
+input{width:100%;font-size:22px;font-weight:800;padding:12px 16px;border-radius:14px;border:3px solid var(--scena);background:var(--sala);user-select:text;-webkit-user-select:text}input::placeholder{color:var(--cichy);font-weight:500}
+.siatka{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.siatka button{background:var(--sala);border:3px solid transparent;padding:8px 6px 6px;line-height:1.1;overflow:hidden}.siatka .zwierz{width:78%;margin:auto}.siatka small{display:block;font-weight:500;color:var(--cichy);font-size:14px}.siatka .on{border-color:var(--k);background:var(--scena)}.siatka button:disabled{opacity:.3}
+.dol{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,var(--noc) 25%)}
+.pasekja{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.pasekja .zwierz{width:44px}.pasekja span:last-child{margin-left:auto;font-size:26px;color:var(--zloto)}
+.wys{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}.wys>.zwierz{width:min(62vw,36vh)}
+#buz{flex:1;width:100%;min-height:55vh;border-radius:36px;background:var(--koral);color:var(--noc);font-size:52px;line-height:1;box-shadow:0 14px 0 #b33a2a;margin-bottom:16px}#buz:active{transform:translateY(11px);box-shadow:0 3px 0 #b33a2a}#buz small{display:block;font-size:20px;margin-top:10px}
+.odp{display:grid;gap:8px;flex:1;grid-auto-rows:1fr}.odp button{background:var(--scena);text-align:left;padding:8px 14px;font-size:18px;line-height:1.1;min-height:52px}.odp button:active,.odp .wybr{background:var(--zloto);color:var(--noc)}
+.czas{height:12px;border-radius:9px;background:var(--sala);overflow:hidden}.czas i{display:block;height:100%;background:var(--zloto);transform-origin:left;animation:ubywa linear forwards}@keyframes ubywa{from{transform:scaleX(var(--od))}to{transform:scaleX(0)}}
+.kats{display:flex;flex-wrap:wrap;gap:7px}details summary{font-weight:800;padding:8px 0;cursor:pointer}
+#toast,#siec{position:fixed;left:16px;right:16px;top:12px;background:var(--koral);color:var(--noc);font-weight:800;padding:12px 16px;border-radius:14px;z-index:9;text-align:center}

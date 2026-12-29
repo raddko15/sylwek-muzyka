@@ -1,0 +1,26 @@
+@font-face{font-family:Baloo;src:url(fonts/baloo-2-latin-ext-500-normal.woff2);font-weight:500;unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
+@font-face{font-family:Baloo;src:url(fonts/baloo-2-latin-500-normal.woff2);font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:Baloo;src:url(fonts/baloo-2-latin-ext-800-normal.woff2);font-weight:800;unicode-range:U+0100-02AF,U+1E00-1EFF,U+20A0-20CF}
+@font-face{font-family:Baloo;src:url(fonts/baloo-2-latin-800-normal.woff2);font-weight:800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+:root{--noc:#1a1033;--sala:#2b1a54;--scena:#3d2673;--zloto:#f2c14e;--koral:#ff6b57;--mieta:#5fe0a8;--krem:#fff6e3;--cichy:#c3b3e6;--bas:0}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:500 18px/1.25 Baloo,system-ui,sans-serif;color:var(--krem);background:var(--noc);-webkit-tap-highlight-color:transparent}
+b,h1,h2,button{font-weight:800}button,input{font-family:inherit;color:inherit}
+button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.glowny{background:var(--zloto);color:var(--noc);font-size:24px;padding:12px 28px;box-shadow:0 5px 0 #b17f17}.glowny:active{transform:translateY(4px);box-shadow:0 1px 0 #b17f17}
+.zwykly{background:var(--scena);padding:10px 18px;font-size:17px}
+.pastylka{background:var(--sala);border:2px solid transparent;padding:7px 14px;border-radius:99px;font-size:17px;color:var(--cichy)}.pastylka.on{border-color:var(--zloto);color:var(--krem);background:var(--scena)}
+/* postacie */
+.zwierz{display:block;width:100%;height:auto;overflow:visible}.zwierz .smutne{display:none}.zwierz.smutek .smutne{display:block}.zwierz.smutek .usta{display:none}
+.zwierz .cialo{transform-origin:100px 240px;animation:oddech 3s ease-in-out infinite}.zwierz .glowa{transform-origin:100px 146px}.zwierz .oko{animation:mrug 4.3s infinite}
+.zwierz .lapa{transition:transform .25s}.zwierz .lewa{transform-origin:62px 172px}.zwierz .prawa{transform-origin:138px 172px}
+.zwierz.tanczy .cialo{animation:bujaj 1s ease-in-out infinite}.zwierz.tanczy .glowa{animation:kiwaj .5s ease-in-out infinite alternate}.zwierz.tanczy .lewa{animation:machL .5s ease-in-out infinite alternate}.zwierz.tanczy .prawa{animation:machP .5s ease-in-out infinite alternate-reverse}
+.zwierz.radosc .cialo{animation:skok .45s cubic-bezier(.3,0,.6,1) infinite alternate}.zwierz.radosc .lewa{transform:rotate(125deg)}.zwierz.radosc .prawa{transform:rotate(-125deg)}
+.zwierz.smutek .glowa{animation:nie .3s 3 alternate;transform:translateY(10px) rotate(-7deg)}
+.zwierz.mysli .glowa{animation:mysl 1.6s ease-in-out infinite alternate}.zwierz.mysli .prawa{transform:rotate(-118deg) scale(.8)}
+@keyframes oddech{50%{transform:scaleY(1.025)}}@keyframes mrug{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes bujaj{0%,100%{transform:rotate(-6deg)}25%,75%{transform:translateY(-9px)}50%{transform:rotate(6deg)}}@keyframes kiwaj{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes machL{to{transform:rotate(75deg)}}@keyframes machP{to{transform:rotate(-75deg)}}@keyframes skok{to{transform:translateY(-34px) scaleY(1.05)}}
+@keyframes nie{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}@keyframes mysl{from{transform:rotate(-9deg)}to{transform:rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:4s!important}}
