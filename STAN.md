@@ -36,10 +36,12 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 ## Zostało
 - Próbne granie na prawdziwym TV i telefonach: dźwięk, tempo, trudność.
 - Opcjonalnie: własne playlisty, później Tajniacy na tych samych telefonach i zwierzakach.
-- Branch `3d`: próba sceny 3D z Geraltem, Mokką i Baltazarem. `main` zostaje przy 2D.
+- Branch `3d`: próba sceny 3D ze wszystkimi postaciami. `main` zostaje przy 2D.
 
 ## Branch `3d`
 - Podgląd: `npm install`, `npm start`, potem `http://localhost:3000/3d`. Przyciski na dole zmieniają taniec i nastrój, w rogu jest liczba klatek na sekundę.
 - Modele: `blender/postacie.py` → `public/modele/*.glb`. Scena i ruchy: `public/scena3d.js`. Test ze zrzutami: `node test/scena3d.mjs katalog "Disco,Radość"`.
 - To osobna strona pokazowa. Gra na tym branchu nadal wyświetla 2D.
-- Do pełnego 3D brakuje: 8 zwierzaków, 8 akcesoriów, podpięcia sceny pod przebieg gry i sprawdzenia płynności przy 11 postaciach.
+- Gotowych jest wszystkich 11 postaci. Rząd przycisków z imionami pokazuje jedną z bliska. Przebudowa modelu: `python blender/postacie.py public/modele jacus`.
+- Poniżej 40 klatek/s scena sama obniża jakość (napis w rogu).
+- Do pełnego 3D brakuje: podpięcia sceny pod przebieg gry z przełącznikiem 2D/3D i 8 akcesoriów w 3D.

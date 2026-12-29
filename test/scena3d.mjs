@@ -1,4 +1,4 @@
-// Próba sceny 3D: błędy i zrzuty. node test/scena3d.mjs katalog "Disco,Radość"
+// Próba sceny 3D: błędy i zrzuty. node test/scena3d.mjs katalog "Disco,Radość:jacus"
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright'); const [, , kat = '.', lista = 'Każdy co innego,Radość'] = process.argv, PORT = 3970 + (process.pid % 20);
@@ -7,6 +7,6 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 p.on('pageerror', (e) => bledy.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/favicon/.test(m.location().url) && bledy.push(m.text()));
 try {
   await p.goto(`http://localhost:${PORT}/3d?stop`); await p.waitForFunction(() => window.scena?.gotowe, null, { timeout: 30000 });
-  for (const [i, n] of lista.split(',').entries()) { await p.waitForTimeout(400); await p.evaluate((x) => { scena.ustaw(x); scena.krok(x === 'Radość' ? 0.9 : 1.37); }, n); await p.screenshot({ path: `${kat}/3d-${i}.png` }); }
+  for (const [i, wpis] of lista.split(',').entries()) { const [n, kto] = wpis.split(':'); await p.waitForTimeout(400); await p.evaluate((k) => scena.pokaz(k), kto || null); await p.evaluate((x) => { scena.ustaw(x); scena.krok(x === 'Radość' ? 0.9 : 1.37); }, n); await p.screenshot({ path: `${kat}/3d-${i}.png` }); }
   console.log(JSON.stringify(await p.evaluate(() => scena.info()))); console.log(bledy.length ? bledy : 'SCENA 3D OK'); process.exitCode = bledy.length ? 1 : 0;
 } finally { await b.close(); srv.kill(); }

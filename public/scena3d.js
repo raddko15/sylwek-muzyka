@@ -1,8 +1,9 @@
-// Próba sceny 3D na żywo: Geralt, Mokka i Baltazar. Modele: blender/postacie.py
+// Próba sceny 3D na żywo: wszystkie zwierzaki i Baltazar. Modele: blender/postacie.py
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TEKSTY } from './teksty.js';
+import { ZWIERZAKI } from './zwierzaki.js';
 const $ = (q) => document.querySelector(q), { sin, cos, abs, max, min, PI } = Math;
 
 const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -19,7 +20,7 @@ const faldy = new THREE.PlaneGeometry(26, 11, 260, 1), fp = faldy.attributes.pos
 for (let i = 0; i < fp.count; i++) fp.setZ(i, 0.32 * sin(fp.getX(i) * 5) + 0.012 * fp.getX(i) ** 2);
 faldy.computeVertexNormals(); dodaj(faldy, M('#7a1f4d', { roughness: 0.85, side: THREE.DoubleSide }), 0, 5.4, -4.6);
 const zloto = M('#f2c14e', { metalness: 0.75, roughness: 0.28 }), fiolet = M('#4a2f95', { roughness: 0.4 });
-const podest = (x, z, w) => { dodaj(new THREE.CylinderGeometry(1.3, 1.36, w, 64), fiolet, x, w / 2, z).castShadow = true; dodaj(new THREE.CylinderGeometry(1.36, 1.36, 0.08, 64), zloto, x, w, z); return w + 0.04; };
+const podest = (x, z, w, s) => { const R = 1.3 * s; dodaj(new THREE.CylinderGeometry(R, R + 0.06, w, 48), fiolet, x, w / 2, z).castShadow = true; dodaj(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.08, 48), zloto, x, w, z); return w + 0.04; };
 const zarowki = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial(), 66), mx = new THREE.Matrix4(), kol = new THREE.Color(), BARWY = ['#ffd76a', '#ff6b57', '#5fe0a8', '#8fb8ff'];
 for (let i = 0; i < 66; i++) { const rzad = i % 3, k = ((i / 3) | 0) / 21, x = -9 + 18 * k; zarowki.setMatrixAt(i, mx.makeTranslation(x, 7.3 - rzad * 0.95 - 0.55 * abs(sin(k * PI * 4 + rzad)), -3.9)); }
 sc.add(zarowki);
@@ -27,7 +28,7 @@ const kule = [-5.1, 5.1].map((x) => { dodaj(new THREE.CylinderGeometry(0.02, 0.0
 const gwiazdki = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); // plamki od kuli
 { const p = [], c = []; for (let i = 0; i < 160; i++) { const a = Math.random() * PI * 2, d = 2 + Math.random() * 7; p.push(cos(a) * d, Math.random() < 0.5 ? 0.03 : Math.random() * 6, sin(a) * d * 0.5 - 1.2); kol.set(BARWY[i % 4]); c.push(kol.r, kol.g, kol.b); } gwiazdki.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); gwiazdki.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sc.add(gwiazdki); }
 sc.add(new THREE.HemisphereLight('#b9a6ff', '#3a1d5c', 0.7));
-const glowne = new THREE.DirectionalLight('#fff0d8', 1.9); glowne.position.set(-4, 8, 8); glowne.castShadow = true; glowne.shadow.mapSize.set(1024, 1024); Object.assign(glowne.shadow.camera, { left: -7, right: 7, top: 6, bottom: -4, far: 24 }); glowne.shadow.bias = -0.0008; glowne.shadow.normalBias = 0.03; sc.add(glowne);
+const glowne = new THREE.DirectionalLight('#fff0d8', 1.9); glowne.position.set(-4, 8, 8); glowne.castShadow = true; glowne.shadow.mapSize.set(2048, 2048); Object.assign(glowne.shadow.camera, { left: -9, right: 9, top: 7, bottom: -5, far: 26 }); glowne.shadow.bias = -0.0008; glowne.shadow.normalBias = 0.03; sc.add(glowne);
 const reflektory = [['#ff5fa2', -6], ['#5fb8ff', 6]].map(([k, x]) => { const l = new THREE.SpotLight(k, 160, 22, 0.42, 0.6, 1.5); l.position.set(x, 8, -2.5); sc.add(l, l.target);
   const gs = new THREE.ConeGeometry(1.9, 9, 40, 12, true).translate(0, -4.5, 0), gp = gs.attributes.position, gc = []; for (let i = 0; i < gp.count; i++) { const j = max(0, 1 + gp.getY(i) / 7.5) ** 1.5; gc.push(j, j, j); } gs.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3)); // smuga gaśnie ku dołowi
   const st = new THREE.Mesh(gs, new THREE.MeshBasicMaterial({ color: k, vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); st.position.copy(l.position); sc.add(st); return { l, st, x }; });
@@ -57,11 +58,11 @@ const RUCHY = {
 
 // ---------- postacie ----------
 const wczytaj = new GLTFLoader(), postacie = [];
-async function postac(plik, x, z, wys, skala, start) {
+async function postac(plik, x, z, wys, skala, start = 'Stoi') {
   const o = (await wczytaj.loadAsync(`/modele/${plik}.glb`)).scene, cz = {}; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-  const cialo = cz.cialo, y0 = podest(x, z, wys); const g = new THREE.Group(); g.position.set(x, y0, z); g.scale.setScalar(skala); g.rotation.y = -x * 0.09; g.add(o); sc.add(g);
+  const cialo = cz.cialo, y0 = podest(x, z, wys, skala); const g = new THREE.Group(); g.position.set(x, y0, z); g.scale.setScalar(skala); g.rotation.y = -x * 0.09; g.add(o); sc.add(g);
   const usta = []; cz.usta.traverse((n) => n.morphTargetInfluences && usta.push(n));
-  postacie.push({ plik, cz, cialo, poza: { ...ZERO }, ruch: start, faza: Math.random() * 4, otw: 0, smutno: 0, usta, mrug: 2 + Math.random() * 3, mowi: false });
+  postacie.push({ g, skala, plik, cz, cialo, poza: { ...ZERO }, ruch: start, faza: Math.random() * 4, otw: 0, smutno: 0, usta, mrug: 2 + Math.random() * 3, mowi: false });
 }
 function rusz(p, t, dt) {
   const u = t * 2, cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, k = 1 - Math.exp(-dt * (p.ruch === 'Robot' ? 26 : 16));
@@ -70,7 +71,8 @@ function rusz(p, t, dt) {
   cz.glowa.rotation.set(a.gx, a.gy, a.gz); // uniesiona łapa rośnie i idzie na bok oraz do przodu, żeby nie chowała się za głową
   for (const [o, kat, x, s] of [[cz.lewa, a.l, a.lx, -1], [cz.prawa, a.p, a.px, 1]]) { const g = min(1, max(0, (kat - 0.9) / 1.1)); o.rotation.set(x - 0.45 * g, 0, s * (kat - 0.42 * g)); o.scale.setScalar(1 + 0.42 * g); }
   cz.nogaL.rotation.set(a.nlx, 0, -a.nl); cz.nogaP.rotation.set(a.npx, 0, a.np);
-  if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : 5)), 0);
+  if (!p.usta.length) cz.usta.rotation.x = p.otw * 0.5; // Halina otwiera dziób
+  if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : p.plik === 'zdzich' ? 3 : 5)), 0);
   p.mrug -= dt; if (p.mrug < -0.13) p.mrug = 2 + Math.random() * 4; cz.oczy.scale.y = p.mrug < 0 ? 0.08 : a.oc;
   // usta: 0 zamknięte, 1 szeroko otwarte; „smutek” zmienia uśmiech w podkówkę
   const smutno = p.ruch === 'Smutek', otw = p.mowi ? 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : p.ruch === 'Radość' ? 1 : p.ruch === 'Stoi' || p.ruch === 'Mówi' ? 0.12 : 0.6;
@@ -89,14 +91,25 @@ let tekst = '', mowaOd = 0; const zwykle = ['gra', 'losowanie', 'nikt', 'bonus',
 function powiedz() { tekst = zwykle[(Math.random() * zwykle.length) | 0]; mowaOd = performance.now(); }
 let tryb = '', zmianaO = 0; const kroki = Object.keys(TANCE), los = () => kroki[(Math.random() * kroki.length) | 0];
 function ustaw(n) {
-  tryb = n; zmianaO = 0; document.querySelectorAll('#panel button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === n));
+  tryb = n; zmianaO = 0; document.querySelectorAll('#ruch button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === n));
   for (const p of postacie) p.ruch = n === 'Każdy co innego' ? los() : n === 'Mówi' ? (p.plik === 'baltazar' ? 'Mówi' : 'Stoi') : n;
   if (n === 'Radość') wystrzel(); if (n === 'Mówi') powiedz();
 }
-for (const n of ['Każdy co innego', ...kroki, 'Radość', 'Smutek', 'Mówi', 'Stoi']) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => ustaw(n); $('#panel').append(b); }
-const rozmiar = () => { r.setPixelRatio(min(devicePixelRatio, 1.5)); r.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < 1.5 ? 32 * 1.5 / kam.aspect : 32; kam.updateProjectionMatrix(); }; addEventListener('resize', rozmiar); rozmiar();
+for (const n of ['Każdy co innego', ...kroki, 'Radość', 'Smutek', 'Mówi', 'Stoi']) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => ustaw(n); $('#ruch').append(b); }
+let jakosc = 0, wolno = 0;
+const rozmiar = () => { r.setPixelRatio(min(devicePixelRatio, [1.5, 1, 0.75, 0.6][jakosc])); r.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < 1.5 ? 32 * 1.5 / kam.aspect : 32; kam.updateProjectionMatrix(); }; addEventListener('resize', rozmiar); rozmiar();
 
-await Promise.all([postac('baltazar', 0, -0.6, 0.75, 1, 'Stoi'), postac('geralt', -3.15, 0.5, 0.35, 0.92, 'Stoi'), postac('mokka', 3.15, 0.5, 0.35, 0.92, 'Stoi')]);
+// Baltazar pośrodku z tyłu, gracze w dwóch rzędach; tył stoi wyżej i w przerwach między przodem
+await Promise.all([postac('baltazar', 0, -1.5, 1.5, 0.86), ...[['geralt', -5.1], ['mokka', -3.06], ['jacus', -1.02], ['bogdan', 1.02], ['halina', 3.06], ['zdzich', 5.1]].map(([k, x]) => postac(k, x, 1.7, 0.2, 0.66)), ...[['rudolf', -4.9], ['stefan', -2.6], ['grazyna', 2.6], ['mirek', 4.9]].map(([k, x]) => postac(k, x, -1.2, 1.55, 0.66))]);
+const IMIONA = { ...Object.fromEntries(ZWIERZAKI.map((z) => [z.id, z.imie])), baltazar: 'Baltazar' };
+let kogo = null; const cel = new THREE.Vector3(0, 2.35, 0), patrz = cel.clone(), odl = { teraz: 14.2, cel: 14.2 };
+function pokaz(id) { // null = cała scena, inaczej zbliżenie na jedną postać
+  kogo = id; const p = postacie.find((x) => x.plik === id); for (const x of postacie) x.g.visible = !p || x === p;
+  if (p) { cel.copy(p.g.position); cel.y += 1.95 * p.skala; odl.cel = 9 * p.skala; } else { cel.set(0, 2.35, 0); odl.cel = 14.2; }
+  document.querySelectorAll('#kto button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === (id || '')));
+}
+for (const [id, n] of [['', 'Wszyscy'], ...Object.entries(IMIONA)]) { const b = document.createElement('button'); b.textContent = n; b.dataset.id = id; b.onclick = () => pokaz(id || null); $('#kto').append(b); }
+pokaz(null);
 ustaw('Każdy co innego'); powiedz();
 let t = 0, klatki = 0, licz = performance.now(), pop = licz;
 function klatka(teraz, reczne) {
@@ -108,8 +121,13 @@ function klatka(teraz, reczne) {
   papierki(t, dt); for (const k of kule) k.rotation.y = t * 0.6; gwiazdki.rotation.y = t * 0.12;
   for (const { l, st, x } of reflektory) { l.target.position.set(sin(t * 0.8 + x) * 3.4, 1.5, 0.5); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), l.target.position.clone().sub(l.position).normalize()); }
   if (klatki % 15 === 0) { for (let i = 0; i < 66; i++) zarowki.setColorAt(i, kol.set(BARWY[(i + (t * 2 | 0)) % 4]).multiplyScalar((i + (t * 4 | 0)) % 3 ? 1 : 0.35)); zarowki.instanceColor.needsUpdate = true; }
-  kam.position.set(sin(t * 0.22) * 0.9, 3.5, 12.4); kam.lookAt(0, 2.2, 0); r.render(sc, kam);
-  klatki++; if (teraz - licz > 1000) { $('#fps').textContent = `${Math.round(klatki * 1000 / (teraz - licz))} klatek/s`; klatki = 0; licz = teraz; }
+  const kk = 1 - Math.exp(-dt * 4); patrz.lerp(cel, kk); odl.teraz += (odl.cel - odl.teraz) * kk;
+  kam.position.set(patrz.x + sin(t * (kogo ? 0.5 : 0.22)) * (kogo ? 0.45 * odl.teraz : 0.9), patrz.y + (kogo ? 0.4 : 1.35), patrz.z + odl.teraz); kam.lookAt(patrz); r.render(sc, kam);
+  klatki++; if (teraz - licz > 1000) {
+    const fps = Math.round(klatki * 1000 / (teraz - licz)); klatki = 0; licz = teraz; wolno = fps < 40 && !document.hidden ? wolno + 1 : 0;
+    if (wolno >= 3 && jakosc < 3) { jakosc++; wolno = 0; rozmiar(); if (jakosc === 3) glowne.castShadow = false; } // słabszy komputer: mniej pikseli, na końcu bez cieni
+    $('#fps').textContent = `${fps} klatek/s, jakość ${['pełna', 'dobra', 'średnia', 'niska'][jakosc]}`;
+  }
 }
 if (!new URLSearchParams(location.search).has('stop')) r.setAnimationLoop((x) => klatka(x));
-window.scena = { ustaw, krok: (s) => { for (let i = 0; i < s * 30; i++) { t += 1 / 30; for (const p of postacie) rusz(p, t, 1 / 30); papierki(t, 1 / 30); } klatka(performance.now(), 0.001); }, gotowe: true, kroki, info: () => r.info.render };
+window.scena = { ustaw, pokaz: (id) => { pokaz(id); patrz.copy(cel); odl.teraz = odl.cel; }, krok: (s) => { for (let i = 0; i < s * 30; i++) { t += 1 / 30; for (const p of postacie) rusz(p, t, 1 / 30); papierki(t, 1 / 30); } klatka(performance.now(), 0.001); }, gotowe: true, kroki, info: () => r.info.render };
