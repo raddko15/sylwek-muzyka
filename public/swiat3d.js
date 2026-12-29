@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ubrania } from './ubrania3d.js';
 const { sin, cos, abs, max, min, PI } = Math;
 
 const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -65,7 +66,7 @@ export const RUCHY = {
 // ---------- postacie ----------
 export const WESOLE = new Set(['Radość', 'Zwycięski piruet', 'Pięść w górę', 'Machanie do tłumu', 'Ukłon i wyskok']);
 const wczytaj = new GLTFLoader(), modele = {};
-export const model = (plik) => (modele[plik] ||= wczytaj.loadAsync(`/modele/${plik}.glb`).then((g) => { g.scene.updateMatrixWorld(true); return { o: g.scene, miara: zmierz(g.scene) }; }));
+export const model = (plik) => (modele[plik] ||= wczytaj.loadAsync(`/modele/${plik}.glb`).then((g) => { g.scene.updateMatrixWorld(true); const miara = zmierz(g.scene); przyszyj(g.scene, plik, miara); return { o: g.scene, miara }; }));
 // Osobny egzemplarz postaci; kształty i kolory są wspólne, więc kopie prawie nic nie kosztują
 export async function nowaPostac(plik) {
   const { o: wzor, miara } = await model(plik), o = wzor.clone(true), cz = {}, usta = []; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
@@ -94,7 +95,7 @@ const promien = new THREE.Raycaster();
 function zmierz(o) {
   const gl = o.getObjectByName('glowa'), ci = o.getObjectByName('cialo'), traf = (co, x, y, z, kx, ky, kz) => { promien.set(new THREE.Vector3(x, y, z), new THREE.Vector3(kx, ky, kz)); return promien.intersectObject(co, false)[0]?.point; };
   const G = 1.8, oczy = new THREE.Box3().setFromObject(o.getObjectByName('oczy')), ro = (oczy.max.y - oczy.min.y) / 2 * 0.88;
-  return { gora: min(...[-0.3, 0, 0.3].map((x) => traf(gl, x, 6, 0.05, 0, -1, 0)?.y ?? 3.1)) - G, bok: (traf(gl, 5, 2.4, 0, -1, 0, 0)?.x ?? 0.9), oy: (oczy.min.y + oczy.max.y) / 2 - G, oz: oczy.max.z, ox: max(abs(oczy.min.x), abs(oczy.max.x)) - ro, ro, szyja: (traf(ci, 0, 1.62, 4, 0, 0, -1)?.z ?? 0.45), brzuch: (traf(ci, 0.24, 1.0, 4, 0, 0, -1)?.z ?? 0.55), plecy: (traf(ci, 0, 1.3, -4, 0, 0, 1)?.z ?? -0.5) };
+  return { gora: min(...[-0.3, 0, 0.3].map((x) => traf(gl, x, 6, 0.05, 0, -1, 0)?.y ?? 3.1)) - G, zaglebienie: (traf(gl, 0, 6, 0.1, 0, -1, 0)?.y ?? 3) - G, bok: (traf(gl, 5, 2.4, 0, -1, 0, 0)?.x ?? 0.9), oy: (oczy.min.y + oczy.max.y) / 2 - G, oz: oczy.max.z, ox: max(abs(oczy.min.x), abs(oczy.max.x)) - ro, ro, szyja: (traf(ci, 0, 1.62, 4, 0, 0, -1)?.z ?? 0.45), brzuch: (traf(ci, 0.24, 1.0, 4, 0, 0, -1)?.z ?? 0.55), plecy: (traf(ci, 0, 1.3, -4, 0, 0, 1)?.z ?? -0.5) };
 }
 const mFiolet = M('#5b4a96', { roughness: 0.55 }), mKoral = M('#ff6b57', { roughness: 0.45 }), mCzerw = M('#d8283f', { roughness: 0.7, side: THREE.DoubleSide }), mBial = M('#ffffff', { roughness: 0.85 }), mSzklo = M('#120d1c', { roughness: 0.08, metalness: 0.4, envMapIntensity: 3 }), mZloto2 = M('#f2c14e', { metalness: 0.75, roughness: 0.28, side: THREE.DoubleSide });
 const czesc = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
@@ -109,10 +110,18 @@ const SZYCIE = {
     g.add(k); g.position.y = 1.6; },
   peleryna(g, m) { const k = new THREE.CylinderGeometry(0.46, 1.12, 1.45, 28, 6, true, PI / 2 + 0.15, PI - 0.3).translate(0, -0.72, 0); czesc(g, k, mCzerw); for (const x of [-1, 1]) czesc(g, new THREE.SphereGeometry(0.09, 14, 10), mZloto2, x * 0.42, 0, 0.16); g.position.set(0, 1.62, min(0, m.plecy + 0.52)); },
 };
+// Własne ubrania szyjemy raz na wzorze postaci; kopie dzielą z nim kształty
+const BEZ_MUCHY = ['geralt', 'rudolf']; let szafa;
+function przyszyj(o, plik, miara) {
+  const gl = o.getObjectByName('glowa'), ci = o.getObjectByName('cialo');
+  for (const [miejsce, szyj] of Object.entries((szafa ||= ubrania({ THREE, M, czesc }))[plik] || {})) { const g = new THREE.Group(); szyj(g, miara, gl, ci); g.name = 'u_' + miejsce; (['glowa', 'oczy'].includes(miejsce) ? gl : ci).add(g); }
+  if (BEZ_MUCHY.includes(plik)) o.getObjectByName('stroj').visible = false;
+}
 export function ubierz(p, noszone = {}) {
   const klucz = JSON.stringify(noszone); if (klucz === p.ubior) return; p.ubior = klucz; for (const x of p.stroje) { x.g.parent.remove(x.g); x.g.traverse((n) => n.geometry?.dispose()); } p.stroje = [];
   for (const [miejsce, id] of Object.entries(noszone)) { if (!SZYCIE[id]) continue; const g = new THREE.Group(); SZYCIE[id](g, p.miara); (['glowa', 'oczy'].includes(miejsce) ? p.cz.glowa : p.cz.cialo).add(g); p.stroje.push({ id, g, y: g.position.y, z: g.position.z, rz: g.rotation.z }); }
-  if (p.cz.stroj) p.cz.stroj.visible = !noszone.szyja; // własna mucha albo obroża ustępuje nagrodzie
+  for (const x of ['glowa', 'oczy', 'szyja', 'plecy']) if (p.cz['u_' + x]) p.cz['u_' + x].visible = !noszone[x];
+  if (p.cz.stroj) p.cz.stroj.visible = !noszone.szyja && !BEZ_MUCHY.includes(p.plik); // własna mucha albo obroża ustępuje nagrodzie
 }
 function gestyStrojow(p, t) {
   const wes = WESOLE.has(p.ruch), tan = p.ruch in TANCE;
