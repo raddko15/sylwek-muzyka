@@ -22,7 +22,7 @@ function rzutnia(g) {
 }
 // Przed piosenką zamiast pomidora jest świnia: podkłada się ją po cichu, dotykając ofiary.
 const zwyklaRzutnia = (g) => {
-  const chlew = wPiosence(), wolnaSwinia = ['losowanie', 'wynik'].includes(s.faza) && !(s.final && s.faza === 'wynik') && !s.swinia && g.swiniaOd <= s.nrRundy;
+  const chlew = wPiosence(), wolnaSwinia = ['losowanie', 'wynik'].includes(s.faza) && !(s.final && s.faza === 'wynik') && !s.swinia && g.swiniaOd <= s.nrRundy && !s.ster.wylaczone.includes('swinia');
   if (chlew && (pocisk === 'pomidor' || (pocisk === 'swinia' && !wolnaSwinia))) pocisk = 'kapec'; if (!chlew && pocisk === 'swinia') pocisk = 'pomidor'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).filter(([k]) => k !== (chlew ? 'pomidor' : 'swinia')).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'swinia' && !wolnaSwinia ? 'disabled' : ''}>${e}</button>`).join('')}</div>${chlew && wolnaSwinia ? `<p class="podp">${pocisk === 'swinia' ? '<b>Dotknij ofiary.</b> Spudłuje: masz 30. Trafi: tracisz 30.' : '🐷 Świnia gotowa do podłożenia!'}</p>` : ''}<div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
 function ekran() {
   const g = ja && s.gracze.find((x) => x.id === ja.id);
@@ -37,7 +37,7 @@ function ekran() {
       <div class="dol"><button class="glowny pelny" id="dolacz">Wchodzę do gry</button></div>`;
   }
   const z = Z[g.zwierzak], r = s.runda, lider = s.lider === g.id;
-  const gora = `<div class="pasekja">${zwierz(z, '', g.noszone)}<span>${esc(g.nick)}</span>${lider && !s.polnoc && s.faza !== 'koniec' ? '<button class="zwykly" id="pauzuj">Pauza</button>' : ''}<span>${g.punkty} pkt</span></div>`;
+  const gora = `<div class="pasekja">${zwierz(z, '', g.noszone)}<span>${esc(g.nick)}</span>${lider && !s.polnoc && s.faza !== 'koniec' ? '<button class="zwykly" id="pauzuj">Pauza</button><button class="zwykly" data-panel="1" aria-label="Ustawienia">⚙️</button>' : ''}<span>${g.punkty} pkt</span></div>`;
   const wys = (n, t, p = '', d = '') => `${gora}<div class="wys">${zwierz(z, n, g.noszone)}<h1>${t}</h1>${p && `<p class="cichy">${p}</p>`}</div>${s.pauza && !s.polnoc ? '' : rzutnia(g)}${d}`;
   if (s.polnoc) return s.polnoc.etap === 'przed' ? `${gora}<div class="wys odliczanie"><h1>Szampan w dłoń!</h1><b id="zegar"></b></div>` : wys('radosc', `Szczęśliwego ${s.polnoc.rok}!`, '', lider ? '<button class="glowny pelny" id="koniecPolnocy">Wracamy do gry</button>' : '').replace('</h1>', `</h1><p class="zyczenie">${esc(s.polnoc.zyczenia[g.id] || '')}</p>`);
   if (s.faza === 'gala') { const t = s.gala.ekrany[s.gala.nr].find((x) => x.id === g.id); return wys(t ? 'radosc' : 'tanczy', t ? `${t.ikona} ${esc(t.nazwa)}` : 'Wielka gala', t ? esc(t.opis) : 'Patrz na telewizor, tytuł czeka na każdego.', lider ? '<button class="zwykly" id="pomin">Dalej</button>' : ''); }
@@ -45,6 +45,7 @@ function ekran() {
     ${g.akcesoria.length ? `<div class="szafa"><b>Szafa</b>${g.akcesoria.map((id) => { const a = AKCESORIA.find((x) => x.id === id); return `<button class="pastylka ${g.noszone[a.miejsce] === id ? 'on' : ''}" data-zaloz="${id}">${esc(a.nazwa)}</button>`; }).join('')}</div>` : ''}
     ${s.blad ? `<p>${esc(s.blad)}</p>` : ''}
     ${lider ? `<details id="opcje" ${otwarte ? 'open' : ''}><summary>Kategorie (${s.ustawienia.kategorie.length}) i liczba punktów (${s.ustawienia.cel})</summary><div class="kats">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>${k.wlasna ? `<button class="iks" data-usunpl="${k.id}" aria-label="Usuń playlistę ${esc(k.nazwa)}">×</button>` : ''}`).join('')}<button class="pastylka dodaj" id="dodajPl">+ Własna playlista</button>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">do ${c} pkt</button>`).join('')}${['Bez bonusów', 'Bonusy normalnie', 'Dużo bonusów'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}</div></details><button class="glowny pelny" id="start">Start gry (${s.gracze.length})</button>` : ''}
+    ${lider ? '<button class="zwykly pelny" data-panel="1">⚙️ Ustawienia i minigry</button>' : ''}
     <button class="zwykly pelny" id="wyjdz">Zmień zwierzaka</button>`;
   if (s.faza === 'losowanie') return r?.mod.id ? wys('radosc', `${r.mod.ikona} ${esc(r.mod.nazwa)}`, esc(r.mod.opis)) : wys('radosc', 'Losujemy piosenkę!', 'Patrz na telewizor.');
   if (s.faza === 'odliczanie') return `${gora}<div class="wys odliczanie"><b id="odl"></b><h1>Kciuk w gotowości!</h1></div>`;
@@ -55,7 +56,7 @@ function ekran() {
     if (r.odpowiada === g.id) return `<h2>Co to jest? Grasz o ${r.stawka} pkt</h2><div class="czas"><i style="--od:1;animation-duration:${s.czasy.odpowiedz}ms"></i></div><div class="odp">${r.opcje.map((o, i) => `<button data-odp="${i}" class="${wybrana === i ? 'wybr' : ''}">${esc(o)}</button>`).join('')}</div>`;
     return wys(r.odpadli.includes(g.id) ? 'smutek' : 'mysli', `${esc(s.gracze.find((x) => x.id === r.odpowiada)?.nick)} odpowiada`, r.odpadli.includes(g.id) ? '' : 'Nie podpowiadaj! Jeśli to pudło, grasz dalej.');
   }
-  if (s.faza === 'wynik') return wys(r.trafil === g.id ? 'radosc' : r.odpadli.includes(g.id) ? 'smutek' : 'tanczy', r.trafil === g.id ? `Brawo! +${r.stawka + (r.lup?.ile || 0)}` : esc(r.tytul), `${esc(r.wykonawca)} – ${esc(r.tytul)}`, lider ? '<button class="zwykly" id="pomin">Dalej</button>' : '');
+  if (s.faza === 'wynik') return wys(r.trafil === g.id ? 'radosc' : r.odpadli.includes(g.id) ? 'smutek' : 'tanczy', r.trafil === g.id ? `Brawo! +${r.stawka + (r.lup?.ile || 0)}` : esc(r.tytul), `${esc(r.wykonawca)} – ${esc(r.tytul)}`, r.decyduje === g.id ? '<button class="glowny pelny" id="pomin">Dalej!</button>' : lider ? '<button class="zwykly" id="pomin">Dalej</button>' : '');
   if (g.oferta) return `<h1>Wygrywasz! Wybierz nagrodę</h1><p class="cichy">Zostaje z Tobą na następne gry.</p><div class="nagrody">${g.oferta.map((id) => { const a = AKCESORIA.find((x) => x.id === id); return `<button data-nagroda="${id}">${zwierz(z, 'radosc', { ...g.noszone, [a.miejsce]: id })}<span><b>${esc(a.nazwa)}</b><small>${esc(a.gest)}</small></span></button>`; }).join('')}</div>`;
   const tyt = s.gala?.ekrany.flat().find((x) => x.id === g.id), m = [...s.gracze].sort((a, b) => b.punkty - a.punkty).findIndex((x) => x.id === g.id) + 1;
   return wys(s.zwyciezca === g.id ? 'radosc' : 'tanczy', s.zwyciezca === g.id ? 'Wygrywasz!' : `Miejsce ${m}`, tyt ? `Tytuł: ${tyt.ikona} ${esc(tyt.nazwa)}` : '', lider ? '<button class="glowny pelny" id="lobby">Zagraj jeszcze raz</button>' : '');
@@ -92,7 +93,7 @@ const klucz = () => (s?.polnoc?.etap || '') + s?.faza + (s?.bonus?.etap || '');
 function rysuj() {
   if (!s || !znam) return;
   const p = $('#pauza'), lider = ja && s.lider === ja.id, pauza = s.pauza && !s.polnoc; document.body.classList.toggle('pauza', pauza);
-  if (p.hidden === pauza || p.dataset.l !== String(lider)) { p.hidden = !pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button><button class="zwykly" id="odNowa">Zacznij od nowa</button>' : ''}`; }
+  if (p.hidden === pauza || p.dataset.l !== String(lider)) { p.hidden = !pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button><button class="zwykly" data-panel="1">Ustawienia</button><button class="zwykly" id="odNowa">Zacznij od nowa</button>' : ''}`; }
   // Podmiana przycisku pod palcem gubi kliknięcie, więc w obrębie tej samej fazy czekamy na puszczenie.
   // Gdy przycisk zniknął razem z fazą, puszczenie palca już do nas nie dotrze, dlatego sami kończymy dotyk.
   if (dotyk && (dotyk.faza !== klucz() || Date.now() - dotyk.od > 1500)) dotyk = null;
@@ -102,6 +103,16 @@ function rysuj() {
   const f = document.activeElement?.id === 'nick', y = scrollY, licz = $('#liczba')?.value; widok = h; app.innerHTML = h; scrollTo(0, y);
   if (licz && $('#liczba')) { $('#liczba').value = licz; $('#liczba').focus(); }
   if (f) { const n = $('#nick'); n?.focus(); n?.setSelectionRange(nick.length, nick.length); }
+}
+// ---- ustawienia osoby prowadzącej: działają od razu, także w trakcie gry ----
+let panel = false, spis = [], widokPanelu = ''; fetch('/spis').then((r) => r.json()).then((l) => { spis = l; if (s) rysujPanel(); }).catch(() => {});
+function rysujPanel() {
+  const e = $('#panel'), wolno = panel && ja && s.lider === ja.id; if (!wolno) panel = false; e.hidden = !wolno; if (!wolno) { widokPanelu = ''; return; }
+  const z = s.ster, rzad = (tyt, klucz, teraz, nazwy) => `<h2>${tyt}</h2><div class="wybor">${nazwy.map((n, i) => `<button data-ster="${klucz}" data-ile="${i}" aria-pressed="${teraz === i}">${n}</button>`).join('')}</div>`;
+  const grupa = (tyt, rodzaj) => { const l = spis.filter((x) => x.rodzaj === rodzaj), ile = l.filter((x) => !z.wylaczone.includes(x.id)).length; return `<h2>${tyt} <small>włączone ${ile} z ${l.length}</small></h2><div class="kats">${l.map((x) => `<button class="pastylka ${z.wylaczone.includes(x.id) ? '' : 'on'}" data-przelacz="${x.id}" aria-pressed="${!z.wylaczone.includes(x.id)}">${x.ikona} ${esc(x.nazwa)}</button>`).join('')}<button class="pastylka dodaj" data-wszystkie="${rodzaj}">${ile ? 'Wyłącz wszystkie' : 'Włącz wszystkie'}</button></div>`; };
+  const h = `<div class="gorap"><h1>Ustawienia</h1><button class="glowny" data-panel="0">Gotowe</button></div>${!['lobby', 'koniec'].includes(s.faza) && !s.polnoc ? `<button class="zwykly pelny" id="${s.pauza ? 'wznow' : 'pauzuj'}">${s.pauza ? '▶️ Wznów grę' : '⏸️ Pauza'}</button>` : ''}
+    ${rzad('Baltazar mówi', 'gadanie', z.gadanie, ['Mało', 'Normalnie', 'Dużo'])}${rzad('Głośność Baltazara', 'glosnosc', z.glosnosc, ['Ciszej', 'Normalnie', 'Głośniej'])}${rzad('Przerwy między piosenkami', 'tempo', z.tempo, ['Krótkie', 'Normalne', 'Długie'])}${rzad('Jak często minigry i bonusy', 'bonusy', s.ustawienia.bonusy, ['Wcale', 'Normalnie', 'Często'])}${grupa('Minigry', 'minigra')}${grupa('Bonusy', 'bonus')}`;
+  if (h !== widokPanelu) { const y = e.scrollTop; widokPanelu = h; e.innerHTML = h; e.scrollTop = y; }
 }
 let mojaSwinia;
 function odbierz(m) {
@@ -118,7 +129,7 @@ function odbierz(m) {
     if (ja && s.bonus && !['tytul', 'zapowiedz', 'odliczanie'].includes(s.bonus.etap)) { scrollTo(0, 0); drgaj(40); }
     poprzFaza = klucz();
   }
-  rysuj();
+  rysuj(); rysujPanel();
 }
 app.addEventListener('input', (e) => { if (e.target.id === 'nick') { nick = e.target.value; } });
 app.addEventListener('toggle', (e) => { if (e.target.id === 'opcje') otwarte = e.target.open; }, true);
@@ -147,6 +158,8 @@ document.addEventListener('click', (e) => {
   // Palec puszczony po „ZNAM TO!” nie może sam zaznaczyć odpowiedzi, która pojawiła się pod nim.
   if (d.odp && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.odp); b.classList.add('wybr'); wyslij('odpowiedz', { nr: wybrana }); }
   if (b.id === 'odNowa') { if (b.dataset.pewne) wyslij('lobby'); else { b.dataset.pewne = '1'; b.textContent = 'Na pewno? Punkty przepadną'; setTimeout(() => { delete b.dataset.pewne; b.textContent = 'Zacznij od nowa'; }, 4000); } }
+  if (d.panel) { panel = d.panel === '1'; rysujPanel(); $('#panel').scrollTop = 0; }
+  if (d.ster) wyslij('steruj', { [d.ster]: Number(d.ile) }); if (d.przelacz) wyslij('steruj', { przelacz: d.przelacz }); if (d.wszystkie) wyslij('steruj', { wszystkie: d.wszystkie });
   if (b.id === 'pauzuj' || b.id === 'wznow') wyslij('pauza');
   if (d.bonus && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.bonus); b.classList.add('wybr'); wyslij('bonus', { v: wybrana }); }
   if (b.id === 'wyslijLiczbe') { const t = $('#liczba').value.trim(); if (!/^-?\d{1,9}$/.test(t)) return toast('Wpisz całą liczbę.'); wybrana = 1; wyslij('bonus', { v: Number(t) }); }
@@ -155,6 +168,7 @@ document.addEventListener('click', (e) => {
   if (d.bonusy) wyslij('ustaw', { bonusy: Number(d.bonusy) });
   if (d.kat) { const k = new Set(s.ustawienia.kategorie); k.has(d.kat) ? k.delete(d.kat) : k.add(d.kat); if (!k.size) return toast('Zostaw przynajmniej jedną kategorię.'); wyslij('ustaw', { kategorie: [...k] }); }
   if (d.cel) wyslij('ustaw', { cel: Number(d.cel) });
+  if (b.id === 'pomin' && s.faza === 'wynik' && b !== wcisniety && e.detail) return; // palec wciśnięty jeszcze na odpowiedzi
   for (const id of ['start', 'pomin', 'lobby', 'wyjdz']) if (b.id === id) wyslij(id);
 });
 const wyslij = polacz({ start: (w) => w('wroc', { token: schowek.get('token') }), wiadomosc: odbierz, status: (ok) => { $('#siec').hidden = ok; } });

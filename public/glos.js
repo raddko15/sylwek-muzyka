@@ -14,8 +14,9 @@ let c, wyj, analiza, dane, zrodlo = null, nr = 0, spis = null; const pamiec = ne
 export const glos = {
   wlaczony: (() => { try { return localStorage.getItem('glos') !== 'nie'; } catch { return true; } })(),
   przelacz() { this.wlaczony = !this.wlaczony; try { localStorage.setItem('glos', this.wlaczony ? 'tak' : 'nie'); } catch { /* tryb prywatny */ } if (!this.wlaczony) this.stop(); },
+  moc: 1.25, glosnosc(n) { this.moc = [0.7, 1.25, 1.8][n] ?? 1.25; if (wyj) wyj.gain.value = this.moc; },
   async start(ctx) {
-    c = ctx; wyj = c.createGain(); wyj.gain.value = 1.25; analiza = c.createAnalyser(); analiza.fftSize = 512; dane = new Uint8Array(512); wyj.connect(analiza).connect(c.destination);
+    c = ctx; wyj = c.createGain(); wyj.gain.value = this.moc; analiza = c.createAnalyser(); analiza.fftSize = 512; dane = new Uint8Array(512); wyj.connect(analiza).connect(c.destination);
     try { spis = new Set((await (await fetch('/nagrania')).json()).map((f) => f.split('.')[0])); } catch { /* bez głosu też się gra */ }
   },
   // Zwraca długość nagrania w ms albo 0, gdy go nie ma. „koniec” wywołuje się, gdy Baltazar skończy.

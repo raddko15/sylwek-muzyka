@@ -8,7 +8,8 @@ import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000, poPudle: 6000 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000, poPudle: 6000 };
+export const DO_WYLACZENIA = [...[...MINIGRY, ZEMSTA].map((m) => ({ ...m, rodzaj: 'minigra' })), ...UTRUDNIENIA.map((u) => ({ ...u, rodzaj: 'bonus' })), { id: 'swinia', nazwa: 'Podkładanie świni', ikona: '🐷', rodzaj: 'bonus' }].map(({ id, nazwa, ikona, rodzaj }) => ({ id, nazwa, ikona, rodzaj }));
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
 export const CO_ILE_POMIDOR = 5; // po rzucie następny pomidor dojrzewa tyle rund
 export const SWINIA = { punkty: 30, coIle: 5, zyje: 3 }; // stawka, co ile rund na osobę, ile piosenek czeka na odpowiedź ofiary
@@ -20,7 +21,9 @@ export const punktyPo = (ms, calosc = CZASY.utwor) => {
 };
 
 export class Gra {
-  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null, imiona = [], zyczenia = {} }) {
+  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null, imiona = [], zyczenia = {}, admini = [] }) {
+    this.admini = admini; // te osoby prowadzą stolik, gdy są w grze; bez nich prowadzi pierwszy gracz
+    this.ster = { gadanie: 1, glosnosc: 1, tempo: 1, wylaczone: [] }; // do zmiany w każdej chwili z telefonu osoby prowadzącej
     this.zyczenia = zyczenia; // osobiste życzenia na północ: imię → tekst
     this.imiona = imiona; // pusta lista = każdy wpisuje imię sam
     this.muzyka = muzyka; this.zmiana = zmiana; this.czasy = { ...CZASY, ...czasy };
@@ -34,7 +37,9 @@ export class Gra {
   // ---- gracze ----
   gracz(token) { return this.gracze.find((g) => g.token === token); }
   get polaczeni() { return this.gracze.filter((g) => g.online); }
-  get lider() { return this.polaczeni[0] || null; }
+  get lider() { return this.polaczeni.find((g) => this.admini.includes(g.nick)) || this.polaczeni[0] || null; }
+  get tempo() { return [0.65, 1, 1.5][this.ster.tempo]; }
+  wolno(id) { return !this.ster.wylaczone.includes(id); }
   dolacz(nick, zwierzak) {
     nick = String(nick || '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
     if (!nick) return { blad: this.imiona.length ? 'Wybierz imię.' : 'Wpisz imię.' };
@@ -90,6 +95,13 @@ export class Gra {
     if ([0, 1, 2].includes(bonusy)) this.ustawienia.bonusy = bonusy;
     this.zmiana();
   }
+  steruj({ gadanie, glosnosc, tempo, bonusy, przelacz, wszystkie }) {
+    const z = this.ster, ok = (x) => [0, 1, 2].includes(x);
+    if (ok(gadanie)) z.gadanie = gadanie; if (ok(glosnosc)) z.glosnosc = glosnosc; if (ok(tempo)) z.tempo = tempo; if (ok(bonusy)) this.ustawienia.bonusy = bonusy;
+    if (DO_WYLACZENIA.some((x) => x.id === przelacz)) z.wylaczone = this.wolno(przelacz) ? [...z.wylaczone, przelacz] : z.wylaczone.filter((x) => x !== przelacz);
+    if (['minigra', 'bonus'].includes(wszystkie)) { const ids = DO_WYLACZENIA.filter((x) => x.rodzaj === wszystkie).map((x) => x.id), sa = ids.some((x) => this.wolno(x)); z.wylaczone = [...z.wylaczone.filter((x) => !ids.includes(x)), ...(sa ? ids : [])]; }
+    this.zmiana();
+  }
   start() {
     if (this.faza !== 'lobby' || this.polnoc || !this.polaczeni.length) return;
     this.czysc(); this.gala = null; this.gracze.forEach((g) => { g.punkty = 0; g.pomidorOd = 0; g.swiniaOd = 0; g.stat = nowyStat(); }); this.nrRundy = 0; this.nrGry++; this.zwyciezca = null; this.bonus = null; this.poBonusie = false;
@@ -107,7 +119,7 @@ export class Gra {
       this.nastepna = null; this.nrRundy++;
       this.runda = { ...p, nr: this.nrRundy, mod: this.final ? FINAL : this.utrudnienie(this.nrRundy), minelo: 0, ...this.skutkiZemsty(), plama: false, odpowiada: null, tvGotowe: false, bebenGotowy: false };
       if (this.swinia && this.nrRundy - this.swinia.nr >= SWINIA.zyje) this.zdarzenieSwini('uciekla');
-      this.zegar(this.czasy.losowanie + (this.runda.mod.id ? this.czasy.utrudnienie : 0), () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
+      this.zegar(this.czasy.losowanie * this.tempo + (this.runda.mod.id ? this.czasy.utrudnienie : 0), () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
       this.zmiana();
     } catch (e) {
       if (sesja !== this.sesja) return;
@@ -121,6 +133,7 @@ export class Gra {
   podloz(token, w) {
     const g = this.gracz(token), cel = this.polaczeni.find((x) => x.id === w); if (!g || !cel || cel === g || this.pauza || this.polnoc) return 'Tak się nie da.';
     if (!['losowanie', 'odliczanie', 'wynik'].includes(this.faza) || (this.final && this.faza === 'wynik')) return 'Za późno! Świnię podkłada się przed piosenką.';
+    if (!this.wolno('swinia')) return 'Świnie mają dziś wolne.';
     if (this.swinia) return 'Jedna świnia już biega po scenie!'; if (g.swiniaOd > this.nrRundy) return 'Twoja świnia jeszcze odpoczywa.';
     this.swinia = { u: cel.id, od: g.id, nr: this.nrRundy + (this.faza === 'wynik' ? 1 : 0) }; g.swiniaOd = this.nrRundy + SWINIA.coIle; this.zmiana(); return `Świnia podłożona: ${cel.nick}. Cicho sza!`;
   }
@@ -173,8 +186,11 @@ export class Gra {
   sprawdzCzyWszyscyOdpadli() { if (!this.pauza && this.faza === 'gra' && this.polaczeni.length && !this.ktosMozeGrac()) this.wynik(null); }
   wynik(g) {
     this.runda.minelo = this.minelo; this.runda.trafil = g?.id || null; this.runda.odpowiada = null; this.faza = 'wynik';
-    this.zegar(this.czasy.wynik, () => this.dalej()); this.zmiana();
+    // Kto zgadywał (ostatnio), ten klika „Dalej”. Bez kliknięcia piosenka leci do końca fragmentu.
+    this.runda.decyduje = g?.id || this.runda.pudlo?.id || null;
+    this.zegar((this.runda.decyduje ? this.czasy.sluchanie : this.czasy.wynik) * this.tempo, () => this.dalej()); this.zmiana();
   }
+  mozeDalej(g) { return this.faza === 'wynik' && this.runda.decyduje === g.id; }
   dalej() {
     const naj = [...this.gracze].sort((a, b) => b.punkty - a.punkty)[0];
     // Pierwsze przekroczenie mety: jeszcze jedna piosenka za potrójne punkty. Po niej koniec, cokolwiek się stanie.
@@ -204,17 +220,18 @@ export class Gra {
   utrudnienie(nr) {
     const wym = UTRUDNIENIA.find((u) => u.id === this.wymus), b = this.ustawienia.bonusy;
     if (wym) return wym;
-    if ((b === 1 && nr > 1 && nr % 6 === 1) || (b === 2 && nr % 3 === 2)) return this.los('utrudnienia', UTRUDNIENIA);
+    if ((b === 1 && nr > 1 && nr % 6 === 1) || (b === 2 && nr % 3 === 2)) for (let i = 0; i < 60 && UTRUDNIENIA.some((u) => this.wolno(u.id)); i++) { const u = this.los('utrudnienia', UTRUDNIENIA); if (this.wolno(u.id)) return u; }
     return { mnoznik: 1, kara: KARA, efekt: null };
   }
   wybierzMinigre() {
     const wym = [...MINIGRY, ZEMSTA].find((m) => m.id === this.wymus), b = this.ustawienia.bonusy, nr = this.nrRundy;
     if (wym) return wym.moze(this) ? wym : null;
-    if (b && nr % 6 === 5 && ZEMSTA.moze(this)) return ZEMSTA;
+    if (b && nr % 6 === 5 && this.wolno('zemsta') && ZEMSTA.moze(this)) return ZEMSTA;
     if (!((b === 1 && nr % 6 === 3) || (b === 2 && nr % 3 === 0))) return null;
-    const t = (this.talie.minigry ||= []); if (!t.some((m) => m.moze(this))) t.push(...shuffle(MINIGRY));
+    const moze = (m) => this.wolno(m.id) && m.moze(this); if (!MINIGRY.some(moze)) return null;
+    const t = (this.talie.minigry ||= []); if (!t.some(moze)) t.push(...shuffle(MINIGRY));
     // Karaoke można zrobić tylko tuż po trafieniu, więc gdy jest okazja, często z niej korzystamy.
-    let i = t.findIndex((m) => m.id === 'karaoke' && m.moze(this) && Math.random() < 0.5); if (i < 0) i = t.findIndex((m) => m.moze(this));
+    let i = t.findIndex((m) => m.id === 'karaoke' && moze(m) && Math.random() < 0.5); if (i < 0) i = t.findIndex(moze);
     return i < 0 ? null : t.splice(i, 1)[0];
   }
   startBonusu(m) {
@@ -330,11 +347,11 @@ export class Gra {
     const r = this.runda; const jawne = ['wynik', 'koniec', 'bonus', 'gala'].includes(this.faza);
     return {
       typ: 'stan', imiona: this.imiona, faza: this.faza, nrRundy: this.nrRundy, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
-      lider: this.lider?.id || null, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, final: this.final, swinia: this.swinia && { u: this.swinia.u }, swinskie: this.swinskie, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
+      lider: this.lider?.id || null, ster: this.ster, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, final: this.final, swinia: this.swinia && { u: this.swinia.u }, swinskie: this.swinskie, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
       zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),
       runda: r && {
-        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, przerwa: this.faza === 'gra' && !this.pauza ? Math.max(0, r.start - Date.now()) : 0, odpadli: r.odpadli, uciszony: r.uciszony, podwojnie: r.podwojnie, plama: r.plama, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,
+        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, przerwa: this.faza === 'gra' && !this.pauza ? Math.max(0, r.start - Date.now()) : 0, odpadli: r.odpadli, uciszony: r.uciszony, podwojnie: r.podwojnie, plama: r.plama, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, decyduje: this.faza === 'wynik' ? r.decyduje : null, mod: r.mod, lup: r.lup,
         opcje: this.faza === 'odpowiedz' || jawne ? r.opcje : null,
         ...(dlaTv ? { audio: r.audio } : {}),
         ...(jawne ? { poprawna: r.poprawna, trafil: r.trafil, wykonawca: r.utwor.w, tytul: r.utwor.t, okladka: r.okladka } : {}),

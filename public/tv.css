@@ -87,4 +87,4 @@ body[data-scena] #kula{opacity:calc(var(--bas)*.6)}body[data-scena] .srodek>:is(
 .final:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 7rem 1.2rem #f2c14eb0;animation:zlotko 1s ease-in-out infinite alternate}@keyframes zlotko{from{opacity:.35}}
 
 /* leci piosenka: Baltazar tylko tańczy */
-.dymek{transition:opacity .3s}.cicho .dymek{opacity:0}
+.dymek{transition:opacity .3s}:is(.cicho,.pusto) .dymek{opacity:0}

@@ -14,7 +14,7 @@ const spij = (ms) => new Promise((r) => setTimeout(r, ms));
 const runda = (n) => ({ kategoria: { id: 'x' }, utwor: { w: 'W', t: 'T' + n }, audio: '/audio/' + n, opcje: [...'abcdefgh'], poprawna: 3 });
 function nowa(ile = 2, czasy = {}) {
   let n = 0;
-  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, gala: 5, poPudle: 0, tytul: 5, zapowiedz: 5, wynikBonusu: 20, bonusX: 0.02, glosowanie: 40, ...czasy } });
+  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, sluchanie: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, gala: 5, poPudle: 0, tytul: 5, zapowiedz: 5, wynikBonusu: 20, bonusX: 0.02, glosowanie: 40, ...czasy } });
   const g = Array.from({ length: ile }, (_, i) => gra.dolacz('G' + i, ZWIERZAKI[i].id).gracz);
   return { gra, g };
 }
@@ -211,6 +211,18 @@ test('po pudle zegar piosenki czeka na komentarz, a TV może skrócić przerwę'
   const { gra, g } = nowa(3, { utwor: 29000, poPudle: 5000 }); gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); const m = gra.minelo; await spij(60);
   assert.equal(gra.faza, 'gra'); assert.equal(gra.minelo, m); assert.ok(gra.stan().runda.przerwa > 4000); gra.zapauzuj(); assert.ok(gra.pauza.zostalo <= 29000); gra.wznow(); assert.equal(gra.stan().runda.przerwa, 0);
   gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 0); gra.grajDalej(); await spij(40); assert.equal(gra.stan().runda.przerwa, 0); assert.ok(gra.minelo >= m + 30); assert.ok(gra.zglos(g[2].token)); gra.stop();
+});
+test('po odpowiedzi „Dalej” klika ten, kto zgadywał, a bez kliknięcia piosenka leci dłużej', async () => {
+  const { gra, g } = nowa(3, { wynik: 1000, sluchanie: 3000 }); const ile = () => gra.koniecFazy - Date.now(); gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 3);
+  assert.equal(gra.stan().runda.decyduje, g[1].id); assert.ok(ile() > 2500); assert.ok(gra.mozeDalej(g[1])); assert.ok(!gra.mozeDalej(g[0])); gra.pomin(); assert.equal(gra.faza, 'losowanie');
+  await doGry(gra); gra.zglos(g[2].token); gra.odpowiedz(g[2].token, 0); gra.wynik(null); assert.ok(gra.mozeDalej(g[2])); gra.pomin(); await doGry(gra); gra.wynik(null); assert.equal(gra.stan().runda.decyduje, null); assert.ok(ile() <= 1000); gra.stop();
+});
+test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają', async () => {
+  const { gra, g } = nowa(4); gra.admini = [g[2].nick]; assert.equal(gra.lider, g[2]); gra.polaczenie(g[2].token, false); assert.equal(gra.lider, g[0]); gra.polaczenie(g[2].token, true); assert.equal(gra.lider, g[2]);
+  gra.steruj({ gadanie: 0, tempo: 2, glosnosc: 7, bonusy: 2, przelacz: 'nie-ma' }); assert.deepEqual(gra.ster, { gadanie: 0, glosnosc: 1, tempo: 2, wylaczone: [] }); assert.equal(gra.ustawienia.bonusy, 2);
+  gra.steruj({ wszystkie: 'minigra' }); gra.nrRundy = 3; assert.equal(gra.wybierzMinigre(), null); gra.steruj({ przelacz: 'quiz' }); for (let i = 0; i < 30; i++) assert.equal(gra.wybierzMinigre().id, 'quiz');
+  gra.steruj({ wszystkie: 'bonus' }); assert.equal(gra.utrudnienie(2).id, undefined); gra.steruj({ przelacz: 'turbo' }); for (let i = 0; i < 30; i++) assert.equal(gra.utrudnienie(2).id, 'turbo');
+  gra.start(); await doGry(gra); gra.wynik(null); assert.match(gra.podloz(g[0].token, g[1].id), /wolne/); gra.steruj({ wszystkie: 'bonus' }); gra.steruj({ wszystkie: 'bonus' }); assert.ok(gra.wolno('swinia')); gra.stop();
 });
 test('zemsta: ostatnie miejsce kradnie, ucisza albo podwaja', async () => {
   for (const v of [0, 1, 2]) {

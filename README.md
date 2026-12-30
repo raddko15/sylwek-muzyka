@@ -73,6 +73,8 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 - Przed piosenką można podłożyć komuś świnię (raz na 5 rund). Ofiara spudłuje: traci dodatkowe 30, a nadawca je dostaje. Trafi: 30 traci nadawca. Po trzech piosenkach bez odpowiedzi świnia ucieka.
 - Co szóstą piosenkę ostatni w tabeli może się zemścić na liderze (od 3 graczy i 100 punktów różnicy).
 - Gdy ktoś przekroczy metę, leci jeszcze finałowa piosenka za potrójne punkty.
+- Stolik prowadzi osoba z `"admin": true` w `data/goscie.json`, a gdy jej nie ma, pierwszy gracz. Ma na telefonie pauzę i ⚙️ ustawienia: jak często i jak głośno mówi Baltazar, długość przerw oraz włączanie i wyłączanie każdej minigry i bonusu, także w trakcie gry.
+- Po odpowiedzi piosenka leci od początku przez 30 sekund. Kto zgadywał, może ją skończyć przyciskiem „Dalej!”.
 - Tło na TV zależy od kategorii (`public/sceny.js`). Nowe kategorie dopisuje się w `data/kategorie.js`, a potem `npm run katalog -- identyfikator`.
 
 ## Głos Baltazara

@@ -26,3 +26,9 @@ input{width:100%;font-size:22px;font-weight:800;padding:12px 16px;border-radius:
 #plama{position:fixed;inset:0;z-index:4;overflow:hidden;animation:splywa var(--ile) ease-in forwards}#plama i{position:absolute;transform:translate(-50%,-50%) rotate(var(--o));animation:plask .18s ease-out}#plama svg{display:block;width:100%;overflow:visible}#plama b{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:30px;font-weight:800;color:#fff6e3;text-shadow:0 2px 8px #5a0f0a}
 @keyframes plask{from{transform:translate(-50%,-50%) rotate(var(--o)) scale(.1)}}@keyframes splywa{0%,78%{transform:none;opacity:1}100%{transform:translateY(45%);opacity:0}}
 .podp{text-align:center;font-size:15px;line-height:1.2;color:var(--cichy);margin:0}.podp b{color:var(--zloto)}
+
+/* ustawienia osoby prowadzącej */
+#panel{position:fixed;inset:0;z-index:6;background:var(--noc);overflow:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom))}#panel h2{font-size:18px;margin:20px 0 8px}#panel h2 small{font-weight:600;color:var(--cichy);font-size:14px}
+.gorap{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--noc);padding:14px 0 10px;z-index:1}.gorap .glowny{font-size:18px;padding:10px 18px}
+.wybor{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.wybor button{background:var(--sala);padding:13px 4px;font-weight:800;font-size:16px;border:3px solid transparent}.wybor button[aria-pressed=true]{border-color:var(--zloto);background:var(--scena)}
+#panel .pastylka:not(.on,.dodaj){opacity:.55;text-decoration:line-through}.pasekja .zwykly+.zwykly{margin-left:0}

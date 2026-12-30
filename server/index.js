@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Gra, najblizszyNowyRok } from './game.js';
+import { Gra, najblizszyNowyRok, DO_WYLACZENIA } from './game.js';
 import { Muzyka } from './music.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -24,9 +24,9 @@ const klienci = new Set();
 const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
 const gra = new Gra({
-  muzyka, imiona: Object.keys(goscie), zyczenia: Object.fromEntries(Object.entries(goscie).map(([k, g]) => [k, g.zyczenia?.[0]])),
+  muzyka, imiona: Object.keys(goscie), admini: Object.keys(goscie).filter((k) => goscie[k].admin === true), zyczenia: Object.fromEntries(Object.entries(goscie).map(([k, g]) => [k, g.zyczenia?.[0]])),
   zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
-  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000, poPudle: 1500 } : {},
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, sluchanie: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000, poPudle: 1500 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
@@ -46,6 +46,7 @@ const serwer = http.createServer(async (req, res) => {
       if (!b) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': b.length, 'cache-control': 'no-store' }); return res.end(b);
     }
+    if (url.pathname === '/spis') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(DO_WYLACZENIA)); }
     if (url.pathname === '/goscie') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }); return res.end(JSON.stringify(goscie)); }
     if (url.pathname === '/nagrania') { // spis nagrań Baltazara
       const pliki = (await readdir(new URL('glos-wlasny/', PUBLIC)).catch(() => [])).filter((f) => f.endsWith('.mp3'));
@@ -94,8 +95,9 @@ wss.on('connection', (ws) => {
     if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
     const ja = gra.gracz(ws.token);
     if (m.typ === 'wyjdz' && ja && gra.faza === 'lobby') { ws.token = null; gra.usun(ja.id); return wyslij(ws, { typ: 'ja', gracz: null }); }
+    if (m.typ === 'pomin' && ja && gra.mozeDalej(ja)) return gra.pomin();
     if (!ws.tv && !(ja && gra.lider === ja)) return; // dalej tylko TV i lider
-    if (m.typ === 'ustaw') gra.ustaw(m);
+    if (m.typ === 'ustaw') gra.ustaw(m); if (m.typ === 'steruj') gra.steruj(m);
     if (m.typ === 'start') gra.start();
     if (m.typ === 'pomin') gra.pomin();
     if (m.typ === 'koniecPolnocy') gra.koniecPolnocy();
