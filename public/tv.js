@@ -6,6 +6,7 @@ import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
 import { polacz } from './polacz.js';
 import { Prowadzacy, TEKSTY } from './teksty.js';
 import { AKCESORIA } from './akcesoria.js';
+import { SWINIA, biegSwini } from './swinia.js';
 import { ustawScene, oswietl, uderz, KATEGORIA_SCENY } from './sceny.js';
 
 const $ = (s) => document.querySelector(s);
@@ -187,12 +188,12 @@ function rysujSale() {
     let e = sala.querySelector(`[data-id="${g.id}"]`);
     if (!e) {
       e = document.createElement('div'); e.dataset.id = g.id; e.style.setProperty('--k', Z[g.zwierzak].kolor);
-      e.innerHTML = `<div class="post"></div><div class="tab"><span class="nick">${esc(g.nick)}</span><span class="pkt">0</span></div><button class="x" data-usun="${g.id}" title="Usuń gracza" aria-label="Usuń gracza ${esc(g.nick)}">×</button>`; sala.append(e);
+      e.innerHTML = `<div class="post"></div><div class="swinka">${SWINIA}</div><div class="tab"><span class="nick">${esc(g.nick)}</span><span class="pkt">0</span></div><button class="x" data-usun="${g.id}" title="Usuń gracza" aria-label="Usuń gracza ${esc(g.nick)}">×</button>`; sala.append(e);
     }
     const ubior = JSON.stringify(g.noszone); if (e.dataset.ubior !== ubior) { e.dataset.ubior = ubior; e.querySelector('.post').innerHTML = zwierz(Z[g.zwierzak], '', g.noszone); }
     const b = s.bonus, dostal = b?.wynik?.punkty[g.id] || 0;
     const odpadl = r?.odpadli.includes(g.id) && ['gra', 'odpowiedz', 'wynik'].includes(s.faza), akt = r?.odpowiada === g.id || ((b?.gwiazda === g.id || b?.trzyma === g.id) && b.etap !== 'wynik');
-    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${solo === g.id && ['gra', 'wynik'].includes(s.faza) && !s.polnoc ? 'solo' : ''} ${tr ? 'traf-' + tr.co : ''}`;
+    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${solo === g.id && ['gra', 'wynik'].includes(s.faza) && !s.polnoc ? 'solo' : ''} ${tr ? 'traf-' + tr.co : ''} ${s.swinia?.u === g.id ? 'ze-swinia' : ''} ${r && !s.polnoc && r.uciszony === g.id && s.faza !== 'bonus' ? 'uciszony' : ''} ${r && !s.polnoc && r.podwojnie === g.id && s.faza !== 'bonus' ? 'podwojny' : ''}`; document.body.classList.toggle('final', !!s.final && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza));
     let n = '';
     if (b?.etap === 'wynik') n = dostal > 0 ? 'radosc' : dostal < 0 ? 'smutek' : ''; else if (b) n = b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap) || b.odpowiedzieli.includes(g.id) ? '' : 'mysli';
     else if (akt) n = 'mysli'; else if (s.faza === 'wynik' && r.trafil === g.id) n = 'radosc'; else if (odpadl) n = 'smutek'; else if (['gra', 'wynik', 'lobby'].includes(s.faza)) n = 'tanczy';
@@ -258,23 +259,24 @@ setInterval(() => {
 function zdarzenia() {
   const r = s.runda, b = s.bonus, etap = etapTeraz(), nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr || poprz.etap !== etap;
   if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) { graj.dolaczyl(); mow('dolacza', s.gracze.at(-1)); }
+  const sw = poprz.faza && s.swinskie && s.swinskie.licznik !== poprz.swinskie ? s.swinskie : null; if (sw) zagrajSwinie(sw);
   const pudlo = r?.pudlo && r.pudlo.licznik !== poprz.pudlo && poprz.nr === r.nr;
-  if (pudlo) { graj.zle(); uderz('lup'); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
+  if (pudlo) { graj.zle(); uderz('lup'); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(sw ? 'swiniaPudlo' : n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
   if (nowa) {
     if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
-    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
+    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (s.final) { graj.gong(); mow('final'); } else if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (muzykaGra() && !pudlo) glos.stop();
     if (s.faza === 'gra') { if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000, r.mod.efekt), 900); else grajOd(minelo() / 1000, r.mod.efekt); }
     if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); if (Math.random() < 0.6) mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
     if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); uderz('bum'); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
         seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
-        mow(r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (r.mod.efekt) stopMuzyki(); if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.mod.efekt ? 0 : r.minelo / 1000), 900); }
+        mow(sw ? 'swiniaTrafil' : s.final && poprz.szczyt && szczyt() !== poprz.szczyt ? 'finalZwrot' : r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (r.mod.efekt) stopMuzyki(); if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.mod.efekt ? 0 : r.minelo / 1000), 900); }
     if (b) {
       if (b.etap === 'tytul') { stopMuzyki(); graj.bonus(); graj.werble(1.2); konfetti(120); mow('bonus'); }
-      if (b.etap === 'zapowiedz') graj.cel();
-      if (b.etap === 'trwa') { if (b.swiatlo) graj.gong(); else if (b.typ === 'petarda') graj.syk(); else mow(b.typ === 'wystep' ? 'wystep' : 'bonusTrwa'); if (b.muzyka) grajOd(0); }
+      if (b.etap === 'zapowiedz') { graj.cel(); if (b.id === 'zemsta') { stopMuzyki(); graj.werble(1.2); mow('zemsta'); } }
+      if (b.etap === 'trwa') { if (b.swiatlo) graj.gong(); else if (b.typ === 'petarda') graj.syk(); else if (b.id !== 'zemsta') mow(b.typ === 'wystep' ? 'wystep' : 'bonusTrwa'); if (b.muzyka) grajOd(0); }
       if (b.etap === 'glosowanie') { stopMuzyki(); graj.cel(); }
-      if (b.etap === 'wynik') { stopMuzyki(); const ok = Object.values(b.wynik.punkty).some((n) => n > 0); if (b.typ === 'stuk' || b.typ === 'petarda') graj.korek(); if (ok) { graj.dobrze(); konfetti(b.typ === 'stuk' ? 300 : 120); } else graj.nikt(); mow(ok ? 'bonusDobrze' : 'bonusZle'); }
+      if (b.etap === 'wynik') { stopMuzyki(); const ok = Object.values(b.wynik.punkty).some((n) => n > 0); if (b.typ === 'stuk' || b.typ === 'petarda') graj.korek(); if (ok) { graj.dobrze(); konfetti(b.typ === 'stuk' ? 300 : 120); } else graj.nikt(); mow(b.id === 'zemsta' && b.odpowiedzieli.length ? 'zemstaWynik' : ok ? 'bonusDobrze' : 'bonusZle'); }
     }
     if (s.faza === 'gala') { if (!s.gala.nr) stopMuzyki(); graj.cel(); graj.dobrze(); konfetti(100); mow('gala'); }
     if (s.faza === 'koniec') { stopMuzyki(); graj.wygrana(); konfetti(400); seria = { id: null, ile: 0 }; mow('koniec', s.gracze.find((g) => g.id === s.zwyciezca)); }
@@ -282,13 +284,24 @@ function zdarzenia() {
   const zw = s.gracze.find((g) => g.id === s.zwyciezca); if (s.faza === 'koniec' && zw?.nowe && !poprz.nowe) { graj.dobrze(); konfetti(200); mow('nagroda', zw); }
   if (r?.audio) wczytaj(r.audio);
 }
+const szczyt = () => { const [a, b] = [...s.gracze].sort((x, y) => y.punkty - x.punkty); return a && a.punkty > (b?.punkty ?? -1) ? a.id : null; };
+// Świnia: przy podłożeniu siada przy ofierze, przy rozliczeniu biegnie przez scenę, a napis zdradza nadawcę.
+const srodekGracza = (id) => { const q = $(`#sala [data-id="${id}"]`)?.getBoundingClientRect(); return q ? q.left + q.width / 2 : innerWidth / 2; };
+function ogloszenie(t) { const e = $('#ogloszenie'); e.innerHTML = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(ogloszenie.t); ogloszenie.t = setTimeout(() => { e.hidden = true; }, 4500); }
+function zagrajSwinie({ co, u, od, ofiara, nadawca, ile, strata }) {
+  const y = innerHeight - innerHeight * 0.03, x = srodekGracza(u); graj.kwik();
+  if (co === 'uciekla') { biegSwini(x, innerWidth * 1.15, y, 2200); return setTimeout(() => s && mow('swiniaUciekla'), 300); }
+  if (co === 'pudlo') { biegSwini(x < innerWidth / 2 ? -innerWidth * 0.15 : innerWidth * 1.15, x < innerWidth / 2 ? innerWidth * 1.15 : -innerWidth * 0.15, y, 3000); ogloszenie(`🐷 Świnia od: <b>${esc(nadawca)}</b> (+${ile})<small>${esc(ofiara)} ${strata ? `traci dodatkowe ${strata}` : 'nie ma już czego stracić'}</small>`); }
+  else { biegSwini(x, srodekGracza(od), y, 1600); ogloszenie(`🐷 Świnia wraca do: <b>${esc(nadawca)}</b> (−${ile})<small>${esc(ofiara)} trafia mimo świni!</small>`); }
+}
 const etapTeraz = () => (s.bonus ? s.bonus.etap + !!s.bonus.swiatlo + (s.bonus.trzyma || '') : s.faza === 'gala' ? 'gala' + s.gala.nr : null);
 function odbierz(m) {
   if (m.typ === 'rzut' && s) return rzut(m); if (m.typ === 'playlisty') return wynikPlaylisty(m);
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now(); if (!wlaczone) return;
   zdarzeniaPolnocy(); if (!s.polnoc) zdarzenia(); rysuj(); rysujPauze(); scenografia();
   if (s.polnoc) { poprz = { ...poprz, polnoc: s.polnoc.etap, pauza: false, gracze: s.gracze.length }; return; } // gra stoi, więc pamiętamy, gdzie stanęła
-  poprz = { pauza: s.pauza, etap: etapTeraz(), nowe: s.gracze.find((g) => g.id === s.zwyciezca)?.nowe, faza: s.faza, nr: s.runda?.nr, gracze: s.gracze.length, pudlo: s.runda?.pudlo?.licznik, punkty: Object.fromEntries(s.gracze.map((g) => [g.id, g.punkty])) };
+  if (poprz.faza && s.swinia && s.swinia.u !== poprz.swinia) { graj.kwik(); mow('swinia', s.gracze.find((g) => g.id === s.swinia.u)); }
+  poprz = { swinia: s.swinia?.u, swinskie: s.swinskie?.licznik, szczyt: szczyt(), pauza: s.pauza, etap: etapTeraz(), nowe: s.gracze.find((g) => g.id === s.zwyciezca)?.nowe, faza: s.faza, nr: s.runda?.nr, gracze: s.gracze.length, pudlo: s.runda?.pudlo?.licznik, punkty: Object.fromEntries(s.gracze.map((g) => [g.id, g.punkty])) };
 }
 
 // ---- pętla: liczniki i bas ----

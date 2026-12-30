@@ -19,6 +19,9 @@ export const UTRUDNIENIA = [
   { id: 'happyhour', nazwa: 'Happy hour', ikona: '🍹', opis: 'Pudło nic nie kosztuje. Strzelajcie!', kara: 0 },
 ].map((u) => ({ mnoznik: 1, kara: 20, efekt: null, ...u }));
 
+// Ostatnia piosenka gry, gdy ktoś przekroczy metę
+export const FINAL = { id: 'final', nazwa: 'Finałowa piosenka', ikona: '🏁', opis: 'Potrójne punkty! Jeszcze wszystko może się zmienić.', mnoznik: 3, kara: 20, efekt: null };
+
 // ---- minigry między piosenkami ----
 const bierz = (gra, klucz, lista) => { const t = (gra.talie[klucz] ||= []); if (!t.length) t.push(...shuffle(lista)); return t.pop(); };
 const nazwa = (gra, id) => gra.gracze.find((g) => g.id === id)?.nick || 'Ktoś';
@@ -71,3 +74,17 @@ export const MINIGRY = [
     licz: (g, b) => { const w = trafieni(40)(g, b), n = Object.keys(w.punkty).length; if (n) w.punkty[b.gwiazda] = Math.min(60, 20 * n); w.komentarz = `Zgadło osób: ${n}`; return w; } },
   wystep('taniec', 'Bitwa taneczna', '🕺', true), wystep('zwierzak', 'Teatr zwierzaków', '🎭', false), wystep('mina', 'Mistrz miny', '😬', false), wystep('toast', 'Toast wieczoru', '🥂', false),
 ].map((m) => ({ moze: () => true, ...m }));
+
+// Zemsta ostatniego miejsca: osobno od minigier, krótka, bez napisu MINIRUNDA i odliczania.
+const skrajni = (gra) => { const l = shuffle(gra.polaczeni).sort((a, b) => a.punkty - b.punkty); return [l[0], l.at(-1)]; };
+export const ZEMSTA = {
+  id: 'zemsta', nazwa: 'Zemsta ostatniego miejsca', ikona: '😈', opis: 'Dno tabeli wybiera karę dla szczytu.', typ: 'wybor', czas: 15000, krotka: true, duzeOpcje: true,
+  moze: (g) => { if (g.polaczeni.length < 3) return false; const [o, l] = skrajni(g); return l.punkty - o.punkty >= 100; },
+  start: (g) => { const [o, l] = skrajni(g); return { tylko: [o.id], ofiara: l.id, pytanie: `${o.nick}, jak smakuje zemsta?`, opcje: [{ t: `💰 Zabieram 50 punktów: ${l.nick}` }, { t: `🤐 Milczy jedną piosenkę: ${l.nick}` }, { t: '✌️ Mam podwójne punkty w następnej piosence' }] }; },
+  licz: (g, b) => {
+    const o = wpisy(b)[0], l = g.gracze.find((x) => x.id === b.ofiara); if (!o || !l) return { podpis: 'Litość!', komentarz: 'Zemsty nie będzie. Co za klasa.', punkty: {} };
+    if (o.v === 0) { const n = Math.min(50, l.punkty), kto = g.gracze.find((x) => x.id === o.id); if (kto) kto.stat.lup += n; return { podpis: `${nazwa(g, o.id)} okrada: ${l.nick}`, komentarz: `Łup: ${n} punktów`, punkty: { [o.id]: n, [l.id]: -n } }; }
+    if (o.v === 1) { g.uciszony = l.id; return { podpis: `🤐 ${l.nick}`, komentarz: 'Cisza przez całą następną piosenkę!', punkty: {} }; }
+    g.podwojnie = o.id; return { podpis: `✌️ ${nazwa(g, o.id)}`, komentarz: 'Podwójne punkty w następnej piosence!', punkty: {} };
+  },
+};

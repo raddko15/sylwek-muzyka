@@ -12,7 +12,7 @@ const drgaj = (w) => navigator.vibrate?.(w);
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3000); }
 
 // Rzutnia: wybierz pocisk, stuknij w zwierzaka. Jest na ekranach czekania, nigdy przy odpowiadaniu.
-const POCISKI = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '🎉' }; let pocisk = 'pomidor';
+const POCISKI = { pomidor: '🍅', swinia: '🐷', kapec: '🩴', serce: '❤️', konfetti: '🎉' }; let pocisk = 'pomidor';
 // W trakcie piosenki pomidorem rzuca się tylko w zgadującego: to osobny, duży przycisk.
 const wPiosence = () => !s.polnoc && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza);
 function rzutnia(g) {
@@ -20,7 +20,10 @@ function rzutnia(g) {
   const kto = esc(s.gracze.find((x) => x.id === s.runda.odpowiada)?.nick), ile = g.pomidorOd - s.runda.nr, [tyt, opis] = ile > 0 ? ['Pomidor dojrzewa', ile === 1 ? 'Gotowy w następnej rundzie.' : `Gotowy za ${ile} ${ile < 5 ? 'rundy' : 'rund'}.`] : s.runda.plama ? ['Ktoś już trafił!', 'Twój pomidor zostaje na później.'] : [`Rzuć w: ${kto}`, 'Zasłonisz odpowiedzi. Następny dopiero za 5 rund!'];
   return `<button id="pomidor" class="pelny" ${s.runda.plama || ile > 0 ? 'disabled' : ''}>🍅<span>${tyt}<small>${opis}</small></span></button>`;
 }
-const zwyklaRzutnia = (g) => { if (wPiosence() && pocisk === 'pomidor') pocisk = 'kapec'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'pomidor' && wPiosence() ? 'disabled' : ''}>${e}</button>`).join('')}</div><div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
+// Przed piosenką zamiast pomidora jest świnia: podkłada się ją po cichu, dotykając ofiary.
+const zwyklaRzutnia = (g) => {
+  const chlew = wPiosence(), wolnaSwinia = ['losowanie', 'wynik'].includes(s.faza) && !(s.final && s.faza === 'wynik') && !s.swinia && g.swiniaOd <= s.nrRundy;
+  if (chlew && (pocisk === 'pomidor' || (pocisk === 'swinia' && !wolnaSwinia))) pocisk = 'kapec'; if (!chlew && pocisk === 'swinia') pocisk = 'pomidor'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).filter(([k]) => k !== (chlew ? 'pomidor' : 'swinia')).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'swinia' && !wolnaSwinia ? 'disabled' : ''}>${e}</button>`).join('')}</div>${chlew && wolnaSwinia ? `<p class="podp">${pocisk === 'swinia' ? '<b>Dotknij ofiary.</b> Spudłuje: masz 30. Trafi: tracisz 30.' : '🐷 Świnia gotowa do podłożenia!'}</p>` : ''}<div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
 function ekran() {
   const g = ja && s.gracze.find((x) => x.id === ja.id);
   if (!g) {
@@ -46,8 +49,8 @@ function ekran() {
   if (s.faza === 'losowanie') return r?.mod.id ? wys('radosc', `${r.mod.ikona} ${esc(r.mod.nazwa)}`, esc(r.mod.opis)) : wys('radosc', 'Losujemy piosenkę!', 'Patrz na telewizor.');
   if (s.faza === 'odliczanie') return `${gora}<div class="wys odliczanie"><b id="odl"></b><h1>Kciuk w gotowości!</h1></div>`;
   if (s.faza === 'bonus') return bonus(g, gora, wys, lider);
-  if (s.faza === 'gra') return r.odpadli.includes(g.id) ? wys('smutek', 'W tej rundzie pudło', 'Wracasz przy następnej piosence.')
-    : `${gora}<button id="buz">ZNAM TO!<small>${r.mod.id ? `${r.mod.ikona} ${esc(r.mod.nazwa)}` : `Muzyka stanie i masz ${Math.round(s.czasy.odpowiedz / 1000)} sekund`}</small></button>${lider ? '<button class="zwykly" id="pomin">Pomiń piosenkę</button>' : ''}`;
+  if (s.faza === 'gra') return r.odpadli.includes(g.id) ? wys('smutek', r.uciszony === g.id ? '🤐 Cisza!' : 'W tej rundzie pudło', r.uciszony === g.id ? 'Tak smakuje zemsta. Wracasz przy następnej piosence.' : 'Wracasz przy następnej piosence.')
+    : `${gora}<button id="buz">ZNAM TO!<small>${s.swinia?.u === g.id ? '🐷 Masz świnię! Pudło kosztuje dodatkowe 30' : r.podwojnie === g.id ? '✌️ Grasz za podwójne punkty' : r.mod.id ? `${r.mod.ikona} ${esc(r.mod.nazwa)}` : `Muzyka stanie i masz ${Math.round(s.czasy.odpowiedz / 1000)} sekund`}</small></button>${lider ? '<button class="zwykly" id="pomin">Pomiń piosenkę</button>' : ''}`;
   if (s.faza === 'odpowiedz') {
     if (r.odpowiada === g.id) return `<h2>Co to jest? Grasz o ${r.stawka} pkt</h2><div class="czas"><i style="--od:1;animation-duration:${s.czasy.odpowiedz}ms"></i></div><div class="odp">${r.opcje.map((o, i) => `<button data-odp="${i}" class="${wybrana === i ? 'wybr' : ''}">${esc(o)}</button>`).join('')}</div>`;
     return wys(r.odpadli.includes(g.id) ? 'smutek' : 'mysli', `${esc(s.gracze.find((x) => x.id === r.odpowiada)?.nick)} odpowiada`, r.odpadli.includes(g.id) ? '' : 'Nie podpowiadaj! Jeśli to pudło, grasz dalej.');
@@ -100,12 +103,15 @@ function rysuj() {
   if (licz && $('#liczba')) { $('#liczba').value = licz; $('#liczba').focus(); }
   if (f) { const n = $('#nick'); n?.focus(); n?.setSelectionRange(nick.length, nick.length); }
 }
+let mojaSwinia;
 function odbierz(m) {
   if (m.typ === 'blad') return toast(m.tekst); if (m.typ === 'playlisty') return wynikPlaylisty(m);
+  if (m.typ === 'info') return toast(m.tekst);
   if (m.typ === 'rzut' && m.zaslania) { drgaj([80, 40, 200]); return zaslon(m); }
   if (m.typ === 'rzut') { drgaj(m.co === 'serce' || m.co === 'konfetti' ? [30, 40, 30] : 200); return toast(`${m.kto} → Ty: ${POCISKI[m.co]}`); }
   if (m.typ === 'ja') { znam = true; ja = m.gracz; schowek.set('token', ja ? ja.token : null); return rysuj(); }
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now();
+  if (ja && s.swinia?.u === ja.id && mojaSwinia !== s.swinia.u) { drgaj([60, 60, 60, 60, 160]); toast('🐷 Ktoś podłożył Ci świnię! Traf albo stracisz 30.'); } mojaSwinia = s.swinia?.u;
   if (klucz() !== poprzFaza) {
     wybrana = null; if (ja && s.faza === 'gra' && poprzFaza === 'odliczanie') drgaj(60); if (ja && s.faza === 'wynik') drgaj(s.runda.trafil === ja.id ? [80, 60, 80, 60, 200] : 40);
     if (ja && s.faza === 'odpowiedz' && s.runda.odpowiada === ja.id) scrollTo(0, 0);
@@ -130,8 +136,9 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { setT
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'buz') wyslij('zglos');
-  if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); }
+  if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); if (document.querySelector('.podp')) setTimeout(rysuj, 30); }
   if (b.id === 'pomidor') { if (s.zostalo - (performance.now() - odebrano) < s.czasy.plama * 1.6) toast('Za późno! Pomidor zostaje na później.'); else { drgaj(30); wyslij('rzut', { co: 'pomidor', w: s.runda?.odpowiada }); } }
+  if (d.celRzutu && pocisk === 'swinia') { if (d.celRzutu === 'baltazar') toast('Mnie się świni nie podkłada!'); else { drgaj([20, 30, 20]); wyslij('swinia', { w: d.celRzutu }); } return; }
   if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
   if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (d.z) { wybor = d.z; rysuj(); }

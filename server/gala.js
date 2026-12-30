@@ -1,12 +1,13 @@
 // Gala na koniec gry: każdy dostaje dokładnie jeden tytuł, z prawdziwych statystyk albo (gdy ich brak) honorowy.
 // Płci graczy nie znamy, więc tytuły są rzeczami, a nie osobami.
-export const nowyStat = () => ({ zgloszenia: 0, trafienia: 0, pudla: 0, czas: Infinity, tanio: Infinity, kat: {}, bonus: 0, lup: 0, rzuty: 0, oberwal: 0, serca: 0 });
+export const nowyStat = () => ({ zgloszenia: 0, trafienia: 0, pudla: 0, czas: Infinity, tanio: Infinity, kat: {}, bonus: 0, lup: 0, rzuty: 0, oberwal: 0, serca: 0, swinie: 0 });
 const naj = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0] || ['', 0];
 const TYTULY = [ // wart = im więcej, tym lepiej; od = próg
   { ikona: '⚡', nazwa: 'Najszybszy palec', wart: (s) => -s.czas, od: -9000, opis: (s) => `Trafienie już po ${(s.czas / 1000).toFixed(1).replace('.', ',')} s. Palec do ubezpieczenia.` },
   { ikona: '📦', nazwa: 'Złote pudło', wart: (s) => s.pudla, od: 2, opis: (s) => `Pudła: ${s.pudla}. Wstyd: zero.` },
   { ikona: '👑', nazwa: (s) => `Korona: ${naj(s.kat)[0]}`, wart: (s) => naj(s.kat)[1], od: 2, opis: (s) => `Trafienia w tej kategorii: ${naj(s.kat)[1]}. Sąsiedzi już wiedzą dlaczego.` },
   { ikona: '🥷', nazwa: 'Lepkie łapki', wart: (s) => s.lup, od: 5, opis: (s) => `Skradzione punkty: ${s.lup}. Policzcie sztućce.` },
+  { ikona: '🐷', nazwa: 'Złoty chlewik', wart: (s) => s.swinie || 0, od: 1, opis: (s) => `Udane podłożenia świni: ${s.swinie}. Chrum.` },
   { ikona: '🎯', nazwa: 'Tarcza strzelnicza', wart: (s) => s.oberwal, od: 3, opis: (s) => `Przyjęte pomidory i kapcie: ${s.oberwal}. Pralnia dziękuje.` },
   { ikona: '🍅', nazwa: 'Ręka miotacza', wart: (s) => s.rzuty, od: 4, opis: (s) => `Rzuty: ${s.rzuty}. Olimpiada dzwoni.` },
   { ikona: '❤️', nazwa: 'Serce sali', wart: (s) => s.serca, od: 2, opis: (s) => `Otrzymane serca: ${s.serca}. Reszta udaje, że nie zazdrości.` },

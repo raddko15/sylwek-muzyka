@@ -87,6 +87,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'odpowiedz') return Number.isInteger(m.nr) && m.nr >= 0 && gra.odpowiedz(ws.token, m.nr);
     if (m.typ === 'bonus') return gra.bonusOdpowiedz(ws.token, m.v);
     if (m.typ === 'rzut') { const z = gra.rzut(ws.token, m.co, m.w); if (z) for (const c of klienci) if (c.tv || gra.gracz(c.token)?.id === z.w) wyslij(c, z); return; }
+    if (m.typ === 'swinia') { const t = gra.podloz(ws.token, m.w); return wyslij(ws, { typ: 'info', tekst: t }); }
     if (m.typ === 'nagroda') return gra.nagroda(ws.token, m.id);
     if (m.typ === 'zaloz') return gra.zaloz(ws.token, m.id);
     if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
