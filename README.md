@@ -69,7 +69,7 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 ## Dołączanie w trakcie, pomidory i sceny
 
 - „Kod QR” na TV pokazuje kod w dowolnym momencie gry i nie zatrzymuje jej. Kto wyszedł, wraca z punktami: wystarczy otworzyć stronę albo zeskanować kod i wybrać swoje imię.
-- W trakcie piosenki pomidorem rzuca się tylko w zgadującego: zasłania mu odpowiedzi na 2,5 sekundy. Jeden rzut na osobę na piosenkę, najwyżej dwie plamy na odpowiedź.
+- W trakcie piosenki pomidorem rzuca się tylko w zgadującego: zasłania mu odpowiedzi na 2,5 sekundy. Każdy może rzucić raz na 5 rund, a jedną odpowiedź zasłania najwyżej jeden.
 - Tło na TV zależy od kategorii (`public/sceny.js`). Nowe kategorie dopisuje się w `data/kategorie.js`, a potem `npm run katalog -- identyfikator`.
 
 ## Głos Baltazara

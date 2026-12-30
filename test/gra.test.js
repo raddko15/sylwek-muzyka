@@ -208,12 +208,14 @@ test('północ zatrzymuje grę, składa każdemu inne życzenia i oddaje grę w 
 test('północ w poczekalni nie psuje startu gry', async () => {
   const { gra } = nowa(1, { przedPolnoca: 60 }); gra.ustawPolnoc(Date.now(), true); assert.equal(gra.polnoc.etap, 'po'); gra.start(); assert.equal(gra.faza, 'lobby'); gra.koniecPolnocy(); gra.start(); assert.equal(gra.faza, 'losowanie'); await doGry(gra); gra.stop();
 });
-test('pomidor w trakcie piosenki: tylko w zgadującego, jeden na osobę, najwyżej dwie plamy i nie naraz', async () => {
-  const { gra, g } = nowa(5, { rzut: 0, odpowiedz: 3000, plama: 60 }); gra.start(); await doGry(gra); const [a, b, c, d, e] = g;
+test('pomidor w trakcie piosenki: tylko w zgadującego, jeden na odpowiedź, raz na 5 rund', async () => {
+  const { gra, g } = nowa(4, { rzut: 0, odpowiedz: 200, plama: 60 }); gra.start(); await doGry(gra); const [a, b, c, d] = g;
   assert.equal(gra.rzut(b.token, 'pomidor', a.id), null); assert.ok(gra.rzut(b.token, 'kapec', a.id)); gra.zglos(a.token);
-  assert.equal(gra.rzut(b.token, 'pomidor', c.id), null); assert.equal(gra.rzut(b.token, 'pomidor', a.id).zaslania, 60); assert.equal(gra.rzut(b.token, 'pomidor', a.id), null);
-  assert.equal(gra.rzut(c.token, 'pomidor', a.id).zaslania, 0); await spij(70); assert.equal(gra.rzut(d.token, 'pomidor', a.id).zaslania, 60); await spij(70); assert.equal(gra.rzut(e.token, 'pomidor', a.id).zaslania, 0);
-  assert.deepEqual(gra.stan().runda.pomidory, [b.id, c.id, d.id, e.id]); gra.stop();
+  assert.equal(gra.rzut(b.token, 'pomidor', c.id), null); assert.equal(gra.rzut(b.token, 'pomidor', a.id).zaslania, 60); assert.equal(gra.rzut(c.token, 'pomidor', a.id), null);
+  assert.deepEqual([b.pomidorOd, c.pomidorOd], [6, 0]); gra.odpowiedz(a.token, (gra.runda.poprawna + 1) % 8);
+  gra.zglos(c.token); assert.equal(gra.rzut(b.token, 'pomidor', c.id), null); await spij(130); assert.equal(gra.rzut(d.token, 'pomidor', c.id), null, 'za późno'); assert.equal(d.pomidorOd, 0);
+  gra.runda.nr = 6; gra.koniecFazy = Date.now() + 200; assert.ok(gra.rzut(b.token, 'pomidor', c.id), 'po pięciu rundach znowu można');
+  gra.doLobby(); gra.start(); await doGry(gra); assert.equal(b.pomidorOd, 0); gra.stop();
 });
 test('rzuty: limit, cele i statystyki', async () => {
   const { gra, g } = nowa(2, { rzut: 30 }); const [a, b] = g; assert.equal(gra.rzut(a.token, 'pomidor', a.id), null); assert.equal(gra.rzut(a.token, 'cegla', b.id), null); assert.equal(gra.rzut('obcy', 'serce', b.id), null); assert.equal(gra.rzut(a.token, 'serce', 'nikt'), null);

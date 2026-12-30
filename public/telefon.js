@@ -17,8 +17,8 @@ const POCISKI = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '�
 const wPiosence = () => !s.polnoc && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza);
 function rzutnia(g) {
   if (s.faza !== 'odpowiedz' || s.polnoc) return zwyklaRzutnia(g);
-  const juz = s.runda.pomidory.includes(g.id), kto = s.gracze.find((x) => x.id === s.runda.odpowiada);
-  return `<button id="pomidor" class="pelny" ${juz ? 'disabled' : ''}>🍅<span>${juz ? 'Pomidor już rzucony' : `Rzuć w: ${esc(kto?.nick)}`}<small>${juz ? 'Następny dostaniesz przy nowej piosence.' : 'Zasłonisz odpowiedzi. Masz jeden rzut na piosenkę.'}</small></span></button>`;
+  const kto = esc(s.gracze.find((x) => x.id === s.runda.odpowiada)?.nick), ile = g.pomidorOd - s.runda.nr, [tyt, opis] = ile > 0 ? ['Pomidor dojrzewa', ile === 1 ? 'Gotowy w następnej rundzie.' : `Gotowy za ${ile} ${ile < 5 ? 'rundy' : 'rund'}.`] : s.runda.plama ? ['Ktoś już trafił!', 'Twój pomidor zostaje na później.'] : [`Rzuć w: ${kto}`, 'Zasłonisz odpowiedzi. Następny dopiero za 5 rund!'];
+  return `<button id="pomidor" class="pelny" ${s.runda.plama || ile > 0 ? 'disabled' : ''}>🍅<span>${tyt}<small>${opis}</small></span></button>`;
 }
 const zwyklaRzutnia = (g) => { if (wPiosence() && pocisk === 'pomidor') pocisk = 'kapec'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'pomidor' && wPiosence() ? 'disabled' : ''}>${e}</button>`).join('')}</div><div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
 function ekran() {
@@ -131,7 +131,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'buz') wyslij('zglos');
   if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); }
-  if (b.id === 'pomidor') { drgaj(30); wyslij('rzut', { co: 'pomidor', w: s.runda?.odpowiada }); }
+  if (b.id === 'pomidor') { if (s.zostalo - (performance.now() - odebrano) < s.czasy.plama * 1.6) toast('Za późno! Pomidor zostaje na później.'); else { drgaj(30); wyslij('rzut', { co: 'pomidor', w: s.runda?.odpowiada }); } }
   if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
   if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (d.z) { wybor = d.z; rysuj(); }
