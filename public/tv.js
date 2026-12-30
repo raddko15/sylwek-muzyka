@@ -242,7 +242,7 @@ function zdarzeniaPolnocy() {
   const e = s.polnoc?.etap || null, r = s.runda; if (e === (poprz.polnoc || null)) return;
   if (e === 'przed') { stopMuzyki(); graj.gong(); graj.werble(1.5); glos.wczytaj([...TEKSTY.odliczanie, TEKSTY.polnocPo[0]]); if (doPolnocy() > 20000) mow('polnocPrzed'); }
   else if (e === 'po') { stopMuzyki(); graj.korek(); graj.fanfara(); konfetti(400); for (let i = 0; i < 6; i++) setTimeout(fajerwerk, i * 180); komu = ''; doZyczen = [...s.gracze].sort((a, b) => s.imiona.indexOf(a.nick) - s.imiona.indexOf(b.nick)); wypowiedz(TEKSTY.polnocPo[0]); melodiaOd = Infinity; setTimeout(() => { if (s.polnoc) melodiaOd = -1e9; }, 2600); }
-  else { glos.stop(); melodia?.stop(); melodia = null; papierki = []; if (s.faza === 'gra') grajOd(minelo() / 1000, r.mod.efekt); else if (s.faza === 'wynik' || (s.bonus?.muzyka && s.bonus.etap === 'trwa')) grajOd(0); }
+  else { glos.stop(); melodia?.stop(); melodia = null; papierki = []; kx.clearRect(0, 0, K.width, K.height); if (s.faza === 'gra') grajOd(minelo() / 1000, r.mod.efekt); else if (s.faza === 'wynik' || (s.bonus?.muzyka && s.bonus.etap === 'trwa')) grajOd(0); }
 }
 // Tło pasuje do kategorii, a na czas odpowiedzi (albo karaoke) światło pada na jedną osobę.
 let naScenie = null, solo = null;
