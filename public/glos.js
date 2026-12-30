@@ -1,4 +1,4 @@
-// Głos Baltazara: gotowe nagrania z katalogu public/glos. Nazwa pliku to skrót wypowiadanego tekstu (nagrywanie: glos/README.md).
+// Głos Baltazara: gotowe nagrania z katalogu public/glos-wlasny. Kwestia bez nagrania jest tylko na ekranie. Nazwa pliku to skrót wypowiadanego tekstu (nagrywanie: glos/README.md).
 const SLOWNIE = { 10: 'dziesięć', 30: 'trzydzieści' };
 export const mowiony = (szablon, { ja, min } = {}) => szablon.replaceAll('{ja}', ja).replaceAll('{min}', SLOWNIE[min] || min);
 export function skrot(t) { let a = 0x811c9dc5, b = 0x1000193; for (const c of t) { a = Math.imul(a ^ c.codePointAt(0), 16777619) >>> 0; b = Math.imul(b ^ c.codePointAt(0), 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }
@@ -17,15 +17,13 @@ export const glos = {
   przelacz() { this.wlaczony = !this.wlaczony; try { localStorage.setItem('glos', this.wlaczony ? 'tak' : 'nie'); } catch { /* tryb prywatny */ } if (!this.wlaczony) this.stop(); },
   async start(ctx) {
     c = ctx; wyj = c.createGain(); wyj.gain.value = 1.5; analiza = c.createAnalyser(); analiza.fftSize = 512; dane = new Uint8Array(512); wyj.connect(analiza).connect(c.destination);
-    spis = []; try { for (const [kat, pliki] of Object.entries(await (await fetch('/nagrania')).json())) spis.push(new Map(pliki.map((f) => [f.split('.')[0], `/${kat}/${f}`]))); } catch { /* bez głosu też się gra */ }
+    try { spis = new Set((await (await fetch('/nagrania')).json()).map((f) => f.split('.')[0])); } catch { /* bez głosu też się gra */ }
   },
   // Zwraca długość nagrania w ms albo 0, gdy go nie ma. „koniec” wywołuje się, gdy Baltazar skończy.
   async powiedz(tekst, koniec) {
-    this.stop(); const moj = nr; let k; if (!this.wlaczony) return 0;
-    for (const s of spis || []) if ((k = s.get(skrot(tekst)))) break;
-    if (!k) return 0;
+    this.stop(); const moj = nr, k = skrot(tekst); if (!this.wlaczony || !spis?.has(k)) return 0;
     try {
-      let b = pamiec.get(k); if (!b) { b = await c.decodeAudioData(await (await fetch(k)).arrayBuffer()); pamiec.set(k, b); if (pamiec.size > 40) pamiec.delete(pamiec.keys().next().value); }
+      let b = pamiec.get(k); if (!b) { b = await c.decodeAudioData(await (await fetch(`/glos-wlasny/${k}.mp3`)).arrayBuffer()); pamiec.set(k, b); if (pamiec.size > 40) pamiec.delete(pamiec.keys().next().value); }
       if (moj !== nr) return 0; zrodlo = c.createBufferSource(); zrodlo.buffer = b; const z = zrodlo; z.koniec = koniec; z.connect(wyj); z.onended = () => { if (zrodlo === z) { zrodlo = null; koniec?.(); } }; z.start(); return b.duration * 1000;
     } catch (e) { console.warn('Głos:', e.message); return 0; }
   },

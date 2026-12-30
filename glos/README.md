@@ -1,11 +1,9 @@
 # Głos Baltazara
 
-Gra ma w zestawie darmowy głos (`public/glos`). Własny głos z ElevenLabs trafia do `public/glos-wlasny` i ma pierwszeństwo. Nie trafia do repo.
+Nagrania z ElevenLabs trafiają do `public/glos-wlasny`, poza repo. Kwestia bez nagrania jest tylko na ekranie.
 
-1. Uruchom `npm run glos`. Powstanie plik `glos/klucz.txt`, zamień w nim `TUTAJ_WKLEJ_KLUCZ` na swój klucz API.
-2. Próba na 5 kwestiach: `npm run glos -- ID_GLOSU próba`
-3. Całość: `npm run glos -- ID_GLOSU`. Kwestie z imionami nagrywają się dla osób z `data/goscie.json`, więc najpierw wgraj ten plik.
+1. Wgraj `data/goscie.json`, jeśli Baltazar ma mówić o konkretnych osobach.
+2. Uruchom `npm run glos`. Powstanie plik `glos/klucz.txt`, zamień w nim `TUTAJ_WKLEJ_KLUCZ` na swój klucz API.
+3. Nagrywaj po kawałku: `npm run glos -- ID_GLOSU 10%`, potem `20%`, `30%`… Procent oznacza, ile całości ma być gotowe. Bez procentu nagrywa się reszta.
 
-Przerwane nagrywanie można uruchomić ponownie, dogra tylko brakujące pliki. Żeby zmienić głos, usuń katalog `public/glos-wlasny`.
-
-Darmowy głos po zmianie tekstów: `node glos/lista.mjs > lista.json`, potem `python glos/nagraj.py lista.json public/glos KATALOG_MODELU` (sherpa-onnx 1.12, pyworld, soundfile, ffmpeg, model `vits-piper-pl_PL-darkman-medium`).
+Gotowe pliki się nie powtarzają. Żeby zmienić głos, usuń katalog `public/glos-wlasny`.

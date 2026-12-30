@@ -1,9 +1,8 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { TEKSTY, Prowadzacy } from '../public/teksty.js'; import { doNagrania, mowiony, skrot } from '../public/glos.js';
 const wez = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url))), proba = wez('goscie-proba.json'); let prawdziwi = null; try { prawdziwi = wez('../data/goscie.json'); } catch { /* lista gości nie jest w repo */ }
 const PULE = ['dolacza', 'trafil', 'pudlo', 'lider', 'ogon', 'zaczepka', 'koniec'];
 test('nagrania: skróty bez powtórek, teksty bez pustych miejsc', () => { for (const g of [{}, proba, prawdziwi || {}]) { const l = doNagrania(TEKSTY, g); assert.equal(new Set(l.values()).size, l.size); for (const t of l.values()) { assert.doesNotMatch(t, /[{}]|undefined|null/); assert.ok(t.length <= 115, t); } } });
-test('każda kwestia bez imion ma darmowe nagranie i nie ma zbędnych plików', () => { const pliki = readdirSync(new URL('../public/glos/', import.meta.url)).map((f) => f.split('.')[0]).sort(); assert.deepEqual(pliki, [...doNagrania(TEKSTY).keys()].sort()); });
 test('wszystko, co mówi prowadzący, jest na liście do nagrania', () => { for (const goscie of [proba, ...(prawdziwi ? [prawdziwi] : [])]) { const p = new Prowadzacy(), lista = doNagrania(TEKSTY, goscie); p.goscie = goscie;
   for (const pula of Object.keys(TEKSTY)) if (!['gra', 'graDlugo'].includes(pula)) for (const ja of [undefined, ...Object.keys(goscie)]) for (let i = 0; i < 40; i++) { const t = p.powiedz(pula, { ja, min: 10 }); if (!t || (pula === 'dolacza' && !goscie[ja].dolacza)) continue; assert.ok(lista.has(skrot(mowiony(p.szablon, { ja, min: 10 }))), p.szablon); assert.doesNotMatch(t, /[{}]|undefined/); } } });
 test('kwestie o osobie padają tylko o niej i nie powtarzają się od razu', () => { const p = new Prowadzacy(); p.goscie = proba; let ile = 0;
