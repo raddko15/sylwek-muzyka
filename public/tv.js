@@ -238,7 +238,7 @@ function zdarzenia() {
     if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (muzykaGra() && !pudlo) glos.stop();
     if (s.faza === 'gra') { if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000, r.mod.efekt), 900); else grajOd(minelo() / 1000, r.mod.efekt); }
-    if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
+    if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); if (Math.random() < 0.6) mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
     if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
         seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
         mow(r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (r.mod.efekt) stopMuzyki(); if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.mod.efekt ? 0 : r.minelo / 1000), 900); }
