@@ -21,7 +21,7 @@ export function auld() {
     const [, l, nisko, d] = x.match(/^([a-zA-Z])(-)?([\d.]+)$/), f = G * 2 ** ((n[l] - (nisko ? 12 : 0)) / 12), s = Number(d) * q;
     ton(f * 2, t, s * 1.15, { g: 0.17, wyj }); ton(f, t, s * 1.1, { typ: 'sine', g: 0.16, wyj }); ton(f / 2, t, s, { typ: 'sawtooth', g: 0.035, wyj }); t += s;
   }
-  return { stop: () => { wyj.gain.setTargetAtTime(0, c.currentTime, 0.15); setTimeout(() => wyj.disconnect(), 1200); }, dlugosc: t * 1000 };
+  return { scisz: (tak) => wyj.gain.setTargetAtTime(tak ? 0.2 : 0.8, c.currentTime, 0.12), stop: () => { wyj.gain.setTargetAtTime(0, c.currentTime, 0.15); setTimeout(() => wyj.disconnect(), 1200); }, dlugosc: t * 1000 };
 }
 export const graj = {
   huk: () => { stuk(0, 0.5, 0.22, 160); stuk(0.12, 0.9, 0.07, 5200); }, gwizd: () => ton(500, 0, 0.5, { typ: 'sine', g: 0.05, do: 1900 }),

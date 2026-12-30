@@ -18,7 +18,8 @@ export const punktyPo = (ms, calosc = CZASY.utwor) => {
 };
 
 export class Gra {
-  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null, imiona = [] }) {
+  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null, imiona = [], zyczenia = {} }) {
+    this.zyczenia = zyczenia; // osobiste życzenia na północ: imię → tekst
     this.imiona = imiona; // pusta lista = każdy wpisuje imię sam
     this.muzyka = muzyka; this.zmiana = zmiana; this.czasy = { ...CZASY, ...czasy };
     this.gracze = []; this.faza = 'lobby'; this.runda = null; this.nrRundy = 0; this.nrGry = 0;
@@ -263,7 +264,7 @@ export class Gra {
   }
   widokPolnocy() {
     const p = this.polnoc; if (!p) return null;
-    if (p.etap === 'po') for (const g of this.gracze) p.zyczenia[g.id] ||= this.karty.pop() || ZYCZENIA[0];
+    if (p.etap === 'po') for (const g of this.gracze) p.zyczenia[g.id] ||= this.zyczenia[g.nick] || this.karty.pop() || ZYCZENIA[0];
     return { ...p, proba: this.proba, zostalo: Math.max(0, this.oPolnocy - Date.now()) };
   }
   // ---- własne playlisty ----

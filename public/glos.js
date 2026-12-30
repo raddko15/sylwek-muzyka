@@ -27,6 +27,8 @@ export const glos = {
       if (moj !== nr) return 0; zrodlo = c.createBufferSource(); zrodlo.buffer = b; const z = zrodlo; z.koniec = koniec; z.connect(wyj); z.onended = () => { if (zrodlo === z) { zrodlo = null; koniec?.(); } }; z.start(); return b.duration * 1000;
     } catch (e) { console.warn('Głos:', e.message); return 0; }
   },
+  // Odliczanie musi trafić w sekundę, więc te nagrania pobieramy wcześniej
+  async wczytaj(teksty) { for (const t of teksty) { const k = skrot(t); if (spis?.has(k) && !pamiec.has(k)) try { pamiec.set(k, await c.decodeAudioData(await (await fetch(`/glos-wlasny/${k}.mp3`)).arrayBuffer())); } catch { /* spróbuje jeszcze raz przy odtwarzaniu */ } } },
   stop() { nr++; const z = zrodlo; zrodlo = null; if (z) { try { z.stop(); } catch { /* już skończył */ } z.koniec?.(); } },
   get mowi() { return !!zrodlo; },
   // głośność chwilowa 0–1: do ruchu pyszczka

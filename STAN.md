@@ -54,5 +54,5 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 - `swiat3d.js`: `rusz()` liczy każdą część ciała jako sprężynę, `dodajZycie()` dokłada spojrzenia, okrzyki co 8 taktów, drobne gesty w bezruchu i lądowania. `GESTY` to ruchy przy mówieniu.
 
 ## Goście
-- `data/goscie.json` (poza repo): imię → pule `dolacza, trafil, pudlo, lider, ogon, zaczepka, koniec`. Serwer podaje je pod `/goscie`, `Prowadzacy.powiedz` daje im pierwszeństwo przed wspólnymi. W teście: `GOSCIE=plik`, przy `ATRAPA=1` prawdziwa lista jest pomijana.
+- `data/goscie.json` (poza repo): imię → pule `dolacza, odpowiedz, trafil, pudlo, lider, ogon, zaczepka, koniec` i `zyczenia` (jedno, na północ). Serwer podaje je pod `/goscie`, `Prowadzacy.powiedz` daje im pierwszeństwo przed wspólnymi. W teście: `GOSCIE=plik`, przy `ATRAPA=1` prawdziwa lista jest pomijana.
 - W `teksty.js` jedno imię na kwestię (`{ja}`), a nagranie to dokładnie tekst z ekranu.

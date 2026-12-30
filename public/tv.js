@@ -4,7 +4,7 @@ import { graj, audio, auld } from './dzwieki.js';
 import { glos, mowiony } from './glos.js';
 import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
 import { polacz } from './polacz.js';
-import { Prowadzacy } from './teksty.js';
+import { Prowadzacy, TEKSTY } from './teksty.js';
 import { AKCESORIA } from './akcesoria.js';
 
 const $ = (s) => document.querySelector(s);
@@ -21,10 +21,12 @@ function mow(pula, ja, min) {
   // Powitanie: zwykle o osobie, czasem o jej postaci
   if (pula === 'dolacza' && Math.random() < 0.3) { pula = 'dolacza_' + ja.zwierzak; ja = null; }
   const o = { min, ja: ja?.nick }, t = baltazar.powiedz(pula, o);
-  if (!t) return;
+  if (t) wypowiedz(t, mowiony(baltazar.szablon, o), muzykaGra() && !['pudlo', 'seriaPudel'].includes(pula));
+}
+function wypowiedz(t, naGlos = t, cicho = false) {
   kwestia = t; mowaOd = performance.now(); mowaMs = t.length * 32;
   // W trakcie piosenki Baltazar tylko pisze, żeby nie zagłuszać zagadki. Wyjątek: komentarz po pudle, na przyciszonej muzyce.
-  if (muzykaGra() && !['pudlo', 'seriaPudel'].includes(pula)) glos.stop(); else { scisz(true); glos.powiedz(mowiony(baltazar.szablon, o), () => scisz(false)).then((ms) => { if (ms) { mowaOd = performance.now(); mowaMs = Math.max(600, ms - 250); ostatnie = -1; } else if (!glos.mowi) scisz(false); }); }
+  if (cicho) glos.stop(); else { scisz(true); glos.powiedz(naGlos, () => scisz(false)).then((ms) => { if (ms) { mowaOd = performance.now(); mowaMs = Math.max(600, ms - 250); ostatnie = -1; } else if (!glos.mowi) scisz(false); }); }
   const d = $('.dymek'); ostatnie = -1;
   if (d) { d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
 }
@@ -35,10 +37,15 @@ function zaczep() {
   if (rank.length > 1 && x < 0.65 && rank.at(-1).punkty < rank.at(-2).punkty) return mow('ogon', rank.at(-1));
   mow('zaczepka', los(G));
 }
+let doZyczen = [], komu = '';
 // W dłuższych momentach Baltazar sam zagaduje.
 setInterval(() => {
   if (!s || !wlaczone || document.hidden) return; const cisza = performance.now() - mowaOd;
-  if (s.polnoc) { if (cisza > (s.polnoc.etap === 'po' ? 13000 : 20000) && (s.polnoc.etap === 'po' || doPolnocy() > 14000)) mow(s.polnoc.etap === 'po' ? 'polnocPo' : 'polnocPrzed'); return; }
+  if (s.polnoc?.etap === 'przed') { if (cisza > 20000 && doPolnocy() > 20000) mow('polnocPrzed'); return; }
+  if (s.polnoc) { // najpierw życzenia dla każdego po kolei (także gdy telefon już śpi w kieszeni), potem toasty
+    if (glos.mowi || cisza < Math.max(mowaMs + 2500, kwestia.length * 70)) return; const g = doZyczen.shift(), z = g && s.polnoc.zyczenia[g.id];
+    if (z) { komu = g.nick; wypowiedz(z); } else if (cisza > 13000) { komu = ''; mow('polnocPo'); } return;
+  }
   if (s.pauza) return;
   if (s.faza === 'lobby' && cisza > 24000) mow(Math.random() < 0.45 ? 'ciekawostka' : 'lobby');
   if (s.faza === 'gra' && cisza > 13000) mow(minelo() > 14000 ? 'graDlugo' : 'gra');
@@ -46,7 +53,7 @@ setInterval(() => {
 
 // ---- muzyka: dekodujemy fragment w pamięci, żeby pauza i wznowienie były co do ułamka sekundy ----
 const M = { gra: null, analiza: null, glosnosc: null };
-function scisz(tak) { M.glosnosc?.gain.setTargetAtTime(tak ? 0.25 : 1, audio().currentTime, 0.12); } // muzyka przycicha, gdy Baltazar mówi
+function scisz(tak) { melodia?.scisz(tak); M.glosnosc?.gain.setTargetAtTime(tak ? 0.25 : 1, audio().currentTime, 0.12); } // muzyka przycicha, gdy Baltazar mówi
 let efektTeraz = null;
 const TEMPO = { turbo: 1.45, zolw: 0.72 };
 function stopMuzyki() { if (M.gra) { try { M.gra.stop(); } catch { /* już zatrzymana */ } M.gra = null; } }
@@ -224,9 +231,9 @@ function krecBebnem(kat, klucz) {
 let melodia = null, melodiaOd = 0;
 function zdarzeniaPolnocy() {
   const e = s.polnoc?.etap || null, r = s.runda; if (e === (poprz.polnoc || null)) return;
-  if (e === 'przed') { stopMuzyki(); graj.gong(); graj.werble(1.5); mow('polnocPrzed'); }
-  else if (e === 'po') { stopMuzyki(); graj.korek(); graj.fanfara(); konfetti(400); for (let i = 0; i < 6; i++) setTimeout(fajerwerk, i * 180); mow('polnocPo'); melodiaOd = Infinity; setTimeout(() => { if (s.polnoc) melodiaOd = -1e9; }, 2600); }
-  else { melodia?.stop(); melodia = null; papierki = []; if (s.faza === 'gra') grajOd(minelo() / 1000, r.mod.efekt); else if (s.faza === 'wynik' || (s.bonus?.muzyka && s.bonus.etap === 'trwa')) grajOd(0); }
+  if (e === 'przed') { stopMuzyki(); graj.gong(); graj.werble(1.5); glos.wczytaj([...TEKSTY.odliczanie, TEKSTY.polnocPo[0]]); if (doPolnocy() > 20000) mow('polnocPrzed'); }
+  else if (e === 'po') { stopMuzyki(); graj.korek(); graj.fanfara(); konfetti(400); for (let i = 0; i < 6; i++) setTimeout(fajerwerk, i * 180); komu = ''; doZyczen = [...s.gracze].sort((a, b) => s.imiona.indexOf(a.nick) - s.imiona.indexOf(b.nick)); wypowiedz(TEKSTY.polnocPo[0]); melodiaOd = Infinity; setTimeout(() => { if (s.polnoc) melodiaOd = -1e9; }, 2600); }
+  else { glos.stop(); melodia?.stop(); melodia = null; papierki = []; if (s.faza === 'gra') grajOd(minelo() / 1000, r.mod.efekt); else if (s.faza === 'wynik' || (s.bonus?.muzyka && s.bonus.etap === 'trwa')) grajOd(0); }
 }
 function zdarzenia() {
   const r = s.runda, b = s.bonus, etap = etapTeraz(), nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr || poprz.etap !== etap;
@@ -269,16 +276,16 @@ const K = $('#konfetti'), kx = K.getContext('2d'); let papierki = [], sekunda = 
 // Fajerwerk: iskry lecą równo na boki, powoli opadają i gasną.
 function fajerwerk() {
   if (!s?.polnoc) return; if (K.width !== innerWidth) { K.width = innerWidth; K.height = innerHeight; } const x = innerWidth * (0.15 + Math.random() * 0.75), y = innerHeight * (0.12 + Math.random() * 0.38), k = los(['#f2c14e', '#ff6b57', '#5fe0a8', '#fff6e3', '#8fb8ff', '#ff9ecb']), v = innerHeight / 110 * (0.7 + Math.random() * 0.6);
-  if (Math.random() < 0.5) graj.huk(); for (let i = 0; i < 70; i++) { const a = i / 70 * 2 * Math.PI, r = v * (i % 3 ? 1 : 0.55) * (0.9 + Math.random() * 0.2); papierki.push({ x, y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, g: 0.05, iskra: true, k: i % 3 ? k : '#fff6e3', o: 0, z: 70 + Math.random() * 25 }); }
+  if (!glos.mowi && Math.random() < 0.5) graj.huk(); for (let i = 0; i < 70; i++) { const a = i / 70 * 2 * Math.PI, r = v * (i % 3 ? 1 : 0.55) * (0.9 + Math.random() * 0.2); papierki.push({ x, y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, g: 0.05, iskra: true, k: i % 3 ? k : '#fff6e3', o: 0, z: 70 + Math.random() * 25 }); }
 }
 function konfetti(n, x0, y0) { K.width = innerWidth; K.height = innerHeight; for (let i = 0; i < n; i++) papierki.push({ x: x0 ?? innerWidth * (0.2 + Math.random() * 0.6), y: y0 ?? innerHeight * 0.45, vx: (Math.random() - 0.5) * 18, vy: -Math.random() * 20 - 4, o: Math.random() * 6, k: los(['#f2c14e', '#ff6b57', '#5fe0a8', '#fff6e3', '#8fb8ff']), z: 150 }); }
 let poprzDp = 0;
 function petlaPolnocy(dp) {
   const e = $('#zegar'), z = $('#zyczenie');
-  if (e) { const n = Math.ceil(dp / 1000), t = n > 10 ? zegar(dp) : String(n); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('wielkie', n <= 10); $('#toast').hidden = n <= 10; if (n <= 10) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; n === 0 ? graj.gong() : graj.pik(); } } }
+  if (e) { const n = Math.ceil(dp / 1000), t = n > 10 ? zegar(dp) : String(n); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('wielkie', n <= 10); $('#toast').hidden = n <= 10; if (n <= 10) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; if (n === 0) graj.gong(); else { graj.pik(); wypowiedz(TEKSTY.odliczanie[n - 1]); } } else if (n === 13) wypowiedz(TEKSTY.odliczanie[10]); } }
   if (z) {
-    if (Math.random() < 0.028) fajerwerk(); if (performance.now() - melodiaOd > (melodia?.dlugosc || 0) + 5000) { melodia = auld(); melodiaOd = performance.now(); }
-    const G = s.gracze.filter((g) => s.polnoc.zyczenia[g.id]), g = G[Math.floor(performance.now() / 7000) % G.length], t = g ? `${g.nick}: ${s.polnoc.zyczenia[g.id]}` : ''; if (z.textContent !== t) { z.textContent = t; z.style.animation = 'none'; void z.offsetWidth; z.style.animation = ''; }
+    if (Math.random() < 0.028) fajerwerk(); if (performance.now() - melodiaOd > (melodia?.dlugosc || 0) + 5000) { melodia = auld(); if (glos.mowi) melodia.scisz(true); melodiaOd = performance.now(); }
+    const t = komu ? `Życzenia dla: ${komu}` : ''; if (z.textContent !== t) { z.textContent = t; z.style.animation = 'none'; void z.offsetWidth; z.style.animation = ''; }
   }
 }
 (function petla() {
