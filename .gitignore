@@ -3,3 +3,5 @@ node_modules/
 data/moje-playlisty.json
 public/glos-wlasny/
 glos/klucz.txt
+data/goscie.json
+data/teksty-do-czytania.md
