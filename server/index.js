@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { extname } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { Gra, najblizszyNowyRok } from './game.js';
@@ -17,11 +17,14 @@ export function adresy() {
 }
 
 const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1', plik: process.env.ATRAPA === '1' ? null : new URL('../data/moje-playlisty.json', import.meta.url) });
+// Lista gości: imiona do wyboru i osobiste kwestie prowadzącego. Bez pliku każdy wpisuje imię sam.
+const PLIK_GOSCI = process.env.GOSCIE ? resolve(process.env.GOSCIE) : process.env.ATRAPA === '1' ? null : new URL('../data/goscie.json', import.meta.url);
+let goscie = {}; if (PLIK_GOSCI) try { goscie = JSON.parse(await readFile(PLIK_GOSCI, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.log(`Nie umiem odczytać listy gości (data/goscie.json): ${e.message}`); }
 const klienci = new Set();
 const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
 const gra = new Gra({
-  muzyka,
+  muzyka, imiona: Object.keys(goscie),
   zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
   czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
@@ -43,6 +46,7 @@ const serwer = http.createServer(async (req, res) => {
       if (!b) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': b.length, 'cache-control': 'no-store' }); return res.end(b);
     }
+    if (url.pathname === '/goscie') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }); return res.end(JSON.stringify(goscie)); }
     if (url.pathname === '/nagrania') { // spis nagrań Baltazara: własny głos ma pierwszeństwo przed darmowym
       const spis = async (k) => (await readdir(new URL(k, PUBLIC)).catch(() => [])).filter((f) => /\.(ogg|mp3)$/.test(f));
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }); return res.end(JSON.stringify({ 'glos-wlasny': await spis('glos-wlasny/'), glos: await spis('glos/') }));

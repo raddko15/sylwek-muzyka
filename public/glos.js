@@ -1,15 +1,14 @@
 // Głos Baltazara: gotowe nagrania z katalogu public/glos. Nazwa pliku to skrót wypowiadanego tekstu (nagrywanie: glos/README.md).
-// Imion gości nie da się nagrać z góry, więc na ekranie jest imię gracza, a Baltazar mówi imię zwierzaka.
 const SLOWNIE = { 10: 'dziesięć', 30: 'trzydzieści' };
-export function mowiony(pula, szablon, d = {}) {
-  const dwoje = (szablon.match(/\{(ja|ktos|lider|ogon)\}/g) || []).length > 1; let glowny = szablon.match(/\{(ja|lider|ktos|ogon)\}/)?.[1]; if (dwoje && szablon.includes('{ja}')) glowny = 'ja'; else if (dwoje && szablon.includes('{lider}')) glowny = 'lider';
-  const t = szablon.replace('{pkt} punktów', 'mnóstwo punktów').replace(/\{(\w+)\}/g, (_, k) => (k === 'pkt' ? 'sporo' : k === 'min' ? SLOWNIE[d.min] || d.min : pula.startsWith('dolacza_') ? 'Nasz gość' : k === glowny ? d[k] || 'nasz zwierzak' : k === 'ogon' ? 'reszta' : 'ktoś'));
-  return t.replace(/(^|[.!?…] )(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
-}
+export const mowiony = (szablon, { ja, min } = {}) => szablon.replaceAll('{ja}', ja).replaceAll('{min}', SLOWNIE[min] || min);
 export function skrot(t) { let a = 0x811c9dc5, b = 0x1000193; for (const c of t) { a = Math.imul(a ^ c.codePointAt(0), 16777619) >>> 0; b = Math.imul(b ^ c.codePointAt(0), 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }
-// Wszystkie teksty do nagrania, bez powtórek
-export function doNagrania(TEKSTY, imiona) { // imiona: [undefined] = tylko wersje ogólne
-  const l = new Map(); for (const [pula, teksty] of Object.entries(TEKSTY)) for (const s of teksty) for (const min of s.includes('{min}') ? [10, 30] : [0]) for (const i of imiona) { const t = mowiony(pula, s, { ja: i, ktos: i, lider: i, ogon: i, min }); l.set(skrot(t), t); } return l;
+// Wszystkie teksty do nagrania. goscie = zawartość data/goscie.json; bez niej tylko kwestie bez imion.
+const NIEME = ['gra', 'graDlugo']; // w trakcie piosenki prowadzący tylko pisze
+export function doNagrania(TEKSTY, goscie = {}) {
+  const l = new Map(), dodaj = (t) => l.set(skrot(t), t), imiona = Object.keys(goscie);
+  for (const g of imiona) for (const x of Object.values(goscie[g])) if (Array.isArray(x)) x.forEach(dodaj);
+  for (const [pula, teksty] of Object.entries(TEKSTY)) if (!NIEME.includes(pula)) for (const s of teksty) { if (!s.includes('{ja}')) for (const min of s.includes('{min}') ? [10, 30] : [0]) dodaj(mowiony(s, { min })); else if (pula !== 'dolacza') for (const ja of imiona) dodaj(mowiony(s, { ja })); }
+  return l;
 }
 
 let c, wyj, analiza, dane, zrodlo = null, nr = 0, spis = null; const pamiec = new Map();
@@ -20,10 +19,10 @@ export const glos = {
     c = ctx; wyj = c.createGain(); wyj.gain.value = 1.5; analiza = c.createAnalyser(); analiza.fftSize = 512; dane = new Uint8Array(512); wyj.connect(analiza).connect(c.destination);
     spis = []; try { for (const [kat, pliki] of Object.entries(await (await fetch('/nagrania')).json())) spis.push(new Map(pliki.map((f) => [f.split('.')[0], `/${kat}/${f}`]))); } catch { /* bez głosu też się gra */ }
   },
-  // Teksty od najlepszego: z imieniem zwierzaka, potem ogólny. Zwraca długość nagrania w ms albo 0, gdy go nie ma. „koniec” wywołuje się, gdy Baltazar skończy.
-  async powiedz(teksty, koniec) {
+  // Zwraca długość nagrania w ms albo 0, gdy go nie ma. „koniec” wywołuje się, gdy Baltazar skończy.
+  async powiedz(tekst, koniec) {
     this.stop(); const moj = nr; let k; if (!this.wlaczony) return 0;
-    for (const s of spis || []) { for (const t of teksty) if ((k = s.get(skrot(t)))) break; if (k) break; }
+    for (const s of spis || []) if ((k = s.get(skrot(tekst)))) break;
     if (!k) return 0;
     try {
       let b = pamiec.get(k); if (!b) { b = await c.decodeAudioData(await (await fetch(k)).arrayBuffer()); pamiec.set(k, b); if (pamiec.size > 40) pamiec.delete(pamiec.keys().next().value); }

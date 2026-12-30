@@ -19,7 +19,10 @@ function ekran() {
   if (!g) {
     const zajete = new Set(s.gracze.map((x) => x.zwierzak)); if (zajete.has(wybor)) wybor = null;
     if (s.gracze.length >= 10) return '<div class="wys"><h1>Komplet!</h1><p>W grze jest już 10 zwierzaków. Kibicuj głośno.</p></div>';
-    return `<h1>Kim dziś jesteś?</h1><input id="nick" maxlength="12" placeholder="Twoje imię" aria-label="Twoje imię" autocomplete="off" value="${esc(nick)}">
+    const kto = Object.fromEntries(s.gracze.map((x) => [x.nick, x])); if (s.imiona.length && (!s.imiona.includes(nick) || kto[nick]?.online)) nick = '';
+    const wraca = s.imiona.length && kto[nick], pole = s.imiona.length ? `<h1>Kim jesteś?</h1><div class="imiona">${s.imiona.map((n) => `<button data-imie="${esc(n)}" aria-pressed="${n === nick}" ${kto[n]?.online ? 'disabled' : ''}>${esc(n)}${kto[n] ? `<small>${kto[n].online ? 'już gra' : 'wróć do gry'}</small>` : ''}</button>`).join('')}</div>` : `<h1>Kim dziś jesteś?</h1><input id="nick" maxlength="12" placeholder="Twoje imię" aria-label="Twoje imię" autocomplete="off" value="${esc(nick)}">`;
+    if (wraca) return `${pole}<p class="cichy">Twoja postać i punkty czekają.</p><div class="dol"><button class="glowny pelny" id="dolacz">Wracam do gry</button></div>`;
+    return `${pole}${s.imiona.length ? '<h2>Twoja postać</h2>' : ''}
       <div class="siatka">${ZWIERZAKI.map((z) => `<button data-z="${z.id}" style="--k:${z.kolor}" class="${wybor === z.id ? 'on' : ''}" ${zajete.has(z.id) ? 'disabled' : ''}>${zwierz(z, wybor === z.id ? 'tanczy' : '')}${esc(z.imie)}<small>${zajete.has(z.id) ? 'zajęty' : esc(z.gatunek)}</small></button>`).join('')}</div>
       <div class="dol"><button class="glowny pelny" id="dolacz">Wchodzę do gry</button></div>`;
   }
@@ -116,7 +119,8 @@ document.addEventListener('click', (e) => {
   if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
   if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (d.z) { wybor = d.z; rysuj(); }
-  if (b.id === 'dolacz') { if (!nick.trim()) { toast('Wpisz swoje imię.'); return $('#nick').focus(); } if (!wybor) return toast('Wybierz zwierzaka.'); schowek.set('nick', nick.trim()); wyslij('dolacz', { nick, zwierzak: wybor }); }
+  if (b.dataset.imie) { nick = b.dataset.imie; rysuj(); }
+  if (b.id === 'dolacz') { if (!nick.trim()) { toast(s.imiona.length ? 'Wybierz swoje imię.' : 'Wpisz swoje imię.'); return $('#nick')?.focus(); } if (!wybor && !(s.imiona.length && s.gracze.some((x) => x.nick === nick))) return toast('Wybierz zwierzaka.'); schowek.set('nick', nick.trim()); wyslij('dolacz', { nick, zwierzak: wybor }); }
   // Palec puszczony po „ZNAM TO!” nie może sam zaznaczyć odpowiedzi, która pojawiła się pod nim.
   if (d.odp && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.odp); b.classList.add('wybr'); wyslij('odpowiedz', { nr: wybrana }); }
   if (b.id === 'pauzuj' || b.id === 'wznow') wyslij('pauza');

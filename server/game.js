@@ -18,7 +18,8 @@ export const punktyPo = (ms, calosc = CZASY.utwor) => {
 };
 
 export class Gra {
-  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null }) {
+  constructor({ muzyka, zmiana = () => {}, czasy = {}, wymus = null, imiona = [] }) {
+    this.imiona = imiona; // pusta lista = każdy wpisuje imię sam
     this.muzyka = muzyka; this.zmiana = zmiana; this.czasy = { ...CZASY, ...czasy };
     this.gracze = []; this.faza = 'lobby'; this.runda = null; this.nrRundy = 0; this.nrGry = 0;
     this.ustawienia = { kategorie: muzyka.kategorie.map((k) => k.id), cel: 1000, bonusy: 1 };
@@ -32,7 +33,12 @@ export class Gra {
   get lider() { return this.polaczeni[0] || null; }
   dolacz(nick, zwierzak) {
     nick = String(nick || '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
-    if (!nick) return { blad: 'Wpisz imię.' };
+    if (!nick) return { blad: this.imiona.length ? 'Wybierz imię.' : 'Wpisz imię.' };
+    if (this.imiona.length) {
+      if (!this.imiona.includes(nick)) return { blad: 'Tego imienia nie ma na liście gości.' };
+      const stary = this.gracze.find((g) => g.nick === nick && !g.online); // ta sama osoba z nowego telefonu: wraca z punktami
+      if (stary) { stary.token = randomUUID(); return { gracz: this.polaczenie(stary.token, true) }; }
+    }
     if (!ZWIERZAKI.some((z) => z.id === zwierzak)) return { blad: 'Wybierz zwierzaka.' };
     if (this.gracze.length >= MAX_GRACZY) return { blad: 'Gra jest pełna (10 graczy).' };
     if (this.gracze.some((g) => g.zwierzak === zwierzak)) return { blad: 'Ktoś był szybszy! Wybierz innego zwierzaka.' };
@@ -286,7 +292,7 @@ export class Gra {
   stan(dlaTv = false) {
     const r = this.runda; const jawne = ['wynik', 'koniec', 'bonus', 'gala'].includes(this.faza);
     return {
-      typ: 'stan', faza: this.faza, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
+      typ: 'stan', imiona: this.imiona, faza: this.faza, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
       lider: this.lider?.id || null, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
       zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),

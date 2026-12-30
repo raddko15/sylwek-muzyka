@@ -2,7 +2,7 @@
 // Kwestie o konkretnych osobach są w data/goscie.json (poza repo). „gra” i „graDlugo” są tylko pisane: w trakcie piosenki prowadzący milczy.
 export const TEKSTY = {
   lobby: ['Kto przyniósł kable? Zawsze ktoś przynosi kable.', 'Mój krawiec prosił, żebym nie tańczył. Krawiec nie zna życia.', 'Telefony w dłoń, pierogi w drugą.', 'Próba mikrofonu: raz, dwa, bigos.', 'Czekam cierpliwie. Borsuki przesypiają zimę, a ja tu dla Was siedzę.', 'Bóbr Bogdan się nudzi, a znudzony bóbr to strata mebli.', 'Skanujcie kod, wybierzcie imię i futro!', 'Garnitur wyprasowany, możemy zaczynać.', 'Kto nie skanuje, ten zmywa.', 'Jestem Baltazar. Borsuk, konferansjer, człowiek sukcesu. No, prawie człowiek.', 'Mikrofon działa, godność jeszcze też. Zobaczymy po północy.', 'Sałatka jarzynowa nie ucieknie. Skanujcie!', 'Kto pierwszy dołączy, ten rządzi startem. Demokracja była w zeszłym roku.', 'Rozgrzewajcie kciuki, uszy i wymówki.', 'Petardy? Jako borsuk głosuję przeciw. Hałas robimy tutaj.'],
-  dolacza: [],
+  dolacza: ['{ja}! Kurtkę na łóżko, talent na scenę.', '{ja} dołącza! Bukmacherzy zmieniają kursy.', 'O, {ja}! Teraz to jest impreza.'], // gdy nie ma listy gości
   dolacza_geralt: ['Bury kot Geralt! Zrzuci wszystko ze stołu, zanim zagracie.', 'Geralt na sali. Udaje, że nas nie zna. Kot.'],
   dolacza_mokka: ['Mokka! Zapasowy patyk leży przy wejściu.', 'Mokka pilnuje już drzwi, stołu i kiełbasy.'],
   dolacza_jacus: ['Jacuś! Jedno oko, a widzi wszystkie przekąski.', 'Kapitan Jacuś na pokładzie! Arrr i kwik!', 'Jacuś puszcza oko. Oszczędnie, bo ma jedno.'],
@@ -53,18 +53,18 @@ export const ZYCZENIA = [
   'Niech wi-fi będzie szybkie, a teściowie wyrozumiali.', 'Samych hitów, żadnych pudeł i zawsze pełnej lodówki.', 'Tylu przygód, żeby było co opowiadać, i tylu drzemek, żeby mieć siłę.',
   'Niech poniedziałki udają piątki, a waga niech się zepsuje.', 'Odwagi do śpiewania i sąsiadów bez słuchu.', 'Podróży dalekich, kapci wygodnych i powrotów z uśmiechem.',
 ];
-// Każda pula to talia kart: nic się nie powtórzy, dopóki nie zagrają wszystkie teksty.
+// Sytuacje, w których pasują też osobiste kwestie z innej puli
+const OSOBISTE = { trafilSzybko: 'trafil', trafilPozno: 'trafil', seria: 'trafil', seriaPudel: 'pudlo' };
+// Każda pula to talia kart: nic się nie powtórzy, dopóki nie zagrają wszystkie teksty. Kwestie o konkretnej osobie mają pierwszeństwo.
 export class Prowadzacy {
-  constructor(los = Math.random) { this.los = los; this.talie = {}; }
+  constructor(los = Math.random) { this.los = los; this.talie = {}; this.goscie = {}; }
   tasuj(a) { return a.map((x) => [this.los(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]); }
-  powiedz(pula, dane = {}) {
-    const t = (this.talie[pula] ||= []);
-    if (!t.length) t.push(...this.tasuj(TEKSTY[pula]));
-    // Tekst o kimś, kogo teraz nie ma (np. sami remisujący), zostaje w talii na później.
-    const pasuje = (x) => [...x.matchAll(/\{(\w+)\}/g)].every(([, k]) => dane[k] !== undefined && dane[k] !== null);
-    let i = t.findIndex(pasuje);
-    if (i < 0) { t.push(...this.tasuj(TEKSTY[pula].filter(pasuje))); i = t.findIndex(pasuje); }
-    if (i < 0) return '';
-    this.szablon = t[i]; return t.splice(i, 1)[0].replace(/\{(\w+)\}/g, (_, k) => dane[k]);
+  // Zwraca kolejną kartę; „odNowa” mówi, czy zużytą talię wolno przetasować.
+  karta(klucz, teksty, odNowa = true) { let t = this.talie[klucz]; if (!t || (!t.length && odNowa)) t = this.talie[klucz] = this.tasuj(teksty); return t.pop() || ''; }
+  powiedz(pula, { ja, min } = {}) {
+    const p = OSOBISTE[pula] || pula, swoje = (ja && this.goscie[ja]?.[p]) || [], wspolne = TEKSTY[pula].filter((x) => (ja || !x.includes('{ja}')) && (min || !x.includes('{min}'))); let t = '';
+    if (swoje.length && (pula === 'dolacza' || !wspolne.length || this.los() < 0.7)) t = this.karta(`${ja}/${p}`, swoje, pula === 'dolacza' || !wspolne.length || this.los() < 0.3);
+    if (!t && wspolne.length) t = this.karta(pula + (ja ? '+' : ''), wspolne);
+    this.szablon = t; return t.replaceAll('{ja}', ja).replaceAll('{min}', min);
   }
 }

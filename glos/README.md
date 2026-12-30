@@ -4,7 +4,7 @@ Gra ma w zestawie darmowy głos (`public/glos`). Własny głos z ElevenLabs traf
 
 1. Uruchom `npm run glos`. Powstanie plik `glos/klucz.txt`, zamień w nim `TUTAJ_WKLEJ_KLUCZ` na swój klucz API.
 2. Próba na 5 kwestiach: `npm run glos -- ID_GLOSU próba`
-3. Całość: `npm run glos -- ID_GLOSU`. Zamiast imienia pada „nasz zwierzak”. Z dopiskiem `imiona` Baltazar mówi imiona zwierzaków, ale to kilka razy więcej znaków.
+3. Całość: `npm run glos -- ID_GLOSU`. Kwestie z imionami nagrywają się dla osób z `data/goscie.json`, więc najpierw wgraj ten plik.
 
 Przerwane nagrywanie można uruchomić ponownie, dogra tylko brakujące pliki. Żeby zmienić głos, usuń katalog `public/glos-wlasny`.
 

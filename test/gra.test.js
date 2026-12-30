@@ -88,12 +88,16 @@ test('losowanie nigdy nie zawodzi, a kategorie wypadają po równo', async () =>
   for (const id of ids) assert.ok(ile[id] > 380 && ile[id] < 620, id + ' ' + ile[id]);
 });
 test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dymku', () => {
-  const b = new Prowadzacy(); const d = { ja: 'Ola', ktos: 'Kuba', lider: 'Ewa', ogon: 'Jan', pkt: 90, min: 5 };
   for (const [pula, l] of Object.entries(TEKSTY)) {
-    const s = l.map(() => b.powiedz(pula, d)); assert.equal(new Set(s).size, l.length, pula);
+    const b = new Prowadzacy(), s = l.map(() => b.powiedz(pula, { ja: 'Ola', min: 10 })); assert.equal(new Set(s).size, l.length, pula);
     for (const t of s) { assert.doesNotMatch(t, /[{}]|undefined/); assert.ok(t.length <= 115, t); }
+    for (let i = 0; i < 20; i++) assert.doesNotMatch(new Prowadzacy().powiedz(pula), /null|undefined|[{}]/);
   }
-  for (let i = 0; i < 200; i++) for (const pula of ['zaczepka', 'losowanie', 'nikt', 'gra', 'graDlugo']) assert.doesNotMatch(new Prowadzacy().powiedz(pula, { lider: null, ogon: null }), /null|undefined|[{}]/);
+});
+test('lista gości: tylko imiona z listy, każde raz, a nowy telefon przejmuje punkty', () => {
+  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }] }, imiona: ['Ala', 'Olek'] }); assert.match(gra.dolacz('Obcy', 'mokka').blad, /nie ma na liście/);
+  const a = gra.dolacz('Ala', 'mokka').gracz; a.punkty = 70; assert.match(gra.dolacz('Ala', 'jacus').blad, /zajęte/);
+  const token = a.token; gra.polaczenie(token, false); const w = gra.dolacz('Ala', null).gracz; assert.equal(w.id, a.id); assert.equal(w.punkty, 70); assert.ok(w.online); assert.equal(gra.gracz(token), undefined); assert.equal(gra.gracze.length, 1);
 });
 // ---- bonusy i nagrody ----
 async function wBonusie(id, ile = 3) {

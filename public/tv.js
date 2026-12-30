@@ -11,23 +11,29 @@ const $ = (s) => document.querySelector(s);
 const Z = Object.fromEntries(ZWIERZAKI.map((z) => [z.id, z]));
 const los = (a) => a[Math.floor(Math.random() * a.length)];
 let s = null, adresy = [], nrAdresu = 0, poprz = {}, kwestia = '', muzyka = null, ladowane = null, widok = '', wlaczone = false;
-const baltazar = new Prowadzacy(); let seria = { id: null, ile: 0 }, mowaOd = 0, mowaMs = 1;
+const baltazar = new Prowadzacy(); let pudla = {}, seria = { id: null, ile: 0 }, mowaOd = 0, mowaMs = 1;
+fetch('/goscie').then((r) => r.json()).then((g) => { baltazar.goscie = g; }).catch(() => {});
 const muzykaGra = () => !s.polnoc && (s.faza === 'gra' || (s.bonus?.muzyka && s.bonus.etap === 'trwa'));
 // Zwykłe wtręty nie przerywają świeżej kwestii, żeby był czas ją przeczytać.
-const WTRETY = ['losowanie', 'zaczepka', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'gra', 'graDlugo', 'lobby', 'oberwal', 'oberwalMilo'];
+const WTRETY = ['losowanie', 'zaczepka', 'lider', 'ogon', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'gra', 'graDlugo', 'lobby', 'oberwal', 'oberwalMilo'];
 function mow(pula, ja, min) {
   if (kwestia && WTRETY.includes(pula) && (glos.mowi || performance.now() - mowaOd < (glos.wlaczony ? Math.min(7000, mowaMs + 2500) : 7000))) return;
-  const G = s.gracze.filter((g) => g.online), rank = [...G].sort((a, b) => b.punkty - a.punkty), r = s.runda;
-  const roznica = rank.length > 1 && rank[0].punkty > rank.at(-1).punkty, inni = G.filter((g) => g !== ja);
-  const osobista = pula === 'dolacza' && Math.random() < 0.6 ? 'dolacza_' + ja.zwierzak : pula;
-  const kto = { ja, ktos: los(inni), lider: roznica ? rank[0] : null, ogon: roznica && rank.at(-1) !== ja ? rank.at(-1) : null }, daj = (f) => Object.fromEntries(Object.entries(kto).map(([k, g]) => [k, g ? f(g) : g === undefined ? undefined : null]));
-  const t = baltazar.powiedz(osobista, { min, pkt: r?.stawka, ...daj((g) => g.nick) });
+  // Powitanie: zwykle o osobie, czasem o jej postaci
+  if (pula === 'dolacza' && Math.random() < 0.3) { pula = 'dolacza_' + ja.zwierzak; ja = null; }
+  const o = { min, ja: ja?.nick }, t = baltazar.powiedz(pula, o);
   if (!t) return;
   kwestia = t; mowaOd = performance.now(); mowaMs = t.length * 32;
   // W trakcie piosenki Baltazar tylko pisze, żeby nie zagłuszać zagadki. Wyjątek: komentarz po pudle, na przyciszonej muzyce.
-  if (muzykaGra() && pula !== 'pudlo') glos.stop(); else { scisz(true); glos.powiedz([mowiony(osobista, baltazar.szablon, { min, ...daj((g) => Z[g.zwierzak].imie) }), mowiony(osobista, baltazar.szablon, { min })], () => scisz(false)).then((ms) => { if (ms) { mowaOd = performance.now(); mowaMs = Math.max(600, ms - 250); ostatnie = -1; } else if (!glos.mowi) scisz(false); }); }
+  if (muzykaGra() && !['pudlo', 'seriaPudel'].includes(pula)) glos.stop(); else { scisz(true); glos.powiedz(mowiony(baltazar.szablon, o), () => scisz(false)).then((ms) => { if (ms) { mowaOd = performance.now(); mowaMs = Math.max(600, ms - 250); ostatnie = -1; } else if (!glos.mowi) scisz(false); }); }
   const d = $('.dymek'); ostatnie = -1;
   if (d) { d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
+}
+// Zaczepka między piosenkami: o prowadzącym, o ostatnim albo o kimkolwiek
+function zaczep() {
+  const G = s.gracze.filter((g) => g.online), rank = [...G].sort((a, b) => b.punkty - a.punkty), x = Math.random();
+  if (rank.length > 1 && x < 0.35 && rank[0].punkty > rank[1].punkty) return mow('lider', rank[0]);
+  if (rank.length > 1 && x < 0.65 && rank.at(-1).punkty < rank.at(-2).punkty) return mow('ogon', rank.at(-1));
+  mow('zaczepka', los(G));
 }
 // W dłuższych momentach Baltazar sam zagaduje.
 setInterval(() => {
@@ -226,14 +232,14 @@ function zdarzenia() {
   const r = s.runda, b = s.bonus, etap = etapTeraz(), nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr || poprz.etap !== etap;
   if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) { graj.dolaczyl(); mow('dolacza', s.gracze.at(-1)); }
   const pudlo = r?.pudlo && r.pudlo.licznik !== poprz.pudlo && poprz.nr === r.nr;
-  if (pudlo) { graj.zle(); mow('pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
+  if (pudlo) { graj.zle(); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
   if (nowa) {
     if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
-    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); mow(poprz.nr > 1 && x < 0.45 && s.gracze.length > 1 ? 'zaczepka' : x < 0.6 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
+    if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (muzykaGra() && !pudlo) glos.stop();
     if (s.faza === 'gra') { if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000, r.mod.efekt), 900); else grajOd(minelo() / 1000, r.mod.efekt); }
     if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
-    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil);
+    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
         seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
         mow(r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (r.mod.efekt) stopMuzyki(); if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.mod.efekt ? 0 : r.minelo / 1000), 900); }
     if (b) {

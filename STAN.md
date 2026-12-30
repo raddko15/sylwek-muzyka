@@ -52,3 +52,7 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 ## Głos i ruch 3D
 - `public/glos.js`: nazwa pliku to `skrot(mowiony(...))`. Po zmianie tekstów w `teksty.js` dograj brakujące pliki (pilnuje tego `test/glos.test.js`). Serwer podaje spis pod `/nagrania`, `glos-wlasny` ma pierwszeństwo.
 - `swiat3d.js`: `rusz()` liczy każdą część ciała jako sprężynę, `dodajZycie()` dokłada spojrzenia, okrzyki co 8 taktów, drobne gesty w bezruchu i lądowania. `GESTY` to ruchy przy mówieniu.
+
+## Goście
+- `data/goscie.json` (poza repo): imię → pule `dolacza, trafil, pudlo, lider, ogon, zaczepka, koniec`. Serwer podaje je pod `/goscie`, `Prowadzacy.powiedz` daje im pierwszeństwo przed wspólnymi. W teście: `GOSCIE=plik`, przy `ATRAPA=1` prawdziwa lista jest pomijana.
+- W `teksty.js` jedno imię na kwestię (`{ja}`), a nagranie to dokładnie tekst z ekranu. Darmowe nagrania w repo są tylko bez imion.
