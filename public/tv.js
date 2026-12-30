@@ -1,5 +1,5 @@
 import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
-import { zwierz, esc, ruch, TANCE, RADOSCI } from './rysuj.js';
+import { zwierz, esc, ruch, taniec, RADOSCI } from './rysuj.js';
 import { graj, audio, auld } from './dzwieki.js';
 import { glos, mowiony } from './glos.js';
 import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
@@ -183,12 +183,12 @@ function rysujPauze() {
   if (!pauza && poprz.pauza) audio().resume();
 }
 // Każdy tańczy co innego, co kilka sekund następuje zmiana, a czasem cała sala rusza tym samym krokiem.
-const kroki = {}; const krok = (id, ile) => (kroki[id] ||= Math.random()) && Math.floor(kroki[id] * ile) + 1;
+const kroki = {}; const krok = (id, n) => { const x = (kroki[id] ||= Math.random()); return n === 'radosc' ? Math.floor(x * RADOSCI) + 1 : taniec(x, document.body.dataset.scena); };
 setInterval(() => {
   if (!s || !wlaczone || (s.pauza && !s.polnoc)) return; const razem = Math.random() < 0.25 ? Math.random() || 0.5 : 0;
   for (const g of s.gracze) kroki[g.id] = razem || Math.random() || 0.5;
-  for (const e of $('#sala').children) if (e.dataset.ruch === 'tanczy') e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', 'tanczy', krok(e.dataset.id, TANCE)));
-}, 6000);
+  for (const e of $('#sala').children) if (e.dataset.ruch === 'tanczy') e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', 'tanczy', krok(e.dataset.id, 'tanczy')));
+}, 8000);
 function rysujSale() {
   const r = s.runda, sala = $('#sala'); sala.hidden = s.faza === 'koniec' && !s.polnoc;
   const ids = new Set(s.gracze.map((g) => g.id)); [...sala.children].forEach((e) => ids.has(e.dataset.id) || e.remove());
@@ -208,7 +208,7 @@ function rysujSale() {
     if (s.polnoc) n = s.polnoc.etap === 'po' ? 'radosc' : 'tanczy'; else if (s.faza === 'gala') n = s.gala.ekrany[s.gala.nr].some((t) => t.id === g.id) ? 'radosc' : 'tanczy'; if (tr) n = tr.co === 'pomidor' || tr.co === 'kapec' ? 'oszol' : 'radosc';
     if (e.dataset.ruch !== n || !e.querySelector('svg').classList.contains(n || 'zwierz')) {
       if (n === 'radosc') kroki[g.id] = Math.random() || 0.5; e.dataset.ruch = n;
-      e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', n, krok(g.id, n === 'radosc' ? RADOSCI : TANCE)));
+      e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', n, krok(g.id, n)));
     }
     e.querySelector('.pkt').textContent = g.punkty; e.querySelector('.nick').textContent = (g.wygrane ? '👑'.repeat(Math.min(3, g.wygrane)) + ' ' : '') + g.nick;
     const st = poprz.punkty?.[g.id];

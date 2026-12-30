@@ -1,7 +1,7 @@
 // Sceny na TV: tło zależy od wylosowanej kategorii. Sam wektor i CSS (transform/opacity), więc nie obciąża komputera.
 export const SCENA = {
   'polski-rock': 'koncert', 'rock-metal': 'koncert', 'polski-rap': 'miasto', 'swiat-rap': 'miasto', 'disco-polo': 'disco', imprezowe: 'disco', 'dance-90': 'disco',
-  'polskie-80-90': 'retro', 'swiat-80-90': 'retro', 'swiat-2000': 'retro', latino: 'plaza', koledy: 'zima', 'filmy-bajki': 'kino', zwierzeta: 'dzungla', 'polski-pop': 'gwiazdy', 'polskie-po-2010': 'gwiazdy', 'swiat-hity': 'gwiazdy',
+  'polskie-80-90': 'retro', 'polskie-klasyki': 'retro', 'swiat-80-90': 'retro', 'swiat-2000': 'retro', latino: 'plaza', koledy: 'zima', 'filmy-bajki': 'kino', zwierzeta: 'dzungla', 'polski-pop': 'gwiazdy', 'polskie-po-2010': 'gwiazdy', 'swiat-hity': 'gwiazdy',
 };
 let ziarno = 7; const los = (a, b) => { ziarno = (ziarno * 16807) % 2147483647; return a + ziarno / 2147483647 * (b - a); }; // te same „losowe” miejsca za każdym razem
 const n = (ile, f) => Array.from({ length: ile }, (_, i) => f(i)).join(''), z = (x) => x.toFixed(0);

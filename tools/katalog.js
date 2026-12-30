@@ -1,4 +1,5 @@
 // Buduje data/katalog.json z Deezera. Uruchom ponownie po zmianie data/kategorie.js: npm run katalog
+// Szybko, bez ponownego szukania znanych utworów: npm run katalog -- --nowe
 // Tylko wybrane kategorie, reszta bez zmian: npm run katalog -- latino swiat-rap
 import { readFile, writeFile } from 'node:fs/promises';
 import { KATEGORIE } from '../data/kategorie.js';
@@ -49,11 +50,13 @@ async function artysta(raw) {
   memo.set(name, p); return p;
 }
 // Dokładne dopasowanie: ten sam wykonawca i tytuł zaczynający się tak samo.
-async function hit({ w, t, k }) {
-  const r = (await get('/search?limit=25&q=' + encodeURIComponent(`${w} ${t}`))).data;
+async function hit({ w: wpisany, t, k }) {
+  const [w, alias = w] = wpisany.split('@');
+  const jest = nowe && znane.get(norm(w) + '|' + norm(t)); if (jest) return [{ ...jest, k }];
+  const r = (await get('/search?limit=25&q=' + encodeURIComponent(`${alias} ${t}`))).data;
   const nt = norm(t);
-  const x = r.find((d) => d.preview && !isBadVersion(d.title) && norm(d.artist.name) === norm(w) && (nt.length > 3 ? norm(d.title).startsWith(nt) : norm(cleanTitle(d.title)) === nt));
-  if (!x) { uwagi.push(`${w}: ${t}`); return []; }
+  const x = r.find((d) => d.preview && !isBadVersion(d.title) && norm(d.artist.name) === norm(alias) && (nt.length > 3 ? norm(d.title).startsWith(nt) : norm(cleanTitle(d.title)) === nt));
+  if (!x) { uwagi.push(`${wpisany}: ${t}`); return []; }
   return [{ id: x.id, w, t: /[a-z]/.test(t[0]) ? t : t[0].toUpperCase() + t.slice(1), k }];
 }
 async function utwor(q) {
@@ -63,13 +66,16 @@ async function utwor(q) {
   if (!hit) { uwagi.push(`brak utworu: ${q} (było: ${r[0] ? r[0].artist.name + ' – ' + r[0].title : 'nic'})`); return []; }
   return [hit];
 }
-const PLIK = new URL('../data/katalog.json', import.meta.url), tylko = process.argv.slice(2);
-const stare = tylko.length ? JSON.parse(await readFile(PLIK)) : [];
+const PLIK = new URL('../data/katalog.json', import.meta.url), nowe = process.argv.includes('--nowe'), tylko = process.argv.slice(2).filter((x) => x !== '--nowe');
+const stare = tylko.length || nowe ? JSON.parse(await readFile(PLIK)) : [];
+const znane = new Map(stare.flatMap((k) => k.utwory.map((u) => [norm(u.w) + '|' + norm(u.t), u])));
 const kat = await Promise.all(KATEGORIE.map(async (k) => {
   if (tylko.length && !tylko.includes(k.id)) return stare.find((x) => x.id === k.id);
-  const lista = k.wykonawcy
-    ? (await Promise.all(k.wykonawcy.map(async (r) => { const f = r.startsWith('*'); return (await artysta(r.replace('*', ''))).map((t) => wpis(t, f)); }))).flat()
-    : (await Promise.all(k.utwory.map(async (q) => q.w ? hit(q) : (await utwor(q)).map((t) => wpis(t, false))))).flat();
+  // Najpierw wskazane hity, potem najpopularniejsze utwory wykonawców.
+  const lista = [
+    ...(await Promise.all((k.utwory || []).map(async (q) => q.w ? hit(q) : (await utwor(q)).map((t) => wpis(t, false))))).flat(),
+    ...(await Promise.all((k.wykonawcy || []).map(async (r) => { const f = r.startsWith('*'); return (await artysta(r.replace('*', ''))).map((t) => wpis(t, f)); }))).flat(),
+  ];
   const ids = new Set(); const ok = lista.filter((u) => { const n = norm(u.w + u.t); return !ids.has(n) && ids.add(n); });
   return { id: k.id, nazwa: k.nazwa, ikona: k.ikona, utwory: ok };
 }));

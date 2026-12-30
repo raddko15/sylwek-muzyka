@@ -18,6 +18,7 @@ button{border:0;cursor:pointer;border-radius:16px;touch-action:manipulation}butt
 .zwierz .lapa,.zwierz .przed{transform-origin:0 0;transition:transform .25s}.zwierz .lapa{--a1:55deg;--a2:55deg;--b1:-45deg;--b2:-45deg;--d:.5s;--o:0s;--ob:0s;transform:rotate(var(--a1))}.zwierz .przed{transform:rotate(var(--b1))}
 .tanczy .lapa,.radosc .lapa,.mysli .lapa,.mowi .lapa{animation:ramie var(--d) ease-in-out var(--o) infinite alternate}.tanczy .przed,.radosc .przed,.mysli .przed,.mowi .przed{animation:lokiec var(--d) ease-in-out calc(var(--o) + var(--ob)) infinite alternate}
 @keyframes ramie{from{transform:rotate(var(--a1))}to{transform:rotate(var(--a2))}}@keyframes lokiec{from{transform:rotate(var(--b1))}to{transform:rotate(var(--b2))}}
+.zwierz .przod,.zwierz.znany .tyl{display:none}.zwierz.znany .przod{display:inline}
 /* t1–t10: nazwy w rysuj.js (NAZWY); podgląd wszystkich: /animacje */
 .zwierz.tanczy .cialo{animation:bujaj 1s ease-in-out infinite}.zwierz.tanczy .glowa{animation:kiwaj .5s ease-in-out infinite alternate}
 .t1 .lapa{--a1:42deg;--a2:92deg;--b1:-50deg;--b2:15deg}.t1 .prawa{--o:-.5s}

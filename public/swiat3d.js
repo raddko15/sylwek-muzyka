@@ -39,6 +39,10 @@ const reflektory = [['#ff5fa2', -6], ['#5fb8ff', 6]].map(([k, x]) => { const l =
 // ty wysokość, by obrót, bz przechył, bx pochylenie, sq zgniecenie, gx gz głowa, l p łapy na boki (0 = w dół, 2 = w górę), lx px łapy w przód, nl np nogi, og ogon, oc oczy
 const ZERO = { ty: 0, tx: 0, by: 0, bz: 0, bx: 0, sq: 0, gx: 0, gz: 0, gy: 0, l: 0, p: 0, lx: 0, px: 0, nl: 0, np: 0, nlx: 0, npx: 0, og: 0, oc: 1 };
 const h = (u) => abs(sin(u * PI)), f = (u) => sin(u * PI);
+const w = (u, n) => ((u % n) + n) % n, ostro = (u) => Math.tanh(2.5 * f(u)); // miejsce w układzie n uderzeń; bujanie z przytrzymaniem na końcach
+// Macarena: jedna poza na uderzenie. Łapa z ujemnym kątem idzie w poprzek ciała.
+const PRZOD = [0.12, -1.5], BARK = [-0.75, -1.45], GLOWA = [0.45, -2.45], BIODRO = [0.5, 0.35], DOL = [0.15, 0];
+const MACARENA = [[DOL, PRZOD], [PRZOD, PRZOD], [DOL, BARK], [BARK, BARK], [BARK, GLOWA], [GLOWA, GLOWA], [GLOWA, BIODRO], [BIODRO, BIODRO]];
 export const TANCE = {
   Bujanie: (u) => ({ bz: 0.13 * f(u / 1), gz: -0.12 * f(u), l: 0.6 + 0.5 * f(u), p: 0.6 - 0.5 * f(u), nl: max(0, f(u)) * 0.35, np: max(0, -f(u)) * 0.35, ty: 0.06 * h(u) }),
   Twist: (u) => ({ by: 0.65 * f(u), sq: 0.07 * h(u), l: 0.7, p: 0.7, lx: -0.9 + 0.5 * f(u), px: -0.9 - 0.5 * f(u), gy: -0.5 * f(u) }),
@@ -50,6 +54,26 @@ export const TANCE = {
   Fala: (u) => ({ l: 1.15 + 0.7 * f(u / 2), p: 1.15 - 0.7 * f(u / 2), bz: -0.14 * f(u / 2), gz: 0.2 * f(u / 2 - 0.3), tx: 0.1 * f(u / 2) }),
   Kaczuszki: (u) => ({ l: 0.75 + 0.4 * f(u * 2), p: 0.75 + 0.4 * f(u * 2), sq: 0.16 * h(u / 1), by: 0.25 * f(u / 2), nl: 0.3, np: 0.3, bx: 0.08 }),
   Piruet: (u) => { const k = ((u % 4) + 4) % 4 / 4, e = k * k * (3 - 2 * k); return { by: e * PI * 2, krec: true, ty: 0.28 * sin(k * PI), l: 1.25, p: 1.25, npx: -0.7 * sin(k * PI) }; },
+  // Znane tańce. `znany` = ruch gotowy, bez dokładanych podskoków i przebierania nogami.
+  'Rapowy flow': (u) => { const k = w(u, 16), s = f(u / 2); return k < 8 // jedna łapa tnie powietrze do rytmu, potem obie „hands up”
+    ? { znany: true, by: 0.35 * s, bx: 0.14 + 0.1 * h(u), bz: 0.1 * s, sq: 0.13 * h(u), gx: 0.22 * h(u), gz: 0.14 * s, ...(k < 4 ? { p: 0.5, px: -1.35 + 0.5 * f(u * 2), l: 0.45, lx: 0.3 } : { l: 0.5, lx: -1.35 + 0.5 * f(u * 2), p: 0.45, px: 0.3 }), nl: 0.3, np: 0.3 }
+    : { znany: true, bz: 0.14 * ostro(u / 2), sq: 0.12 * h(u), gx: 0.15 * h(u), gz: -0.1 * s, l: 2.0 - 0.3 * ostro(u / 2), p: 2.0 + 0.3 * ostro(u / 2), nl: 0.3, np: 0.3 }; },
+  'Running man': (u) => { const s = f(u); return { znany: true, by: w(u, 16) < 8 ? 0.75 : -0.75, bx: 0.14, ty: 0.2 * h(u), l: 0.2, p: 0.2, lx: -0.55 + 1.05 * s, px: -0.55 - 1.05 * s, nlx: -1.15 * max(0, -s) + 0.6 * max(0, s), npx: -1.15 * max(0, s) + 0.6 * max(0, -s), gx: 0.08 * h(u) }; },
+  Breakdance: (u) => { const k = w(u, 12), s = f(u); if (k < 6) return { znany: true, by: 0.3 * s, sq: 0.1 * h(u), ty: 0.14 * h(u), l: 0.9 * h(u) - 0.35, p: 0.9 * h(u) - 0.35, lx: -1.1, px: -1.1, nlx: -0.9 * max(0, s), npx: -0.9 * max(0, -s), gx: 0.1 };
+    return { znany: true, krec: true, bz: PI, ty: 3.5, by: (k - 6) * PI * 0.9, l: 2.3, p: 2.3, nl: 0.95 + 0.25 * f(u * 2), np: 0.95 - 0.25 * f(u * 2), nlx: 0.5 * s, npx: -0.5 * s }; }, // stanie na głowie z obrotem
+  Dab: (u) => { const k = w(u, 8), lewy = k >= 4, z = lewy ? -1 : 1; if (k % 4 < 2) return { znany: true, sq: 0.13 * h(u), by: 0.25 * f(u), l: 0.6, p: 0.6, lx: -1 + 0.5 * f(u), px: -1 - 0.5 * f(u), gx: 0.12 * h(u), nl: 0.25, np: 0.25 };
+    const wyc = [2.05, -0.1], zg = [-0.55, -2.0]; const [a, b] = lewy ? [wyc, zg] : [zg, wyc]; return { znany: true, l: a[0], lx: a[1], p: b[0], px: b[1], gx: 0.5, gy: -0.45 * z, gz: 0.28 * z, bz: 0.17 * z, bx: 0.1, sq: 0.08, nl: 0.35, np: 0.35 }; },
+  Moonwalk: (u) => { const k = w(u, 12), s = ostro(u); if (k >= 9) return { znany: true, krec: true, by: PI / 2 - (k - 9) / 3 * PI * 2, ty: 0.18 * h((k - 9) / 3), l: 0.2, p: 0.2, tx: -0.55 };
+    return { znany: true, by: PI / 2 - 0.35, bx: 0.17, tx: 0.55 - k / 9 * 1.1, l: 0.2, p: 0.35, lx: 0.55 * s, px: -2.3, gx: 0.2, nlx: 0.6 * s, npx: -0.6 * s, ty: 0.03 * h(u) }; }, // bokiem, łapa przy rondzie kapelusza
+  Floss: (u) => { const s = ostro(u), prz = w(u, 4) < 2 ? 1 : -1; return { znany: true, tx: -0.16 * s, bz: 0.13 * s, gz: -0.12 * s, l: -0.75 * s, p: 0.75 * s, lx: (s > 0 ? -0.75 : 0.35) * prz, px: (s > 0 ? -0.75 : 0.35) * prz, sq: 0.06 * h(u), nl: 0.18, np: 0.18 }; },
+  Gangnam: (u) => { const k = w(u, 16), s = f(u), nogi = { znany: true, ty: 0.24 * h(u), nl: 0.3 + 0.3 * max(0, s), np: 0.3 + 0.3 * max(0, -s), nlx: -0.8 * max(0, s), npx: -0.8 * max(0, -s), sq: 0.1 * (1 - h(u)), gx: 0.1 * h(u) }; // najpierw lejce, potem lasso
+    return k < 8 ? { ...nogi, l: -0.5, p: -0.5, lx: -1.15 + 0.28 * f(u * 2), px: -1.3 + 0.28 * f(u * 2) } : { ...nogi, p: 1.9 + 0.3 * f(u * 2), px: 0.45 * cos(u * 2 * PI), l: -0.5, lx: -1.2, bz: -0.06, by: 0.2 }; },
+  Macarena: (u) => { const k = w(u, 12) | 0; if (k >= 8) return k < 11 ? { znany: true, bz: 0.2 * f(u * 2), tx: 0.14 * f(u * 2), gz: -0.18 * f(u * 2), l: BIODRO[0], p: BIODRO[0], lx: BIODRO[1], px: BIODRO[1] } : { znany: true, ty: 0.5 * h(u), l: 1.9, p: 1.9 };
+    const [[l, lx], [p, px]] = MACARENA[k]; return { znany: true, l, lx, p, px, bz: 0.07 * f(u), sq: 0.07 * h(u), gz: 0.08 * f(u) }; },
+  'Y-M-C-A': (u) => { const k = w(u, 8) / 2 | 0, s = 0.06 * h(u); return { znany: true, sq: s, ...[{ l: 2.05, p: 2.05, gx: -0.12 }, { l: 1.0, p: 1.0, lx: -2.55, px: -2.55 }, { l: 1.75, p: -0.75, px: -1.7, bz: 0.16, gz: 0.1 }, { l: 2.45, p: 2.45, lx: -0.35, px: -0.35, gx: 0.1, nl: 0.35, np: 0.35 }][k] }; },
+  Zombie: (u) => { const k = w(u, 16), z = w(u, 4) < 2 ? 1 : -1, s = f(u); return k < 8 ? { znany: true, l: 0.2, p: 0.2, lx: -1.5 + 0.12 * s, px: -1.35 - 0.12 * s, by: 0.4 * z, gz: 0.3 * z, bz: -0.1 * z, tx: 0.12 * s, nlx: -0.5 * max(0, s), npx: -0.5 * max(0, -s), oc: 0.7 } // sztywny marsz, potem pazury na boki
+    : { znany: true, l: z > 0 ? 1.95 : 0.9, p: z > 0 ? 0.9 : 1.95, lx: -0.5, px: -0.5, bz: 0.16 * z, by: -0.35 * z, gz: -0.25 * z, sq: 0.12 * h(u), nl: 0.3, np: 0.3, oc: 0.75 }; },
+  Kankan: (u) => { const s = f(u), l = max(0, s), p = max(0, -s); return { znany: true, ty: 0.22 * h(u), l: 0.8, p: 0.8, lx: 0.3, px: 0.3, nl: 0.15 + 0.75 * l, np: 0.15 + 0.75 * p, nlx: -1.6 * l, npx: -1.6 * p, bx: -0.12 * h(u), bz: 0.07 * s, gz: -0.1 * s }; },
 };
 const wolniej = (x) => x * x * (3 - 2 * x);
 const GESTY = [
@@ -90,17 +114,17 @@ const DROBIAZGI = [ // co robi zwierzak, gdy akurat nic się nie dzieje (x: 0–
 function dodajZycie(p, cel, t, dt, u) {
   const tan = p.ruch in TANCE, k = LEKKOSC[p.plik] || 1, los = Math.random;
   // spojrzenia: na salę, na sąsiada, na ekran
-  p.spoj -= dt; if (p.spoj < 0) { p.spoj = 1.2 + los() * 2.8; p.sx = (los() - 0.5) * 1.1; p.sy = (los() - 0.6) * 0.3; } const s = tan ? 0.45 : p.ruch === 'Mówi' ? 0.3 : WESOLE.has(p.ruch) ? 0.35 : p.ruch === 'Smutek' ? 0.25 : 0.8; cel.gy += p.sx * s; cel.gx += p.sy * s;
-  if (tan) {
+  p.spoj -= dt; if (p.spoj < 0) { p.spoj = 1.2 + los() * 2.8; p.sx = (los() - 0.5) * 1.1; p.sy = (los() - 0.6) * 0.3; } const s = tan ? 0.45 : p.ruch === 'Mówi' ? 0.3 : WESOLE.has(p.ruch) ? 0.35 : p.ruch === 'Smutek' ? 0.25 : 0.8; if (!cel.znany) { cel.gy += p.sx * s; cel.gx += p.sy * s; }
+  if (tan && !cel.znany) {
     const w = ((u + p.akcent) % 16 + 16) % 16;
     if (w >= 14 && !cel.krec) { const x = (w - 14) / 2; cel.ty += 0.55 * sin(x * PI); cel.l = cel.p = 2.2; cel.lx = cel.px = 0; cel.gx = -0.25; cel.nl += 0.4 * sin(x * PI); cel.np += 0.4 * sin(x * PI); } // co osiem taktów okrzyk z wyskokiem
     if (!cel.krec && p.ruch !== 'Robot') { cel.nlx -= 0.5 * max(0, f(u)); cel.npx -= 0.5 * max(0, -f(u)); } // przebieranie nogami
     cel.bz *= 1.35; cel.gz *= 1.4; cel.tx *= 1.4; cel.sq *= 1.3;
   }
-  cel.ty *= k; cel.bz *= 1.7 - 0.7 * k; cel.tx *= 1.7 - 0.7 * k;
+  if (!cel.znany) { cel.ty *= k; cel.bz *= 1.7 - 0.7 * k; cel.tx *= 1.7 - 0.7 * k; }
   if (p.ruch === 'Stoi') { p.nuda -= dt; if (p.nuda < 0) { const x = -p.nuda / 1.7; if (x < 1) Object.assign(cel, DROBIAZGI[p.nr](x)); else { p.nuda = 1 + los() * 3; p.nr = (los() * DROBIAZGI.length) | 0; } } }
   // fizyka: w locie ciało się wydłuża, łapy unoszą się przy spadaniu, a lądowanie ugina
-  const v = p.v.ty; cel.sq -= max(-0.12, min(0.16, abs(v) * 0.045)); cel.l -= v * 0.05; cel.p -= v * 0.05; cel.gx += v * 0.035; if (p.vty < -0.7 && v > -0.35 && p.poza.ty < 0.22) p.v.sq += min(5.5, -p.vty * 1.8) * (1.6 - 0.6 * k); p.vty = v;
+  const v = p.v.ty; cel.sq -= max(-0.12, min(0.16, abs(v) * 0.045)); if (!cel.znany) { cel.l -= v * 0.05; cel.p -= v * 0.05; } cel.gx += v * 0.035; if (p.vty < -0.7 && v > -0.35 && p.poza.ty < 0.22) p.v.sq += min(5.5, -p.vty * 1.8) * (1.6 - 0.6 * k); p.vty = v;
 }
 export function rusz(p, t, dt) {
   const u = t * 2 + p.spoznienie, gada = p.mowi && !(p.ruch in TANCE) && !['Smutek', 'Ogłuszenie'].includes(p.ruch), bylo = p.ruch; if (gada) p.ruch = 'Mówi';

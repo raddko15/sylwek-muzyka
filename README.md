@@ -31,7 +31,7 @@ Jeden bonus wypróbujesz tak: `BONUS=karaoke npm start` (identyfikatory są w `s
 
 ## Piosenki
 
-Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2 minut); na końcu zobaczysz, czego Deezer nie ma.
+Lista jest w `data/kategorie.js`. Po zmianie uruchom `npm run katalog` (około 2 minut); na końcu zobaczysz, czego Deezer nie ma. Samo dopisanie nowych utworów idzie szybciej: `npm run katalog -- --nowe`.
 
 ## Testy
 
