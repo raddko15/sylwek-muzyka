@@ -65,6 +65,7 @@ export const RUCHY = {
   'Ukłon i wyskok': (u) => { const k = ((u % 3) + 3) % 3, d = k < 1.5 ? sin(k / 1.5 * PI) : 0, w = k >= 1.5 ? sin((k - 1.5) / 1.5 * PI) : 0; return { bx: 0.6 * d, gx: 0.2 * d, l: 0.6 + 1.5 * w, p: 0.6 + 1.5 * w, ty: 0.75 * w, nl: 0.4 * w, np: 0.4 * w }; },
   Myśli: (u) => ({ gz: 0.16 + 0.05 * f(u / 3), gx: -0.08, gy: 0.18 * f(u / 5), p: 0.5, px: -1.95 + 0.12 * f(u), l: 0.2, bz: 0.03 * f(u / 4) }),
   Smutek: (u) => ({ gx: 0.14, bx: 0.06, sq: 0.06, gz: 0.08 * f(u / 4), l: -0.05, p: -0.05, lx: -0.25, px: -0.25, oc: 0.62, og: -0.6 }),
+  Ogłuszenie: (u) => { const w = u * 2.6; return { gx: 0.12 + 0.24 * sin(w), gz: 0.3 * cos(w), gy: 0.2 * sin(w), bz: 0.13 * sin(w / 2), bx: 0.05 * cos(w / 2), tx: 0.12 * sin(w / 2), sq: 0.05, l: 0.2 + 0.15 * sin(w / 2), p: 0.2 - 0.15 * sin(w / 2), oc: 0.5, og: -0.4 }; },
   // co dwa uderzenia nowy gest, dobierany jak u człowieka: zaproszenie, palec w górę, łapa na serce, wskazanie sali, wzruszenie ramion
   Mówi: (u) => { const n = Math.floor(u / 2.4), g = GESTY[((n * 7 + (n >> 2) * 3) % GESTY.length + GESTY.length) % GESTY.length]; return { ...g, ty: 0.05 * h(u), gz: (g.gz || 0) + 0.07 * f(u * 0.9), gx: (g.gx || 0) + 0.06 * f(u * 1.7), px: (g.px || 0) + 0.12 * f(u * 1.3), lx: (g.lx || 0) + 0.1 * f(u * 1.1) }; },
 };
@@ -102,7 +103,7 @@ function dodajZycie(p, cel, t, dt, u) {
   const v = p.v.ty; cel.sq -= max(-0.12, min(0.16, abs(v) * 0.045)); cel.l -= v * 0.05; cel.p -= v * 0.05; cel.gx += v * 0.035; if (p.vty < -0.7 && v > -0.35 && p.poza.ty < 0.22) p.v.sq += min(5.5, -p.vty * 1.8) * (1.6 - 0.6 * k); p.vty = v;
 }
 export function rusz(p, t, dt) {
-  const u = t * 2 + p.spoznienie, gada = p.mowi && !(p.ruch in TANCE) && p.ruch !== 'Smutek', bylo = p.ruch; if (gada) p.ruch = 'Mówi';
+  const u = t * 2 + p.spoznienie, gada = p.mowi && !(p.ruch in TANCE) && !['Smutek', 'Ogłuszenie'].includes(p.ruch), bylo = p.ruch; if (gada) p.ruch = 'Mówi';
   const cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, V = p.v; dodajZycie(p, cel, t, dt, u);
   for (const n in ZERO) {
     let d = cel[n] - a[n]; const kreci = cel.krec && (n === 'by' || n === 'lx' || n === 'px'); if (kreci) d = ((d + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; else if (abs(a[n]) > PI) { a[n] %= 2 * PI; d = cel[n] - a[n]; }
@@ -118,7 +119,7 @@ export function rusz(p, t, dt) {
   if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : p.plik === 'zdzich' ? 3 : 5)), 0);
   p.mrug -= dt; if (p.mrug < -0.13) p.mrug = 2 + Math.random() * 4; cz.oczy.scale.y = p.mrug < 0 ? 0.08 : a.oc;
   // usta: 0 zamknięte, 1 szeroko otwarte; „smutek” zmienia uśmiech w podkówkę
-  const smutno = p.ruch === 'Smutek', otw = p.mowi ? p.glos !== undefined ? 0.08 + p.glos : 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : WESOLE.has(p.ruch) ? 1 : ['Stoi', 'Mówi', 'Myśli'].includes(p.ruch) ? 0.12 : 0.6;
+  const smutno = p.ruch === 'Smutek' || p.ruch === 'Ogłuszenie', otw = p.mowi ? p.glos !== undefined ? 0.08 + p.glos : 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : WESOLE.has(p.ruch) ? 1 : ['Stoi', 'Mówi', 'Myśli'].includes(p.ruch) ? 0.12 : 0.6;
   p.otw += (otw - p.otw) * min(1, dt * 22); p.smutno += ((smutno && !p.mowi) - p.smutno) * min(1, dt * 8);
   for (const m of p.usta) { m.morphTargetInfluences[m.morphTargetDictionary.otwarte] = p.otw; m.morphTargetInfluences[m.morphTargetDictionary.smutek] = p.smutno; }
   gestyStrojow(p, t);

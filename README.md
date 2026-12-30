@@ -77,7 +77,7 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 
 ## Głos Baltazara
 
-Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący tylko pisze, żeby nie zagłuszać zagadki. Wyjątkiem jest komentarz po pudle, na przyciszonej muzyce.
+Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący milczy i nie ma dymka. Po pudle muzyka i punkty czekają, aż skończy komentarz (najwyżej 6 sekund).
 
 **Lista gości:** gdy jest plik `data/goscie.json`, gracze wybierają imię z listy, a Baltazar mówi o nich osobiście. Plik nie trafia do repo. Wzór: `test/goscie-proba.json`.
 

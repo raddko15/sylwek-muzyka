@@ -6,6 +6,7 @@ body{overflow:hidden}canvas{position:fixed;inset:0;display:block}
 #panel{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;width:94vw}#panel button{font:inherit;font-weight:700;font-size:.85rem;padding:.28rem .7rem;border:0;border-radius:1rem;background:#37246e;color:var(--krem);cursor:pointer}#panel button[aria-pressed=true]{background:var(--zloto);color:var(--noc)}
 #fps{position:fixed;right:1.2rem;top:1rem;font-size:1rem;opacity:.8}
 #kto,#ruch,#stroj{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;width:100%}#kto button[aria-pressed=true]{background:var(--koral)}#stroj button[aria-pressed=true]{background:var(--mieta)}
+.podpis{position:fixed;left:0;top:0;padding:.15rem .7rem;border-radius:.8rem;background:var(--noc);color:var(--zloto);font-weight:800;font-size:1rem;white-space:nowrap;pointer-events:none}#do2d{position:fixed;left:1.2rem;top:1rem;color:var(--zloto);font-weight:800}
 </style>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
-<body><div id="okno"><span></span><s></s></div><div id="fps"></div><div id="panel"><div id="kto"></div><div id="ruch"></div><div id="stroj"></div></div><script type="module" src="/scena3d.js"></script></body></html>
+<body><div id="okno"><span></span><s></s></div><a id="do2d" href="/animacje">Zobacz 2D</a><div id="fps"></div><div id="panel"><div id="kto"></div><div id="ruch"></div><div id="stroj"></div></div><script type="module" src="/scena3d.js"></script></body></html>

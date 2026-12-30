@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), kat = process
 const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, ATRAPA: '1' } }); await new Promise((r) => setTimeout(r, 900)); const b = await chromium.launch();
 try {
   const p = await b.newPage({ viewport: { width: 1900, height: 900 } }); p.on('pageerror', (e) => bledy.push(e.message)); await p.goto(`http://localhost:${PORT}/animacje`); await p.waitForSelector('figure');
-  const zawsze = [...await p.locator('figure').all()].length; assert.equal(zawsze, 19);
+  const zawsze = [...await p.locator('figure').all()].length; assert.equal(zawsze, 20);
   for (const [i, ms] of [60, 300, 520, 800].entries()) {
     await p.evaluate((t) => { for (const a of document.querySelector('#tablica').getAnimations({ subtree: true })) { a.pause(); a.currentTime = t; } }, ms);
     // obrys i wypełnienie łapy ruszają się razem

@@ -13,7 +13,7 @@ const wSwiecie = (px, py, z, v) => { v.set(px / innerWidth * 2 - 1, 1 - py / inn
 const slupek = () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.34, 12, 48), new THREE.MeshStandardMaterial({ color: '#4a2f95', roughness: 0.4 })), b = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 0.1, 48), new THREE.MeshStandardMaterial({ color: '#f2c14e', metalness: 0.75, roughness: 0.28 })); a.position.y = -6.05; b.position.y = -0.05; a.receiveShadow = b.receiveShadow = true; g.add(a, b); return g; };
 function ruchZ(k) { // klasa rysunku 2D → ruch 3D
   const nr = Number(/ [tr](\d+)/.exec(k)?.[1] || 1) - 1;
-  return / tanczy/.test(k) ? KROKI[nr] : / radosc/.test(k) ? RADOSC[nr] : / smutek/.test(k) ? 'Smutek' : / mysli/.test(k) ? 'Myśli' : / mowi/.test(k) ? 'Mówi' : 'Stoi';
+  return / oszol/.test(k) ? 'Ogłuszenie' : / tanczy/.test(k) ? KROKI[nr] : / radosc/.test(k) ? RADOSC[nr] : / smutek/.test(k) ? 'Smutek' : / mysli/.test(k) ? 'Myśli' : / mowi/.test(k) ? 'Mówi' : 'Stoi';
 }
 function ustawObsade(dt) {
   const ile = {}, widac = new Set(); let nisko = Infinity;

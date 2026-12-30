@@ -14,15 +14,15 @@ const eu = new THREE.Euler(), qu = new THREE.Quaternion(), jeden = new THREE.Vec
 function papierki(t, dt) { if (!konf.visible) return; let zyje = false; pap.forEach((k, i) => { if (k.p.y > -1) { zyje = true; k.v.y = max(-1.7, k.v.y - 9 * dt); k.v.x *= 1 - dt; k.p.addScaledVector(k.v, dt); } konf.setMatrixAt(i, mx.compose(k.p, qu.setFromEuler(eu.set(t * 5 + k.o, k.o, t * 3 + k.o)), jeden)); }); konf.instanceMatrix.needsUpdate = true; konf.visible = zyje; }
 
 // ---------- sterowanie ----------
-let tekst = '', mowaOd = 0; const zwykle = ['gra', 'losowanie', 'nikt', 'bonus', 'wystep'].flatMap((k) => TEKSTY[k]).filter((x) => !x.includes('{'));
+let tekst = '', mowaOd = 0; const zwykle = ['losowanie', 'nikt', 'bonus', 'wystep'].flatMap((k) => TEKSTY[k]).filter((x) => !x.includes('{'));
 function powiedz() { tekst = zwykle[(Math.random() * zwykle.length) | 0]; mowaOd = performance.now(); }
-let tryb = '', zmianaO = 0; const kroki = Object.keys(TANCE), los = () => kroki[(Math.random() * kroki.length) | 0];
+const WSZYSTKIE = 'Wszystkie tańce'; let tryb = '', zmianaO = 0; const kroki = Object.keys(TANCE), los = () => kroki[(Math.random() * kroki.length) | 0];
 function ustaw(n) {
   tryb = n; zmianaO = 0; document.querySelectorAll('#ruch button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === n));
-  for (const p of postacie) p.ruch = n === 'Każdy co innego' ? los() : n === 'Mówi' ? (p.plik === 'baltazar' ? 'Mówi' : 'Stoi') : n;
+  for (const p of postacie) p.ruch = n === WSZYSTKIE ? kroki[postacie.filter((x) => x.plik !== 'baltazar').indexOf(p)] || 'Stoi' : n === 'Każdy co innego' ? los() : n === 'Mówi' ? (p.plik === 'baltazar' ? 'Mówi' : 'Stoi') : n;
   if (n === 'Radość') wystrzel(); if (n === 'Mówi') powiedz();
 }
-for (const n of ['Każdy co innego', ...kroki, ...Object.keys(RUCHY)]) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => ustaw(n); $('#ruch').append(b); }
+for (const n of [WSZYSTKIE, 'Każdy co innego', ...kroki, ...Object.keys(RUCHY)]) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => ustaw(n); $('#ruch').append(b); }
 const rozmiar = () => { r.setPixelRatio(gestosc()); r.setSize(innerWidth, innerHeight); kam.aspect = innerWidth / innerHeight; kam.fov = kam.aspect < 1.5 ? 32 * 1.5 / kam.aspect : 32; kam.updateProjectionMatrix(); }; addEventListener('resize', rozmiar); rozmiar();
 
 // Baltazar pośrodku z tyłu, gracze w dwóch rzędach; tył stoi wyżej i w przerwach między przodem
@@ -36,9 +36,18 @@ function pokaz(id) { // null = cała scena, inaczej zbliżenie na jedną postać
 }
 for (const [id, n] of [['', 'Wszyscy'], ...Object.entries(IMIONA)]) { const b = document.createElement('button'); b.textContent = n; b.dataset.id = id; b.onclick = () => pokaz(id || null); $('#kto').append(b); }
 pokaz(null);
-ustaw('Każdy co innego'); powiedz();
+ustaw(WSZYSTKIE); powiedz();
 for (const [id, n] of [['', 'Bez stroju'], ...AKCESORIA.map((a) => [a.id, a.nazwa])]) { const b = document.createElement('button'), a = AKCESORIA.find((x) => x.id === id); b.textContent = n; b.onclick = () => { for (const p of postacie) if (p.plik !== 'baltazar') ubierz(p, a ? { [a.miejsce]: id } : {}); document.querySelectorAll('#stroj button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }; $('#stroj').append(b); }
 $('#stroj button').setAttribute('aria-pressed', true);
+// Podpis z nazwą ruchu wisi pod łapami każdej postaci.
+const wp = new THREE.Vector3();
+function podpisz() {
+  for (const p of postacie) {
+    if (!p.podpis) { p.podpis = document.createElement('div'); p.podpis.className = 'podpis'; document.body.append(p.podpis); }
+    const widac = p.g.visible && p.ruch in TANCE; p.podpis.hidden = !widac; if (!widac) continue; if (p.podpis.textContent !== p.ruch) p.podpis.textContent = p.ruch;
+    wp.copy(p.g.position).project(kam); p.podpis.style.transform = `translate(${(wp.x + 1) / 2 * innerWidth}px,${(1 - wp.y) / 2 * innerHeight}px) translate(-50%,-85%)`;
+  }
+}
 let t = 0, pop = performance.now();
 function klatka(teraz, reczne) {
   const dt = reczne ?? min(0.05, max(0, (teraz - pop) / 1000)); pop = teraz; t += dt; zmianaO += dt;
@@ -48,7 +57,7 @@ function klatka(teraz, reczne) {
   for (const p of postacie) { p.mowi = p.plik === 'baltazar' && mowi; rusz(p, t, dt); }
   papierki(t, dt); ruszTlo(t);
   const kk = 1 - Math.exp(-dt * 4); patrz.lerp(cel, kk); odl.teraz += (odl.cel - odl.teraz) * kk;
-  kam.position.set(patrz.x + sin(t * (kogo ? 0.5 : 0.22)) * (kogo ? 0.45 * odl.teraz : 0.9), patrz.y + (kogo ? 0.4 : 1.35), patrz.z + odl.teraz); kam.lookAt(patrz); r.render(sc, kam);
+  kam.position.set(patrz.x + sin(t * (kogo ? 0.5 : 0.22)) * (kogo ? 0.45 * odl.teraz : 0.9), patrz.y + (kogo ? 0.4 : 1.35), patrz.z + odl.teraz); kam.lookAt(patrz); r.render(sc, kam); podpisz();
   if (mierz(teraz, rozmiar)) { $('#fps').textContent = opisPlynnosci(); r.render(sc, kam); } // zmiana jakości czyści ekran
 }
 if (!new URLSearchParams(location.search).has('stop')) r.setAnimationLoop((x) => klatka(x));

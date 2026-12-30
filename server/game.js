@@ -8,7 +8,7 @@ import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000, poPudle: 6000 };
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
 export const CO_ILE_POMIDOR = 5; // po rzucie następny pomidor dojrzewa tyle rund
 export const SWINIA = { punkty: 30, coIle: 5, zyje: 3 }; // stawka, co ile rund na osobę, ile piosenek czeka na odpowiedź ofiary
@@ -69,8 +69,8 @@ export class Gra {
   // Pauza zatrzymuje wszystko: zegar, punkty, odpowiedzi i muzykę na TV.
   zapauzuj() {
     if (this.pauza || !this.koniecFazy || ['lobby', 'koniec'].includes(this.faza)) return;
-    if (this.faza === 'gra') this.runda.minelo = this.minelo;
-    clearTimeout(this.timer); this.pauza = { zostalo: Math.max(0, this.koniecFazy - Date.now()), od: Date.now() }; this.zmiana();
+    let przerwa = 0; if (this.faza === 'gra') { przerwa = Math.max(0, this.runda.start - Date.now()); this.runda.minelo = this.minelo; }
+    clearTimeout(this.timer); this.pauza = { zostalo: Math.max(0, this.koniecFazy - Date.now() - przerwa), od: Date.now() }; this.zmiana();
   }
   wznow() {
     const p = this.pauza; if (!p) return;
@@ -138,11 +138,16 @@ export class Gra {
       return;
     }
     if (this.faza === 'odpowiedz' || this.faza === 'odliczanie') {
-      this.faza = 'gra'; r.odpowiada = null; r.start = Date.now();
-      this.zegar(this.czasy.utwor - r.minelo, () => this.wynik(null)); this.przygotuj(); this.zmiana();
+      // po pudle zegar piosenki czeka, aż prowadzący skomentuje (TV kończy przerwę wcześniej przez grajDalej)
+      const przerwa = this.faza === 'odpowiedz' ? this.czasy.poPudle : 0; this.faza = 'gra'; r.odpowiada = null; r.start = Date.now() + przerwa;
+      this.zegar(this.czasy.utwor - r.minelo + przerwa, () => this.wynik(null)); this.przygotuj(); this.zmiana();
     }
   }
-  get minelo() { const r = this.runda; return !r ? 0 : this.faza === 'gra' && !this.pauza ? r.minelo + Date.now() - r.start : r.minelo; }
+  get minelo() { const r = this.runda; return !r ? 0 : this.faza === 'gra' && !this.pauza ? r.minelo + Math.max(0, Date.now() - r.start) : r.minelo; }
+  grajDalej() {
+    const r = this.runda; if (this.faza !== 'gra' || this.pauza || r.start <= Date.now()) return;
+    r.start = Date.now(); this.zegar(this.czasy.utwor - r.minelo, () => this.wynik(null)); this.zmiana();
+  }
   zglos(token) {
     const g = this.gracz(token);
     if (!g || this.pauza || this.faza !== 'gra' || this.runda.odpadli.includes(g.id)) return false;
@@ -329,7 +334,7 @@ export class Gra {
       zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),
       runda: r && {
-        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, odpadli: r.odpadli, uciszony: r.uciszony, podwojnie: r.podwojnie, plama: r.plama, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,
+        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, przerwa: this.faza === 'gra' && !this.pauza ? Math.max(0, r.start - Date.now()) : 0, odpadli: r.odpadli, uciszony: r.uciszony, podwojnie: r.podwojnie, plama: r.plama, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,
         opcje: this.faza === 'odpowiedz' || jawne ? r.opcje : null,
         ...(dlaTv ? { audio: r.audio } : {}),
         ...(jawne ? { poprawna: r.poprawna, trafil: r.trafil, wykonawca: r.utwor.w, tytul: r.utwor.t, okladka: r.okladka } : {}),

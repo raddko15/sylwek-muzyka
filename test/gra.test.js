@@ -14,7 +14,7 @@ const spij = (ms) => new Promise((r) => setTimeout(r, ms));
 const runda = (n) => ({ kategoria: { id: 'x' }, utwor: { w: 'W', t: 'T' + n }, audio: '/audio/' + n, opcje: [...'abcdefgh'], poprawna: 3 });
 function nowa(ile = 2, czasy = {}) {
   let n = 0;
-  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, gala: 5, ...czasy } });
+  const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }, { id: 'y' }], losuj: async () => runda(++n) }, czasy: { losowanie: 5, utwor: 400, odpowiedz: 60, wynik: 20, czekajNaTv: 300, utrudnienie: 0, odliczanie: 4, gala: 5, poPudle: 0, tytul: 5, zapowiedz: 5, wynikBonusu: 20, bonusX: 0.02, glosowanie: 40, ...czasy } });
   const g = Array.from({ length: ile }, (_, i) => gra.dolacz('G' + i, ZWIERZAKI[i].id).gracz);
   return { gra, g };
 }
@@ -200,12 +200,17 @@ test('finał: po przekroczeniu mety jeszcze jedna piosenka za potrójne punkty i
   gra.start(); await doGry(gra); gra.final = true; g[0].punkty = 505; gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 1); gra.wynik(null); while (gra.faza !== 'koniec') await spij(5); // spadek pod metę w finale też kończy grę
 });
 test('świnia: pudło karze ofiarę, trafienie nadawcę, jedna naraz, raz na 5 rund, nadawca tajny', async () => {
-  const { gra, g } = nowa(3, { losowanie: 60 }); const [a, b, c] = g, start = async () => { while (gra.faza !== 'losowanie' || !gra.runda) await spij(2); }; gra.start(); await start();
+  const { gra, g } = nowa(3, { losowanie: 60 }); gra.ustawienia.bonusy = 0; const [a, b, c] = g, start = async () => { while (gra.faza !== 'losowanie' || !gra.runda) await spij(2); }; gra.start(); await start();
   assert.match(gra.podloz(a.token, a.id), /nie da/); assert.match(gra.podloz(a.token, b.id), /podłożona/); assert.match(gra.podloz(c.token, b.id), /Jedna świnia/); assert.deepEqual(gra.stan().swinia, { u: b.id });
   await doGry(gra); assert.match(gra.podloz(c.token, a.id), /Za późno/); b.punkty = 100; gra.zglos(b.token); gra.odpowiedz(b.token, 1); assert.deepEqual([a.punkty, b.punkty], [30, 50]); assert.equal(gra.swinskie.co, 'pudlo'); assert.equal(gra.swinia, null);
   gra.wynik(null); assert.match(gra.podloz(a.token, b.id), /odpoczywa/); assert.match(gra.podloz(c.token, a.id), /podłożona/); c.punkty = 40; await doGry(gra); gra.zglos(a.token); gra.odpowiedz(a.token, 3); assert.equal(c.punkty, 10); assert.equal(gra.swinskie.co, 'trafil');
   gra.wynik(null); gra.podloz(b.token, a.id); for (let i = 0; i < 3; i++) { await doGry(gra); assert.ok(gra.swinia, 'czeka ' + i); gra.wynik(null); } await doGry(gra); assert.equal(gra.swinia, null); assert.equal(gra.swinskie.co, 'uciekla');
   gra.wynik(null); gra.podloz(a.token, b.id); gra.usun(b.id); assert.equal(gra.swinia, null); gra.stop();
+});
+test('po pudle zegar piosenki czeka na komentarz, a TV może skrócić przerwę', async () => {
+  const { gra, g } = nowa(3, { utwor: 29000, poPudle: 5000 }); gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); const m = gra.minelo; await spij(60);
+  assert.equal(gra.faza, 'gra'); assert.equal(gra.minelo, m); assert.ok(gra.stan().runda.przerwa > 4000); gra.zapauzuj(); assert.ok(gra.pauza.zostalo <= 29000); gra.wznow(); assert.equal(gra.stan().runda.przerwa, 0);
+  gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 0); gra.grajDalej(); await spij(40); assert.equal(gra.stan().runda.przerwa, 0); assert.ok(gra.minelo >= m + 30); assert.ok(gra.zglos(g[2].token)); gra.stop();
 });
 test('zemsta: ostatnie miejsce kradnie, ucisza albo podwaja', async () => {
   for (const v of [0, 1, 2]) {

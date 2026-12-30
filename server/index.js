@@ -26,7 +26,7 @@ const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan,
 const gra = new Gra({
   muzyka, imiona: Object.keys(goscie), zyczenia: Object.fromEntries(Object.entries(goscie).map(([k, g]) => [k, g.zyczenia?.[0]])),
   zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
-  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000 } : {},
+  czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000, poPudle: 1500 } : {},
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
@@ -90,6 +90,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'swinia') { const t = gra.podloz(ws.token, m.w); return wyslij(ws, { typ: 'info', tekst: t }); }
     if (m.typ === 'nagroda') return gra.nagroda(ws.token, m.id);
     if (m.typ === 'zaloz') return gra.zaloz(ws.token, m.id);
+    if (m.typ === 'grajDalej' && ws.tv) return gra.grajDalej();
     if (m.typ === 'gotowe' && ws.tv) return gra.tvGotowe(m.audio);
     const ja = gra.gracz(ws.token);
     if (m.typ === 'wyjdz' && ja && gra.faza === 'lobby') { ws.token = null; gra.usun(ja.id); return wyslij(ws, { typ: 'ja', gracz: null }); }
