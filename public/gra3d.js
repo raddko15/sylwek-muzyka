@@ -25,8 +25,8 @@ function ustawObsade(dt) {
     const z = gracz ? 3 : miejsce === 'prow' ? 1 : 1.6, H = q.height * (gracz ? 1.42 : 1.02), dol = q.bottom + (gracz ? q.height * 0.36 : 0), x = q.left + q.width / 2;
     wSwiecie(x, dol, z, w1); wSwiecie(x, dol - H, z, w2); const sk = (w2.y - w1.y) / WYS, k = o.nowy ? 1 : 1 - Math.exp(-dt * 14);
     nisko = min(nisko, w1.y - 0.1);
-    p.g.position.lerp(w1, k); o.sk = o.nowy ? sk * 0.3 : o.sk + (sk - o.sk) * (1 - Math.exp(-dt * 9)); p.g.scale.setScalar(o.sk); p.g.rotation.y = -Math.atan2(w1.x, kam.position.z - z) * 0.75; p.g.visible = true; o.nowy = false;
-    p.ruch = gracz?.classList.contains('off') ? 'Smutek' : ruchZ(e.getAttribute('class')); p.mowi = e.classList.contains('mowi');
+    p.g.position.lerp(w1, k); if (o.nowy) { o.sk = sk * 0.3; o.sv = 0; } else for (let i = 0; i < 4; i++) { o.sv += (260 * (sk - o.sk) - 15 * o.sv) * dt / 4; o.sk += o.sv * dt / 4; } // wskakuje na scenę z lekkim odbiciem p.g.scale.setScalar(o.sk); p.g.rotation.y = -Math.atan2(w1.x, kam.position.z - z) * 0.75; p.g.visible = true; o.nowy = false;
+    p.ruch = gracz?.classList.contains('off') ? 'Smutek' : ruchZ(e.getAttribute('class')); p.mowi = e.classList.contains('mowi'); p.glos = miejsce === 'prow' && window.glosBaltazara?.mowi ? window.glosBaltazara.poziom : undefined;
     if (o.ubior !== e.dataset.ubior) { o.ubior = e.dataset.ubior; ubierz(p, JSON.parse(o.ubior || '{}')); }
   }
   if (nisko < Infinity) { podloga = podloga === null ? nisko : podloga + (nisko - podloga) * min(1, dt * 4); tlo.position.y = podloga; } // podłoga zawsze pod najniższymi łapami
@@ -34,9 +34,10 @@ function ustawObsade(dt) {
 }
 function klatka(teraz) {
   const dt = min(0.05, max(0, (teraz - pop) / 1000)); pop = teraz; if (!document.querySelector('#pauza').hidden) return; t += dt; // pauza zatrzymuje też tańce
+  kam.position.set(0.5 * Math.sin(t * 0.23), 4.4 + 0.15 * Math.sin(t * 0.31), 16); kam.lookAt(0, 3.6, 0); kam.updateMatrixWorld(); // kamera delikatnie płynie
   ustawObsade(dt); for (const o of obsada.values()) if (o.p?.g.visible) rusz(o.p, t, dt);
-  kurtyna.material.color.lerp(document.body.classList.contains('polnoc') ? barwa.polnoc : document.body.classList.contains('mini') ? barwa.mini : barwa.gra, min(1, dt * 2)); ruszTlo(t); r.render(sc, kam);
-  if (mierz(teraz, rozmiar)) document.querySelector('#fps').textContent = opisPlynnosci();
+  kurtyna.material.color.lerp(document.body.classList.contains('polnoc') ? barwa.polnoc : document.body.classList.contains('mini') ? barwa.mini : barwa.gra, min(1, dt * 2)); ruszTlo(t, Number(document.documentElement.style.getPropertyValue('--bas')) || 0); r.render(sc, kam);
+  if (mierz(teraz, rozmiar)) { document.querySelector('#fps').textContent = opisPlynnosci(); r.render(sc, kam); } // zmiana jakości czyści ekran
 }
 export async function wlacz3d() {
   if (dziala) return; await Promise.all([...ZWIERZAKI, PROWADZACY].map((z) => model(z.id))); dziala = true;

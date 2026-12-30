@@ -52,8 +52,12 @@ export const TANCE = {
   Piruet: (u) => { const k = ((u % 4) + 4) % 4 / 4, e = k * k * (3 - 2 * k); return { by: e * PI * 2, krec: true, ty: 0.28 * sin(k * PI), l: 1.25, p: 1.25, npx: -0.7 * sin(k * PI) }; },
 };
 const wolniej = (x) => x * x * (3 - 2 * x);
+const GESTY = [
+  { l: 1.1, lx: -0.7, p: 1.1, px: -0.7, bx: 0.08, gx: -0.08 }, { p: 2.0, px: -0.3, l: 0.5, lx: 0.3, by: -0.15, gy: 0.15, gz: 0.1 }, { p: 0.25, px: -1.35, l: 0.8, lx: -0.2, bx: -0.08, gx: -0.12, gz: -0.12 },
+  { l: 1.45, lx: -1.0, p: 0.45, px: 0.3, by: 0.35, gy: 0.25, bz: 0.06 }, { l: 1.0, p: 1.0, sq: -0.05, gz: 0.25, lx: -0.3, px: -0.3 }, { p: 1.5, px: -1.1, l: 0.6, by: -0.35, gy: -0.2, bx: 0.14 }, { l: 1.9, p: 1.9, ty: 0.1, gx: -0.2 },
+];
 export const RUCHY = {
-  Stoi: (u) => ({ sq: 0.015 * f(u / 2), l: 0.05 + 0.04 * f(u / 2), p: 0.05 + 0.04 * f(u / 2), gz: 0.04 * f(u / 4) }),
+  Stoi: (u) => ({ sq: 0.035 * f(u / 2), l: 0.14 + 0.1 * f(u / 2), p: 0.14 - 0.1 * f(u / 2 + 0.5), bz: 0.06 * f(u / 3), tx: 0.05 * f(u / 3), gz: -0.07 * f(u / 3 - 0.3), by: 0.1 * f(u / 5) }),
   Radość: (u) => ({ ty: 0.6 * h(u), sq: 0.14 * (1 - h(u)), l: 2.05 + 0.25 * f(u * 4), p: 2.05 - 0.25 * f(u * 4), nl: 0.45 * h(u), np: 0.45 * h(u), gx: -0.18, og: 1 }),
   'Zwycięski piruet': (u) => { const k = (((u / 3) % 1) + 1) % 1; return { by: wolniej(k) * PI * 2, krec: true, ty: 0.45 * sin(k * PI), l: 1.9 + 0.2 * f(u * 2), p: 1.9 - 0.2 * f(u * 2) }; },
   'Pięść w górę': (u) => ({ ty: 0.28 * h(u), l: 0.6, lx: 0.3, p: 1.2 + 0.95 * h(u), nl: 0.2 * h(u), np: 0.2 * h(u), gx: -0.12, bz: -0.06, og: 1 }),
@@ -61,7 +65,8 @@ export const RUCHY = {
   'Ukłon i wyskok': (u) => { const k = ((u % 3) + 3) % 3, d = k < 1.5 ? sin(k / 1.5 * PI) : 0, w = k >= 1.5 ? sin((k - 1.5) / 1.5 * PI) : 0; return { bx: 0.6 * d, gx: 0.2 * d, l: 0.6 + 1.5 * w, p: 0.6 + 1.5 * w, ty: 0.75 * w, nl: 0.4 * w, np: 0.4 * w }; },
   Myśli: (u) => ({ gz: 0.16 + 0.05 * f(u / 3), gx: -0.08, gy: 0.18 * f(u / 5), p: 0.5, px: -1.95 + 0.12 * f(u), l: 0.2, bz: 0.03 * f(u / 4) }),
   Smutek: (u) => ({ gx: 0.14, bx: 0.06, sq: 0.06, gz: 0.08 * f(u / 4), l: -0.05, p: -0.05, lx: -0.25, px: -0.25, oc: 0.62, og: -0.6 }),
-  Mówi: (u) => ({ p: 0.8 + 0.35 * f(u * 0.7), px: -0.9 + 0.3 * f(u * 1.1), l: 0.35 + 0.2 * f(u * 0.5), lx: -0.5, gz: 0.09 * f(u * 0.8), gy: 0.16 * f(u * 0.45), by: 0.1 * f(u * 0.4) }),
+  // co dwa uderzenia nowy gest, dobierany jak u człowieka: zaproszenie, palec w górę, łapa na serce, wskazanie sali, wzruszenie ramion
+  Mówi: (u) => { const n = Math.floor(u / 2.4), g = GESTY[((n * 7 + (n >> 2) * 3) % GESTY.length + GESTY.length) % GESTY.length]; return { ...g, ty: 0.05 * h(u), gz: (g.gz || 0) + 0.07 * f(u * 0.9), gx: (g.gx || 0) + 0.06 * f(u * 1.7), px: (g.px || 0) + 0.12 * f(u * 1.3), lx: (g.lx || 0) + 0.1 * f(u * 1.1) }; },
 };
 
 // ---------- postacie ----------
@@ -72,11 +77,39 @@ export const model = (plik) => (modele[plik] ||= wczytaj.loadAsync(`/modele/${pl
 export async function nowaPostac(plik) {
   const { o: wzor, miara } = await model(plik), o = wzor.clone(true), cz = {}, usta = []; o.traverse((n) => { cz[n.name] ||= n; if (n.isMesh) { n.castShadow = !n.material.transparent; n.receiveShadow = true; } });
   cz.usta.traverse((n) => n.morphTargetInfluences && usta.push(n)); const g = new THREE.Group(); g.add(o); sc.add(g);
-  return { plik, g, cz, usta, miara, poza: { ...ZERO }, ruch: 'Stoi', faza: Math.random() * 4, otw: 0, smutno: 0, mrug: 2 + Math.random() * 3, mowi: false, stroje: [], ubior: '{}' };
+  return { plik, g, cz, usta, miara, poza: { ...ZERO }, v: { ...ZERO, oc: 0 }, vty: 0, spoj: 0, sx: 0, sy: 0, akcent: ((Math.random() * 8) | 0) * 2, spoznienie: (Math.random() - 0.5) * 0.14, nuda: 1 + Math.random() * 4, nr: (Math.random() * 6) | 0, ruch: 'Stoi', faza: Math.random() * 4, otw: 0, smutno: 0, mrug: 2 + Math.random() * 3, mowi: false, stroje: [], ubior: '{}' };
+}
+// Sprężyny: każda część ciała dogania cel z własną bezwładnością, więc głowa i łapy lekko się spóźniają i odbijają. [sztywność, tłumienie]
+const SPREZYNA = { gx: [400, 0.4], gz: [380, 0.4], gy: [220, 0.55], l: [430, 0.45], p: [430, 0.45], lx: [430, 0.5], px: [430, 0.5], sq: [520, 0.32], og: [90, 0.4], oc: [300, 0.9], ty: [900, 0.8] }, ZWYKLA = [520, 0.7], SZTYWNA = [1100, 0.75];
+const LEKKOSC = { zdzich: 0.65, mirek: 0.8, bogdan: 0.85, halina: 1.15, grazyna: 1.4, rudolf: 1.2, jacus: 1.2, stefan: 1.05, mokka: 1.15 }; // żubr dudni, żaba skacze
+const DROBIAZGI = [ // co robi zwierzak, gdy akurat nic się nie dzieje (x: 0–1)
+  (x) => ({ p: 2.05, px: 0.35 * sin(x * 22), gz: 0.14, bz: 0.05 }), (x) => ({ gy: 0.7 * sin(x * 2 * PI), by: 0.2 * sin(x * 2 * PI) }), (x) => ({ ty: 0.4 * abs(sin(x * 2 * PI)), l: 1.4, p: 1.4 }),
+  (x) => ({ l: 2.15, p: 2.15, sq: -0.14 * sin(x * PI), gx: -0.25 }), (x) => ({ p: 0.5, px: -1.9 + 0.2 * sin(x * 30), gz: 0.22 }), (x) => ({ bz: 0.16 * sin(x * 4 * PI), l: 0.7, p: 0.7, gz: -0.12 * sin(x * 4 * PI) }),
+];
+function dodajZycie(p, cel, t, dt, u) {
+  const tan = p.ruch in TANCE, k = LEKKOSC[p.plik] || 1, los = Math.random;
+  // spojrzenia: na salę, na sąsiada, na ekran
+  p.spoj -= dt; if (p.spoj < 0) { p.spoj = 1.2 + los() * 2.8; p.sx = (los() - 0.5) * 1.1; p.sy = (los() - 0.6) * 0.3; } const s = tan ? 0.45 : p.ruch === 'Mówi' ? 0.3 : WESOLE.has(p.ruch) ? 0.35 : p.ruch === 'Smutek' ? 0.25 : 0.8; cel.gy += p.sx * s; cel.gx += p.sy * s;
+  if (tan) {
+    const w = ((u + p.akcent) % 16 + 16) % 16;
+    if (w >= 14 && !cel.krec) { const x = (w - 14) / 2; cel.ty += 0.55 * sin(x * PI); cel.l = cel.p = 2.2; cel.lx = cel.px = 0; cel.gx = -0.25; cel.nl += 0.4 * sin(x * PI); cel.np += 0.4 * sin(x * PI); } // co osiem taktów okrzyk z wyskokiem
+    if (!cel.krec && p.ruch !== 'Robot') { cel.nlx -= 0.5 * max(0, f(u)); cel.npx -= 0.5 * max(0, -f(u)); } // przebieranie nogami
+    cel.bz *= 1.35; cel.gz *= 1.4; cel.tx *= 1.4; cel.sq *= 1.3;
+  }
+  cel.ty *= k; cel.bz *= 1.7 - 0.7 * k; cel.tx *= 1.7 - 0.7 * k;
+  if (p.ruch === 'Stoi') { p.nuda -= dt; if (p.nuda < 0) { const x = -p.nuda / 1.7; if (x < 1) Object.assign(cel, DROBIAZGI[p.nr](x)); else { p.nuda = 1 + los() * 3; p.nr = (los() * DROBIAZGI.length) | 0; } } }
+  // fizyka: w locie ciało się wydłuża, łapy unoszą się przy spadaniu, a lądowanie ugina
+  const v = p.v.ty; cel.sq -= max(-0.12, min(0.16, abs(v) * 0.045)); cel.l -= v * 0.05; cel.p -= v * 0.05; cel.gx += v * 0.035; if (p.vty < -0.7 && v > -0.35 && p.poza.ty < 0.22) p.v.sq += min(5.5, -p.vty * 1.8) * (1.6 - 0.6 * k); p.vty = v;
 }
 export function rusz(p, t, dt) {
-  const u = t * 2, cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, k = 1 - Math.exp(-dt * (p.ruch === 'Robot' ? 26 : 16));
-  for (const n in ZERO) { let d = cel[n] - a[n]; if (cel.krec && (n === 'by' || n === 'lx' || n === 'px')) { d = ((d + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; } else if (abs(a[n]) > PI) a[n] %= 2 * PI; a[n] += (cel.krec && n !== 'l' && n !== 'p' ? max(k, 0.35) : k) * d; }
+  const u = t * 2 + p.spoznienie, gada = p.mowi && !(p.ruch in TANCE) && p.ruch !== 'Smutek', bylo = p.ruch; if (gada) p.ruch = 'Mówi';
+  const cel = { ...ZERO, ...(TANCE[p.ruch] || RUCHY[p.ruch])(p.ruch in TANCE ? u : u + p.faza) }, a = p.poza, V = p.v; dodajZycie(p, cel, t, dt, u);
+  for (const n in ZERO) {
+    let d = cel[n] - a[n]; const kreci = cel.krec && (n === 'by' || n === 'lx' || n === 'px'); if (kreci) d = ((d + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; else if (abs(a[n]) > PI) { a[n] %= 2 * PI; d = cel[n] - a[n]; }
+    if (kreci) { a[n] += max(1 - Math.exp(-dt * 16), 0.35) * d; V[n] = 0; continue; }
+    const [K, z] = p.ruch === 'Robot' ? SZTYWNA : SPREZYNA[n] || ZWYKLA, D = 2 * z * Math.sqrt(K), kroki = Math.ceil(dt / 0.009), q = dt / kroki; for (let i = 0; i < kroki; i++) { V[n] += (K * (cel[n] - a[n]) - D * V[n]) * q; a[n] += V[n] * q; }
+  }
+  a.sq = max(-0.3, min(0.42, a.sq)); p.ruch = bylo;
   const { cz } = p; const y = cz.cialo; y.position.set(a.tx, a.ty, 0); y.rotation.set(a.bx, a.by, a.bz); y.scale.set(1 + a.sq * 0.5, 1 - a.sq, 1 + a.sq * 0.5);
   cz.glowa.rotation.set(a.gx, a.gy, a.gz); // uniesiona łapa rośnie i idzie na bok oraz do przodu, żeby nie chowała się za głową
   for (const [o, kat, x, s] of [[cz.lewa, a.l, a.lx, -1], [cz.prawa, a.p, a.px, 1]]) { const g = min(1, max(0, (kat - 0.9) / 1.1)); o.rotation.set(x - 0.45 * g, 0, s * (kat - 0.42 * g)); o.scale.setScalar(1 + 0.42 * g); }
@@ -85,7 +118,7 @@ export function rusz(p, t, dt) {
   if (cz.ogon) cz.ogon.rotation.set(-a.og * 0.3, (p.ruch === 'Smutek' ? 0.08 : 0.35) * sin(t * (p.plik === 'mokka' ? 14 : p.plik === 'zdzich' ? 3 : 5)), 0);
   p.mrug -= dt; if (p.mrug < -0.13) p.mrug = 2 + Math.random() * 4; cz.oczy.scale.y = p.mrug < 0 ? 0.08 : a.oc;
   // usta: 0 zamknięte, 1 szeroko otwarte; „smutek” zmienia uśmiech w podkówkę
-  const smutno = p.ruch === 'Smutek', otw = p.mowi ? 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : WESOLE.has(p.ruch) ? 1 : ['Stoi', 'Mówi', 'Myśli'].includes(p.ruch) ? 0.12 : 0.6;
+  const smutno = p.ruch === 'Smutek', otw = p.mowi ? p.glos !== undefined ? 0.08 + p.glos : 0.15 + 0.8 * abs(sin(t * 11) * cos(t * 4.7)) : smutno ? 0 : WESOLE.has(p.ruch) ? 1 : ['Stoi', 'Mówi', 'Myśli'].includes(p.ruch) ? 0.12 : 0.6;
   p.otw += (otw - p.otw) * min(1, dt * 22); p.smutno += ((smutno && !p.mowi) - p.smutno) * min(1, dt * 8);
   for (const m of p.usta) { m.morphTargetInfluences[m.morphTargetDictionary.otwarte] = p.otw; m.morphTargetInfluences[m.morphTargetDictionary.smutek] = p.smutno; }
   gestyStrojow(p, t);
@@ -148,7 +181,9 @@ function gestyStrojow(p, t) {
 }
 // ---------- tło w ruchu i dobór jakości ----------
 let ostatnie = -1;
-export function ruszTlo(t) {
+export function ruszTlo(t, bas = 0) {
+  const x0 = fp.array; for (let i = 0; i < fp.count; i++) { const x = x0[i * 3]; x0[i * 3 + 2] = (0.32 + 0.05 * bas) * sin(x * 5 + 0.5 * sin(t * 0.7 + x * 0.35)) + 0.012 * x * x; } fp.needsUpdate = true; // kurtyna faluje
+  for (const { st, l } of reflektory) { st.material.opacity = 0.11 + 0.16 * bas; l.intensity = 140 + 160 * bas; }
   for (const k of kule) k.rotation.y = t * 0.6; gwiazdki.rotation.y = t * 0.12;
   for (const { l, st, x } of reflektory) { l.target.position.set(sin(t * 0.8 + x) * 3.4, 1.5, 0.5); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), l.target.position.clone().sub(l.position).normalize()); }
   const takt = t * 4 | 0; if (takt !== ostatnie) { ostatnie = takt; for (let i = 0; i < 66; i++) zarowki.setColorAt(i, kol.set(BARWY[(i + (t * 2 | 0)) % 4]).multiplyScalar((i + takt) % 3 ? 1 : 0.35)); zarowki.instanceColor.needsUpdate = true; }

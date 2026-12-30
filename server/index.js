@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname } from 'node:path';
 import { WebSocketServer } from 'ws';
@@ -32,7 +32,7 @@ if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // kr
 gra.ustawPolnoc(Number(process.env.POLNOC) ? Date.now() + process.env.POLNOC * 1000 : najblizszyNowyRok(), !!Number(process.env.POLNOC));
 setInterval(() => gra.tykaj(), 100);
 
-const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png' };
+const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/tv.html', '/pokaz3d': '/scena3d.html' };
 const PUBLIC = new URL('../public/', import.meta.url), THREE = new URL('../node_modules/three/', import.meta.url);
 const serwer = http.createServer(async (req, res) => {
@@ -42,6 +42,10 @@ const serwer = http.createServer(async (req, res) => {
       const b = muzyka.audio.get(url.pathname.slice(7));
       if (!b) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': b.length, 'cache-control': 'no-store' }); return res.end(b);
+    }
+    if (url.pathname === '/nagrania') { // spis nagrań Baltazara: własny głos ma pierwszeństwo przed darmowym
+      const spis = async (k) => (await readdir(new URL(k, PUBLIC)).catch(() => [])).filter((f) => /\.(ogg|mp3)$/.test(f));
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }); return res.end(JSON.stringify({ 'glos-wlasny': await spis('glos-wlasny/'), glos: await spis('glos/') }));
     }
     if (url.pathname === '/adresy') {
       const l = await Promise.all(adresy().map(async (a) => {

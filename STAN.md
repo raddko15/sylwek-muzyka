@@ -48,3 +48,7 @@ Skrót całości. Wystarczy, żeby wrócić do pracy w nowej rozmowie bez starej
 - Serwer: `gala.js` (tytuły ze statystyk `g.stat`), w `game.js` `tykaj()` (północ jest nakładką na każdą fazę i korzysta z pauzy), `rzut()`, `playlista()`; w `music.js` pobieranie playlist z Deezera.
 - TV: `petlaPolnocy`, `rzut`, faza `gala`. Telefon: `rzutnia`. Okno playlisty wspólne: `playlista.js`.
 - Własne stroje zwierzaków: 2D `ubrania.js`, 3D `ubrania3d.js` (tkanina wycinana z kształtu ciała). Nagroda zastępuje część stroju na tym samym miejscu.
+
+## Głos i ruch 3D
+- `public/glos.js`: nazwa pliku to `skrot(mowiony(...))`. Po zmianie tekstów w `teksty.js` dograj brakujące pliki (pilnuje tego `test/glos.test.js`). Serwer podaje spis pod `/nagrania`, `glos-wlasny` ma pierwszeństwo.
+- `swiat3d.js`: `rusz()` liczy każdą część ciała jako sprężynę, `dodajZycie()` dokłada spojrzenia, okrzyki co 8 taktów, drobne gesty w bezruchu i lądowania. `GESTY` to ruchy przy mówieniu.

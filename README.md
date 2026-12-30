@@ -61,3 +61,9 @@ Testy: `node test/gra3d.mjs [katalog] [bonus albo koniec]` i `node test/scena3d.
 - **Playlisty:** „+ Własna playlista” w poczekalni, na TV albo na telefonie osoby prowadzącej stolik. Wpisz nazwę lub wklej link do publicznej playlisty z Deezera. Zapisują się w `data/moje-playlisty.json`.
 
 Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że do północy zostało 40 sekund.
+
+## Głos Baltazara
+
+Baltazar mówi od razu po pobraniu gry. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący tylko pisze, żeby nie zagłuszać zagadki. Wyjątkiem jest komentarz po pudle, na przyciszonej muzyce. Zamiast imienia gracza pada imię jego zwierzaka.
+
+Własny głos z ElevenLabs: [glos/README.md](glos/README.md).

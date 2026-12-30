@@ -1,6 +1,7 @@
 import { ZWIERZAKI, PROWADZACY } from './zwierzaki.js';
 import { zwierz, esc, ruch, TANCE, RADOSCI } from './rysuj.js';
 import { graj, audio, auld } from './dzwieki.js';
+import { glos, mowiony } from './glos.js';
 import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
 import { polacz } from './polacz.js';
 import { Prowadzacy } from './teksty.js';
@@ -10,17 +11,22 @@ const $ = (s) => document.querySelector(s);
 const Z = Object.fromEntries(ZWIERZAKI.map((z) => [z.id, z]));
 const los = (a) => a[Math.floor(Math.random() * a.length)];
 let s = null, adresy = [], nrAdresu = 0, poprz = {}, kwestia = '', muzyka = null, ladowane = null, widok = '', wlaczone = false;
-const baltazar = new Prowadzacy(); let seria = { id: null, ile: 0 }, mowaOd = 0;
+const baltazar = new Prowadzacy(); let seria = { id: null, ile: 0 }, mowaOd = 0, mowaMs = 1;
+const muzykaGra = () => !s.polnoc && (s.faza === 'gra' || (s.bonus?.muzyka && s.bonus.etap === 'trwa'));
 // Zwykłe wtręty nie przerywają świeżej kwestii, żeby był czas ją przeczytać.
 const WTRETY = ['losowanie', 'zaczepka', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'gra', 'graDlugo', 'lobby', 'oberwal', 'oberwalMilo'];
 function mow(pula, ja, min) {
-  if (kwestia && WTRETY.includes(pula) && performance.now() - mowaOd < 7000) return;
+  if (kwestia && WTRETY.includes(pula) && (performance.now() - mowaOd < 7000 || glos.mowi)) return;
   const G = s.gracze.filter((g) => g.online), rank = [...G].sort((a, b) => b.punkty - a.punkty), r = s.runda;
   const roznica = rank.length > 1 && rank[0].punkty > rank.at(-1).punkty, inni = G.filter((g) => g !== ja);
   const osobista = pula === 'dolacza' && Math.random() < 0.6 ? 'dolacza_' + ja.zwierzak : pula;
-  const t = baltazar.powiedz(osobista, { min, ja: ja?.nick, ktos: los(inni)?.nick, pkt: r?.stawka, lider: roznica ? rank[0].nick : null, ogon: roznica && rank.at(-1) !== ja ? rank.at(-1).nick : null });
+  const kto = { ja, ktos: los(inni), lider: roznica ? rank[0] : null, ogon: roznica && rank.at(-1) !== ja ? rank.at(-1) : null }, daj = (f) => Object.fromEntries(Object.entries(kto).map(([k, g]) => [k, g ? f(g) : g === undefined ? undefined : null]));
+  const t = baltazar.powiedz(osobista, { min, pkt: r?.stawka, ...daj((g) => g.nick) });
   if (!t) return;
-  kwestia = t; mowaOd = performance.now(); const d = $('.dymek'); ostatnie = -1;
+  kwestia = t; mowaOd = performance.now(); mowaMs = t.length * 32;
+  // W trakcie piosenki Baltazar tylko pisze, żeby nie zagłuszać zagadki. Wyjątek: komentarz po pudle, na przyciszonej muzyce.
+  if (muzykaGra() && pula !== 'pudlo') glos.stop(); else { scisz(true); glos.powiedz([mowiony(osobista, baltazar.szablon, { min, ...daj((g) => Z[g.zwierzak].imie) }), mowiony(osobista, baltazar.szablon, { min })], () => scisz(false)).then((ms) => { if (ms) { mowaOd = performance.now(); mowaMs = Math.max(600, ms - 250); ostatnie = -1; } else if (!glos.mowi) scisz(false); }); }
+  const d = $('.dymek'); ostatnie = -1;
   if (d) { d.style.animation = 'none'; void d.offsetWidth; d.style.animation = ''; }
 }
 // W dłuższych momentach Baltazar sam zagaduje.
@@ -33,7 +39,8 @@ setInterval(() => {
 }, 500);
 
 // ---- muzyka: dekodujemy fragment w pamięci, żeby pauza i wznowienie były co do ułamka sekundy ----
-const M = { gra: null, analiza: null };
+const M = { gra: null, analiza: null, glosnosc: null };
+function scisz(tak) { M.glosnosc?.gain.setTargetAtTime(tak ? 0.25 : 1, audio().currentTime, 0.12); } // muzyka przycicha, gdy Baltazar mówi
 let efektTeraz = null;
 const TEMPO = { turbo: 1.45, zolw: 0.72 };
 function stopMuzyki() { if (M.gra) { try { M.gra.stop(); } catch { /* już zatrzymana */ } M.gra = null; } }
@@ -45,7 +52,7 @@ function wspak(b) {
 }
 function grajOd(sek, efekt = null) {
   stopMuzyki(); efektTeraz = efekt; if (!muzyka || (efekt === 'chwila' && sek >= 3)) return;
-  const c = audio(); if (!M.analiza) { M.analiza = c.createAnalyser(); M.analiza.fftSize = 256; M.analiza.connect(c.destination); }
+  const c = audio(); if (!M.analiza) { M.analiza = c.createAnalyser(); M.analiza.fftSize = 256; M.glosnosc = c.createGain(); M.analiza.connect(M.glosnosc).connect(c.destination); if (glos.mowi) scisz(true); }
   M.gra = c.createBufferSource(); M.gra.buffer = efekt === 'wspak' ? wspak(muzyka) : muzyka; M.gra.loop = true; M.gra.playbackRate.value = TEMPO[efekt] || 1;
   const filtr = (typ, f, q) => { const x = c.createBiquadFilter(); x.type = typ; x.frequency.value = f; x.Q.value = q; return x; };
   if (efekt === 'lazienka') { const d = c.createDelay(1), v = c.createGain(); d.delayTime.value = 0.17; v.gain.value = 0.62; M.gra.connect(M.analiza); M.gra.connect(d); d.connect(v).connect(d); v.connect(M.analiza); setTimeout(() => v.gain.setTargetAtTime(0, c.currentTime, 0.2), 60000); }
@@ -131,18 +138,17 @@ function rysuj() {
   }
   rysujSale();
 }
-// Litery pojawiają się po kolei, a Baltazar rusza pyszczkiem i mamrocze (cicho, i nigdy w trakcie piosenki).
+// Litery pojawiają się po kolei, w tempie nagrania, a Baltazar rusza pyszczkiem.
 let ostatnie = -1;
 function mowienie() {
   const d = $('.dymek'); if (!d) return;
-  const n = Math.min(kwestia.length, Math.floor((performance.now() - mowaOd) / 32)); if (n === ostatnie) return;
+  const n = Math.min(kwestia.length, Math.floor((performance.now() - mowaOd) / mowaMs * kwestia.length)); if (n === ostatnie) return;
   d.firstChild.textContent = kwestia.slice(0, n); d.lastChild.textContent = kwestia.slice(n); // niewidoczna reszta trzyma rozmiar okna
   $('.prow svg').classList.toggle('mowi', n < kwestia.length);
-  if (n < kwestia.length && ostatnie >= 0 && !M.gra && n % 4 === 0 && /\p{L}/u.test(kwestia[n])) graj.mamrot();
   ostatnie = n;
 }
 function rysujPauze() {
-  const pauza = s.pauza && !s.polnoc; $('#pauza').hidden = !pauza; $('#guzikPauzy').hidden = !!s.polnoc || ['lobby', 'koniec'].includes(s.faza); $('#proba').hidden = s.faza !== 'lobby' || !!s.polnoc; $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
+  const pauza = s.pauza && !s.polnoc; $('#pauza').hidden = !pauza; $('#guzikPauzy').hidden = !!s.polnoc || ['lobby', 'koniec'].includes(s.faza); $('#proba').hidden = $('#guzikGlosu').hidden = s.faza !== 'lobby' || !!s.polnoc; $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
   if (pauza && !poprz.pauza) { audio().suspend(); $('#pauza').innerHTML = `<div class="pbors">${zwierz(PROWADZACY)}</div><div><h1>Pauza</h1><h2>${esc(baltazar.powiedz('pauza'))}</h2></div>`; }
   if (!pauza && poprz.pauza) audio().resume();
 }
@@ -224,6 +230,7 @@ function zdarzenia() {
   if (nowa) {
     if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
     if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); mow(poprz.nr > 1 && x < 0.45 && s.gracze.length > 1 ? 'zaczepka' : x < 0.6 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
+    if (muzykaGra() && !pudlo) glos.stop();
     if (s.faza === 'gra') { if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000, r.mod.efekt), 900); else grajOd(minelo() / 1000, r.mod.efekt); }
     if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
     if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil);
@@ -305,11 +312,13 @@ document.addEventListener('click', (e) => {
   if (d.bonusy) wyslij('ustaw', { bonusy: Number(d.bonusy) });
   if (d.usun) wyslij('usun', { id: d.usun });
   if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'dodajPl') otworzPlayliste(wyslij);
+  if (b.id === 'guzikGlosu') { glos.przelacz(); napisGlosu(); b.blur(); }
   if (b.id === 'proba') { wyslij('probaPolnocy'); b.blur(); } if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (b.id === 'guzikPauzy') { wyslij('pauza'); b.blur(); }
   if (b.id === 'start') wyslij('start'); if (b.id === 'lobby') wyslij('lobby');
   if (b.id === 'qr' && adresy.length > 1) { nrAdresu = (nrAdresu + 1) % adresy.length; rysuj(); }
 });
-$('#wlacz').onclick = async () => { await audio().resume(); wlaczone = true; $('#wejscie').remove(); if (s) odbierz(s); document.documentElement.requestFullscreen?.().catch(() => {}); };
+const napisGlosu = () => { $('#guzikGlosu').textContent = `Głos: ${glos.wlaczony ? 'tak' : 'nie'}`; }; napisGlosu();
+$('#wlacz').onclick = async () => { await audio().resume(); await glos.start(audio()); window.glosBaltazara = glos; wlaczone = true; $('#wejscie').remove(); if (s) odbierz(s); document.documentElement.requestFullscreen?.().catch(() => {}); };
 const wyslij = polacz({ start: (w) => w('tv'), wiadomosc: odbierz, status: (ok) => { $('#siec').hidden = ok; } });
 fetch('/adresy').then((r) => r.json()).then((l) => { adresy = l; if (s && wlaczone) rysuj(); });

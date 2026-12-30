@@ -1,3 +1,5 @@
 node_modules/
 *.log
 data/moje-playlisty.json
+public/glos-wlasny/
+glos/klucz.txt

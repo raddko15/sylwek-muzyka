@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readdirSync } from 'node:fs';
+import { TEKSTY, Prowadzacy } from '../public/teksty.js'; import { ZWIERZAKI } from '../public/zwierzaki.js'; import { doNagrania, mowiony, skrot } from '../public/glos.js';
+const lista = doNagrania(TEKSTY, ZWIERZAKI.map((z) => z.imie)), ogolne = doNagrania(TEKSTY, [undefined]);
+test('skróty nagrań się nie powtarzają, a teksty nie mają pustych miejsc', () => { for (const l of [lista, ogolne]) { assert.equal(new Set(l.values()).size, l.size); for (const t of l.values()) assert.doesNotMatch(t, /[{}]|undefined|null/); } });
+test('każda kwestia ma darmowe nagranie', () => { const pliki = new Set(readdirSync(new URL('../public/glos/', import.meta.url)).map((f) => f.split('.')[0])); assert.deepEqual([...lista].filter(([k]) => !pliki.has(k)).map(([, t]) => t), []); });
+test('to, co mówi prowadzący, jest na liście', () => { const p = new Prowadzacy(); for (const pula of Object.keys(TEKSTY)) for (let i = 0; i < 40; i++) { const d = { ja: 'A', ktos: 'B', lider: 'C', ogon: 'D', pkt: 50, min: 10 }; if (!p.powiedz(pula, d)) continue; assert.ok(lista.has(skrot(mowiony(pula, p.szablon, { ja: 'Mokka', ktos: 'Rudy', lider: 'Halina', ogon: 'Mirek', min: 10 }))), p.szablon); assert.ok(ogolne.has(skrot(mowiony(pula, p.szablon, { min: 10 }))), p.szablon); } });

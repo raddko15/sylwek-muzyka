@@ -49,7 +49,7 @@ function klatka(teraz, reczne) {
   papierki(t, dt); ruszTlo(t);
   const kk = 1 - Math.exp(-dt * 4); patrz.lerp(cel, kk); odl.teraz += (odl.cel - odl.teraz) * kk;
   kam.position.set(patrz.x + sin(t * (kogo ? 0.5 : 0.22)) * (kogo ? 0.45 * odl.teraz : 0.9), patrz.y + (kogo ? 0.4 : 1.35), patrz.z + odl.teraz); kam.lookAt(patrz); r.render(sc, kam);
-  if (mierz(teraz, rozmiar)) $('#fps').textContent = opisPlynnosci();
+  if (mierz(teraz, rozmiar)) { $('#fps').textContent = opisPlynnosci(); r.render(sc, kam); } // zmiana jakości czyści ekran
 }
 if (!new URLSearchParams(location.search).has('stop')) r.setAnimationLoop((x) => klatka(x));
 window.scena = { ustaw, pokaz: (id) => { pokaz(id); patrz.copy(cel); odl.teraz = odl.cel; }, krok: (s) => { for (let i = 0; i < s * 30; i++) { t += 1 / 30; for (const p of postacie) rusz(p, t, 1 / 30); papierki(t, 1 / 30); } klatka(performance.now(), 0.001); }, gotowe: true, kroki, info: () => r.info.render };
