@@ -6,6 +6,7 @@ import { otworzPlayliste, wynikPlaylisty } from './playlista.js';
 import { polacz } from './polacz.js';
 import { Prowadzacy, TEKSTY } from './teksty.js';
 import { AKCESORIA } from './akcesoria.js';
+import { ustawScene, oswietl, uderz, KATEGORIA_SCENY } from './sceny.js';
 
 const $ = (s) => document.querySelector(s);
 const Z = Object.fromEntries(ZWIERZAKI.map((z) => [z.id, z]));
@@ -106,7 +107,7 @@ function rysuj() {
       <button class="qr" id="qr">${a ? a.qr + `<small>${esc(a.url.replace('http://', ''))}</small>` : 'Ładuję kod…'}${adresy.length > 1 ? `<br><small>Nie łączy? Kliknij: inny adres (${nrAdresu + 1}/${adresy.length})</small>` : ''}</button>
       <div><h1>Zeskanuj kod telefonem</h1><p class="cichy" style="margin:.6rem 0 1.2rem">Telefon i ten ekran muszą być w tym samym Wi-Fi. Graczy: ${G.length} z 10</p>
       ${s.blad ? `<p class="blad">${esc(s.blad)}</p>` : ''}
-      <b>Kategorie</b><div class="kats">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>${k.wlasna ? `<button class="iks" data-usunpl="${k.id}" aria-label="Usuń playlistę ${esc(k.nazwa)}">×</button>` : ''}`).join('')}<button class="pastylka dodaj" id="dodajPl">+ Własna playlista</button></div>
+      <b>Kategorie</b><div class="kats ${s.kategorie.length > 17 ? 'duzo' : ''}">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>${k.wlasna ? `<button class="iks" data-usunpl="${k.id}" aria-label="Usuń playlistę ${esc(k.nazwa)}">×</button>` : ''}`).join('')}<button class="pastylka dodaj" id="dodajPl">+ Własna playlista</button></div>
       <div class="rzad"><b>Gramy do</b>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">${c} pkt</button>`).join('')}</div><div class="rzad" style="margin-top:.8rem"><b>Bonusy</b>${['Bez', 'Normalnie', 'Dużo'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}
       <button class="glowny" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>Start gry</button></div></div></div></div>`;
   } else if (s.faza === 'losowanie') {
@@ -160,8 +161,15 @@ function mowienie() {
   $('.prow svg').classList.toggle('mowi', n < kwestia.length);
   ostatnie = n;
 }
+// Kod do dołączenia w trakcie gry: zasłania tylko Baltazara, więc gra może iść dalej.
+let kodTimer = 0;
+function pokazKod(tak) {
+  const e = $('#kod'), a = adresy[nrAdresu]; clearTimeout(kodTimer); e.hidden = !tak || !a; $('#guzikKodu').textContent = e.hidden ? 'Kod QR' : 'Schowaj kod'; if (e.hidden) return;
+  e.innerHTML = `<b>Wskakuj do gry!</b><button class="qr" id="qrGra">${a.qr}<small>${esc(a.url.replace('http://', ''))}</small>${adresy.length > 1 ? `<br><small>Nie łączy? Kliknij: inny adres (${nrAdresu + 1}/${adresy.length})</small>` : ''}</button>`;
+  kodTimer = setTimeout(() => pokazKod(false), 60000);
+}
 function rysujPauze() {
-  const pauza = s.pauza && !s.polnoc; $('#pauza').hidden = !pauza; $('#guzikPauzy').hidden = !!s.polnoc || ['lobby', 'koniec'].includes(s.faza); $('#proba').hidden = $('#guzikGlosu').hidden = s.faza !== 'lobby' || !!s.polnoc; $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
+  const pauza = s.pauza && !s.polnoc; $('#pauza').hidden = !pauza; $('#guzikPauzy').hidden = !!s.polnoc || ['lobby', 'koniec'].includes(s.faza); $('#guzikKodu').hidden = s.faza === 'lobby'; if (s.faza === 'lobby') pokazKod(false); $('#proba').hidden = $('#guzikGlosu').hidden = s.faza !== 'lobby' || !!s.polnoc; $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
   if (pauza && !poprz.pauza) { audio().suspend(); $('#pauza').innerHTML = `<div class="pbors">${zwierz(PROWADZACY)}</div><div><h1>Pauza</h1><h2>${esc(baltazar.powiedz('pauza'))}</h2><div class="pguziki"><button class="glowny" id="wznow">Wznów</button><button class="zwykly" id="odNowa">Zacznij od nowa</button></div></div>`; }
   if (!pauza && poprz.pauza) audio().resume();
 }
@@ -184,7 +192,7 @@ function rysujSale() {
     const ubior = JSON.stringify(g.noszone); if (e.dataset.ubior !== ubior) { e.dataset.ubior = ubior; e.querySelector('.post').innerHTML = zwierz(Z[g.zwierzak], '', g.noszone); }
     const b = s.bonus, dostal = b?.wynik?.punkty[g.id] || 0;
     const odpadl = r?.odpadli.includes(g.id) && ['gra', 'odpowiedz', 'wynik'].includes(s.faza), akt = r?.odpowiada === g.id || ((b?.gwiazda === g.id || b?.trzyma === g.id) && b.etap !== 'wynik');
-    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${tr ? 'traf-' + tr.co : ''}`;
+    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${solo === g.id && ['gra', 'wynik'].includes(s.faza) && !s.polnoc ? 'solo' : ''} ${tr ? 'traf-' + tr.co : ''}`;
     let n = '';
     if (b?.etap === 'wynik') n = dostal > 0 ? 'radosc' : dostal < 0 ? 'smutek' : ''; else if (b) n = b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap) || b.odpowiedzieli.includes(g.id) ? '' : 'mysli';
     else if (akt) n = 'mysli'; else if (s.faza === 'wynik' && r.trafil === g.id) n = 'radosc'; else if (odpadl) n = 'smutek'; else if (['gra', 'wynik', 'lobby'].includes(s.faza)) n = 'tanczy';
@@ -235,18 +243,30 @@ function zdarzeniaPolnocy() {
   else if (e === 'po') { stopMuzyki(); graj.korek(); graj.fanfara(); konfetti(400); for (let i = 0; i < 6; i++) setTimeout(fajerwerk, i * 180); komu = ''; doZyczen = [...s.gracze].sort((a, b) => s.imiona.indexOf(a.nick) - s.imiona.indexOf(b.nick)); wypowiedz(TEKSTY.polnocPo[0]); melodiaOd = Infinity; setTimeout(() => { if (s.polnoc) melodiaOd = -1e9; }, 2600); }
   else { glos.stop(); melodia?.stop(); melodia = null; papierki = []; if (s.faza === 'gra') grajOd(minelo() / 1000, r.mod.efekt); else if (s.faza === 'wynik' || (s.bonus?.muzyka && s.bonus.etap === 'trwa')) grajOd(0); }
 }
+// Tło pasuje do kategorii, a na czas odpowiedzi (albo karaoke) światło pada na jedną osobę.
+let naScenie = null, solo = null;
+function scenografia() {
+  ustawScene(s.runda && !s.polnoc && ['odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza) ? KATEGORIA_SCENY(s.runda.kategoria.id) : null);
+  const id = s.polnoc ? null : s.faza === 'odpowiedz' ? s.runda.odpowiada : s.faza === 'bonus' && s.bonus.etap !== 'wynik' ? s.bonus.gwiazda : null;
+  const cel = () => (id ? $(`#sala [data-id="${id}"]`) : null); oswietl(cel()); if (id !== naScenie) { naScenie = id; if (id) setTimeout(() => naScenie === id && oswietl(cel()), 340); }
+}
+addEventListener('resize', () => s && wlaczone && scenografia());
+// Co kilka sekund ktoś z tańczących wychodzi krok do przodu na krótkie solo.
+setInterval(() => {
+  const G = s && wlaczone && !s.pauza && !s.polnoc && ['gra', 'wynik'].includes(s.faza) ? s.gracze.filter((g) => g.online && g.id !== solo && !s.runda.odpadli.includes(g.id)) : []; solo = G.length ? los(G).id : null; if (s && wlaczone) rysujSale();
+}, 4000);
 function zdarzenia() {
   const r = s.runda, b = s.bonus, etap = etapTeraz(), nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr || poprz.etap !== etap;
   if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) { graj.dolaczyl(); mow('dolacza', s.gracze.at(-1)); }
   const pudlo = r?.pudlo && r.pudlo.licznik !== poprz.pudlo && poprz.nr === r.nr;
-  if (pudlo) { graj.zle(); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
+  if (pudlo) { graj.zle(); uderz('lup'); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
   if (nowa) {
     if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
     if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (muzykaGra() && !pudlo) glos.stop();
     if (s.faza === 'gra') { if (pudlo) setTimeout(() => s.faza === 'gra' && grajOd(minelo() / 1000, r.mod.efekt), 900); else grajOd(minelo() / 1000, r.mod.efekt); }
     if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); if (Math.random() < 0.6) mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
-    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
+    if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); uderz('bum'); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
         seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
         mow(r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } if (r.mod.efekt) stopMuzyki(); if (!M.gra) setTimeout(() => s.faza === 'wynik' && !M.gra && grajOd(r.mod.efekt ? 0 : r.minelo / 1000), 900); }
     if (b) {
@@ -266,7 +286,7 @@ const etapTeraz = () => (s.bonus ? s.bonus.etap + !!s.bonus.swiatlo + (s.bonus.t
 function odbierz(m) {
   if (m.typ === 'rzut' && s) return rzut(m); if (m.typ === 'playlisty') return wynikPlaylisty(m);
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now(); if (!wlaczone) return;
-  zdarzeniaPolnocy(); if (!s.polnoc) zdarzenia(); rysuj(); rysujPauze();
+  zdarzeniaPolnocy(); if (!s.polnoc) zdarzenia(); rysuj(); rysujPauze(); scenografia();
   if (s.polnoc) { poprz = { ...poprz, polnoc: s.polnoc.etap, pauza: false, gracze: s.gracze.length }; return; } // gra stoi, więc pamiętamy, gdzie stanęła
   poprz = { pauza: s.pauza, etap: etapTeraz(), nowe: s.gracze.find((g) => g.id === s.zwyciezca)?.nowe, faza: s.faza, nr: s.runda?.nr, gracze: s.gracze.length, pudlo: s.runda?.pudlo?.licznik, punkty: Object.fromEntries(s.gracze.map((g) => [g.id, g.punkty])) };
 }
@@ -330,6 +350,8 @@ document.addEventListener('click', (e) => {
   if (b.id === 'odNowa') { if (b.dataset.pewne) wyslij('lobby'); else { b.dataset.pewne = '1'; b.textContent = 'Na pewno? Punkty przepadną'; setTimeout(() => { delete b.dataset.pewne; b.textContent = 'Zacznij od nowa'; }, 4000); } }
   if (b.id === 'guzikPauzy' || b.id === 'wznow') { wyslij('pauza'); b.blur(); }
   if (b.id === 'start') wyslij('start'); if (b.id === 'lobby') wyslij('lobby');
+  if (b.id === 'guzikKodu') { pokazKod($('#kod').hidden); b.blur(); }
+  if (b.id === 'qrGra' && adresy.length > 1) { nrAdresu = (nrAdresu + 1) % adresy.length; pokazKod(true); }
   if (b.id === 'qr' && adresy.length > 1) { nrAdresu = (nrAdresu + 1) % adresy.length; rysuj(); }
 });
 const napisGlosu = () => { $('#guzikGlosu').textContent = `Głos: ${glos.wlaczony ? 'tak' : 'nie'}`; }; napisGlosu();

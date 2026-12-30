@@ -13,7 +13,14 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; 
 
 // Rzutnia: wybierz pocisk, stuknij w zwierzaka. Jest na ekranach czekania, nigdy przy odpowiadaniu.
 const POCISKI = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '🎉' }; let pocisk = 'pomidor';
-const rzutnia = (g) => `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}">${e}</button>`).join('')}</div><div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`;
+// W trakcie piosenki pomidorem rzuca się tylko w zgadującego: to osobny, duży przycisk.
+const wPiosence = () => !s.polnoc && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza);
+function rzutnia(g) {
+  if (s.faza !== 'odpowiedz' || s.polnoc) return zwyklaRzutnia(g);
+  const juz = s.runda.pomidory.includes(g.id), kto = s.gracze.find((x) => x.id === s.runda.odpowiada);
+  return `<button id="pomidor" class="pelny" ${juz ? 'disabled' : ''}>🍅<span>${juz ? 'Pomidor już rzucony' : `Rzuć w: ${esc(kto?.nick)}`}<small>${juz ? 'Następny dostaniesz przy nowej piosence.' : 'Zasłonisz odpowiedzi. Masz jeden rzut na piosenkę.'}</small></span></button>`;
+}
+const zwyklaRzutnia = (g) => { if (wPiosence() && pocisk === 'pomidor') pocisk = 'kapec'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'pomidor' && wPiosence() ? 'disabled' : ''}>${e}</button>`).join('')}</div><div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
 function ekran() {
   const g = ja && s.gracze.find((x) => x.id === ja.id);
   if (!g) {
@@ -72,6 +79,12 @@ setInterval(() => {
   const e = $('#odl'); if (!e || s.pauza) return;
   const n = String(Math.max(0, Math.ceil((s.zostalo - (performance.now() - odebrano)) / (s.czasy.odliczanie / 4)) - 1)); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; drgaj(20); }
 }, 50);
+// Rozbryzgany pomidor na ekranie zgadującego: na chwilę zasłania odpowiedzi i blokuje klikanie w ciemno.
+function zaslon({ kto, zaslania }) {
+  $('#plama')?.remove(); const e = document.createElement('div'); e.id = 'plama'; e.style.setProperty('--ile', zaslania + 'ms');
+  e.innerHTML = `${[[50, 34, 125, 0], [24, 66, 95, 50], [76, 70, 100, 140], [48, 92, 90, 220], [14, 16, 60, 90], [88, 12, 62, 200]].map(([x, y, w, o]) => `<i style="left:${x}%;top:${y}%;width:${w}vmin;--o:${o}deg"><svg viewBox="-50 -50 100 100"><path d="M0-38Q9-22 24-34Q22-16 42-12Q26 0 36 18Q18 14 14 40Q4 24-10 36Q-10 20-32 24Q-22 8-44-2Q-24-10-28-30Q-10-22 0-38Z" fill="#e23b2e"/><circle cx="-8" cy="-6" r="4" fill="#ffd98a"/><circle cx="10" cy="4" r="4" fill="#ffd98a"/><circle cx="4" cy="-16" r="3" fill="#ffd98a"/></svg></i>`).join('')}<b>Pomidor od: ${esc(kto)}</b>`;
+  document.body.append(e); setTimeout(() => e.remove(), zaslania);
+}
 const klucz = () => (s?.polnoc?.etap || '') + s?.faza + (s?.bonus?.etap || '');
 function rysuj() {
   if (!s || !znam) return;
@@ -81,6 +94,7 @@ function rysuj() {
   // Gdy przycisk zniknął razem z fazą, puszczenie palca już do nas nie dotrze, dlatego sami kończymy dotyk.
   if (dotyk && (dotyk.faza !== klucz() || Date.now() - dotyk.od > 1500)) dotyk = null;
   if (dotyk && !$('#refleks, #petarda')) return; // światło w grze na refleks musi zmienić się natychmiast
+  if (s.faza !== 'odpowiedz' || s.runda.odpowiada !== ja?.id) $('#plama')?.remove();
   const h = ekran(); if (h === widok) return;
   const f = document.activeElement?.id === 'nick', y = scrollY, licz = $('#liczba')?.value; widok = h; app.innerHTML = h; scrollTo(0, y);
   if (licz && $('#liczba')) { $('#liczba').value = licz; $('#liczba').focus(); }
@@ -88,6 +102,7 @@ function rysuj() {
 }
 function odbierz(m) {
   if (m.typ === 'blad') return toast(m.tekst); if (m.typ === 'playlisty') return wynikPlaylisty(m);
+  if (m.typ === 'rzut' && m.zaslania) { drgaj([80, 40, 200]); return zaslon(m); }
   if (m.typ === 'rzut') { drgaj(m.co === 'serce' || m.co === 'konfetti' ? [30, 40, 30] : 200); return toast(`${m.kto} → Ty: ${POCISKI[m.co]}`); }
   if (m.typ === 'ja') { znam = true; ja = m.gracz; schowek.set('token', ja ? ja.token : null); return rysuj(); }
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now();
@@ -116,6 +131,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'buz') wyslij('zglos');
   if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); }
+  if (b.id === 'pomidor') { drgaj(30); wyslij('rzut', { co: 'pomidor', w: s.runda?.odpowiada }); }
   if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
   if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
   if (d.z) { wybor = d.z; rysuj(); }

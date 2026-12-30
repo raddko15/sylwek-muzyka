@@ -8,7 +8,7 @@ import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500 };
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
 export const najblizszyNowyRok = (t = Date.now()) => new Date(new Date(t).getFullYear() + 1, 0, 1).getTime();
 // 100 punktów na starcie, potem coraz mniej, na końcu fragmentu 10.
@@ -102,7 +102,7 @@ export class Gra {
     try {
       const p = await this.przygotuj(); if (sesja !== this.sesja) return;
       this.nastepna = null; this.nrRundy++;
-      this.runda = { ...p, nr: this.nrRundy, mod: this.utrudnienie(this.nrRundy), minelo: 0, odpadli: [], odpowiada: null, tvGotowe: false, bebenGotowy: false };
+      this.runda = { ...p, nr: this.nrRundy, mod: this.utrudnienie(this.nrRundy), minelo: 0, odpadli: [], pomidory: [], odpowiada: null, tvGotowe: false, bebenGotowy: false };
       this.zegar(this.czasy.losowanie + (this.runda.mod.id ? this.czasy.utrudnienie : 0), () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
       this.zmiana();
     } catch (e) {
@@ -127,7 +127,7 @@ export class Gra {
   zglos(token) {
     const g = this.gracz(token);
     if (!g || this.pauza || this.faza !== 'gra' || this.runda.odpadli.includes(g.id)) return false;
-    const r = this.runda; r.minelo = this.minelo; r.stawka = Math.round(punktyPo(r.minelo, this.czasy.utwor) * r.mod.mnoznik / 5) * 5; r.odpowiada = g.id; g.stat.zgloszenia++;
+    const r = this.runda; r.minelo = this.minelo; r.stawka = Math.round(punktyPo(r.minelo, this.czasy.utwor) * r.mod.mnoznik / 5) * 5; r.odpowiada = g.id; r.plamy = 0; r.plamaDo = 0; g.stat.zgloszenia++;
     this.faza = 'odpowiedz'; this.zegar(this.czasy.odpowiedz, () => this.odpowiedz(token, -1)); this.zmiana(); return true;
   }
   odpowiedz(token, nr) {
@@ -246,8 +246,17 @@ export class Gra {
   rzut(token, co, w) {
     const g = this.gracz(token), cel = this.gracze.find((x) => x.id === w), teraz = Date.now();
     if (!g || g.id === w || !RZUTY.includes(co) || !(cel || w === 'baltazar') || (this.pauza && !this.polnoc) || teraz - (g.stat.rzucone || 0) < this.czasy.rzut) return null;
+    // W trakcie piosenki pomidor jest bronią: jeden na osobę, tylko w zgadującego, i zasłania mu odpowiedzi.
+    let zaslania = 0; const r = this.runda;
+    if (co === 'pomidor' && !this.polnoc && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(this.faza)) {
+      if (this.faza !== 'odpowiedz' || r.odpowiada !== w || r.pomidory.includes(g.id)) return null;
+      r.pomidory.push(g.id);
+      // Najwyżej dwie plamy na jedną odpowiedź, nie naraz i nie w ostatniej chwili, żeby dało się jeszcze trafić.
+      if (r.plamy < 2 && teraz >= r.plamaDo && this.koniecFazy - teraz > this.czasy.plama * 1.6) { zaslania = this.czasy.plama; r.plamy++; r.plamaDo = teraz + zaslania; }
+      this.zmiana();
+    }
     g.stat.rzucone = teraz; g.stat.rzuty++; if (cel) { if (co === 'serce') cel.stat.serca++; else if (co !== 'konfetti') cel.stat.oberwal++; }
-    return { typ: 'rzut', od: g.id, kto: g.nick, w, co };
+    return { typ: 'rzut', od: g.id, kto: g.nick, w, co, zaslania };
   }
   // ---- północ: na pięć minut przed Nowym Rokiem gra staje, potem fajerwerki i życzenia ----
   ustawPolnoc(kiedy, proba = false) { this.oPolnocy = kiedy; this.proba = proba; this.tykaj(); }
@@ -298,7 +307,7 @@ export class Gra {
       zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),
       runda: r && {
-        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, odpadli: r.odpadli, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,
+        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, odpadli: r.odpadli, pomidory: r.pomidory, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, mod: r.mod, lup: r.lup,
         opcje: this.faza === 'odpowiedz' || jawne ? r.opcje : null,
         ...(dlaTv ? { audio: r.audio } : {}),
         ...(jawne ? { poprawna: r.poprawna, trafil: r.trafil, wykonawca: r.utwor.w, tytul: r.utwor.t, okladka: r.okladka } : {}),

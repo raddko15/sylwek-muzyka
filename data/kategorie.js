@@ -217,5 +217,294 @@ Fanatic: Czarownica; Ale ale Aleksandra
   { id: 'koledy', nazwa: 'Kolędy i święta', ikona: '🎄', utwory: a('Wham! Last Christmas,Mariah Carey All I Want for Christmas Is You,Chris Rea Driving Home for Christmas,José Feliciano Feliz Navidad,Shakin\' Stevens Merry Christmas Everyone,Bobby Helms Jingle Bell Rock,Brenda Lee Rockin\' Around the Christmas Tree,Michael Bublé It\'s Beginning to Look a Lot like Christmas,Dean Martin Let It Snow,Frank Sinatra Jingle Bells,Band Aid Do They Know It\'s Christmas,John Lennon Happy Xmas,Paul McCartney Wonderful Christmastime,Kelly Clarkson Underneath the Tree,Ariana Grande Santa Tell Me,Elton John Step into Christmas,Bing Crosby White Christmas,Sia Snowman,Boney M Mary\'s Boy Child,Margaret Coraz bliżej święta,Krzysztof Krawczyk Dzisiaj w Betlejem,Sanah Lulajże Jezuniu,Golec uOrkiestra Pójdźmy wszyscy do stajenki,Arka Noego Przybieżeli do Betlejem,Mazowsze Bóg się rodzi,Mazowsze Wśród nocnej ciszy,Ryszard Rynkowski Cicha noc,Ryszard Rynkowski Gdy się Chrystus rodzi,Krzysztof Krawczyk Anioł pasterzom mówił,Zbigniew Preisner Kolęda dla nieobecnych,Czerwone Gitary Dzień jeden w roku') },
   { id: 'swiat-hity', nazwa: 'Światowe hity', ikona: '🌍', wykonawcy: a('Ed Sheeran,The Weeknd,Bruno Mars,Coldplay,Maroon 5,Imagine Dragons,Justin Bieber,Harry Styles,Justin Timberlake,OneRepublic,Pharrell Williams,David Guetta,Avicii,*Adele,*Lady Gaga,*Rihanna,*Beyoncé,*Katy Perry,*Taylor Swift,*Dua Lipa,*Shakira,*Miley Cyrus,*Sia,*Billie Eilish,*P!nk') },
   { id: 'swiat-80-90', nazwa: 'Zagraniczne lata 80. i 90.', ikona: '🪩', wykonawcy: a('a-ha,Queen,Michael Jackson,Modern Talking,Depeche Mode,Bon Jovi,Europe,Guns N\' Roses,George Michael,Duran Duran,Backstreet Boys,Haddaway,Eiffel 65,Scatman John,Dr. Alban,Rick Astley,Nirvana,Pet Shop Boys,*Madonna,*Whitney Houston,*Cyndi Lauper,*Tina Turner,*Spice Girls,*Britney Spears,*Ace of Base,*Aqua,*Roxette,*Céline Dion,*Sandra,*C.C. Catch') },
+  { id: 'imprezowe', nazwa: 'Imprezowe klasyki', ikona: '🎉', utwory: hity(`
+Los del Rio: Macarena
+Village People: Y.M.C.A.; In the Navy
+PSY: Gangnam Style; Gentleman
+LMFAO: Party Rock Anthem; Sexy and I Know It
+Pitbull: Timber; Give Me Everything; Fireball; Don't Stop the Party
+Gloria Gaynor: I Will Survive
+Boney M.: Daddy Cool; Rasputin; Rivers of Babylon; Ma Baker; Sunny
+Lou Bega: Mambo No. 5
+O-Zone: Dragostea Din Tei
+Ricky Martin: Livin' la Vida Loca; Maria; La Copa de la Vida
+Baha Men: Who Let the Dogs Out
+Tom Jones: Sex Bomb
+Kool & The Gang: Celebration; Get Down On It
+Earth, Wind & Fire: September; Boogie Wonderland
+Bee Gees: Stayin' Alive; Night Fever; You Should Be Dancing
+The Black Eyed Peas: I Gotta Feeling; Pump It; Let's Get It Started
+Mark Ronson: Uptown Funk
+Vengaboys: Boom, Boom, Boom, Boom!!; We Like to Party; We're Going to Ibiza
+Right Said Fred: I'm Too Sexy
+Europe: The Final Countdown
+Queen: Don't Stop Me Now; We Will Rock You; Crazy Little Thing Called Love
+Bellini: Samba de Janeiro
+Chumbawamba: Tubthumping
+House of Pain: Jump Around
+*ABBA: Happy New Year; Dancing Queen; Mamma Mia; Gimme! Gimme! Gimme!; Waterloo; Super Trouper; Voulez-Vous; Money, Money, Money
+*Las Ketchup: The Ketchup Song
+*The Weather Girls: It's Raining Men
+*Cyndi Lauper: Girls Just Want to Have Fun
+*Donna Summer: Hot Stuff; Bad Girls; Last Dance
+*Sister Sledge: We Are Family
+`) },
+  { id: 'rock-metal', nazwa: 'Zagraniczny rock i metal', ikona: '🤘', utwory: hity(`
+Metallica: Nothing Else Matters; Enter Sandman; The Unforgiven; One; Master of Puppets; Whiskey In The Jar
+AC/DC: Highway to Hell; Thunderstruck; Back In Black; T.N.T.; You Shook Me All Night Long
+Linkin Park: In the End; Numb; What I've Done; Crawling; One Step Closer; Faint
+Red Hot Chili Peppers: Californication; Otherside; Can't Stop; Under the Bridge; Scar Tissue; Snow
+System of a Down: Chop Suey!; Toxicity; B.Y.O.B.; Aerials; Lonely Day
+Rammstein: Du hast; Sonne; Ich will; Amerika; Engel; Deutschland
+Nirvana: Smells Like Teen Spirit; Come As You Are; Lithium; Heart-Shaped Box
+Guns N' Roses: Sweet Child O' Mine; November Rain; Paradise City; Welcome To The Jungle; Knockin' On Heaven's Door
+Deep Purple: Smoke on the Water; Highway Star; Child in Time
+Led Zeppelin: Stairway to Heaven; Whole Lotta Love; Immigrant Song; Kashmir
+Pink Floyd: Another Brick in the Wall; Wish You Were Here; Money; Time
+The Rolling Stones: Paint It, Black; Satisfaction; (I Can't Get No) Satisfaction; Angie; Start Me Up
+The Police: Every Breath You Take; Roxanne; Message In A Bottle
+U2: With Or Without You; One; Beautiful Day; I Still Haven't Found What I'm Looking For; Sunday Bloody Sunday
+Scorpions: Wind Of Change; Still Loving You; Rock You Like a Hurricane
+Iron Maiden: Fear of the Dark; The Number of the Beast; The Trooper; Run to the Hills
+Black Sabbath: Paranoid; Iron Man
+Kiss: I Was Made For Lovin' You; Rock And Roll All Nite
+Green Day: Boulevard of Broken Dreams; Basket Case; American Idiot; Wake Me up When September Ends
+The Offspring: Pretty Fly; Self Esteem; The Kids Aren't Alright; Why Don't You Get a Job
+Foo Fighters: Everlong; The Pretender; Best of You; Learn to Fly
+Muse: Uprising; Supermassive Black Hole; Starlight; Hysteria
+The White Stripes: Seven Nation Army
+Arctic Monkeys: Do I Wanna Know?; I Wanna Be Yours; R U Mine?
+Limp Bizkit: Rollin'; Break Stuff; Behind Blue Eyes; My Way
+Papa Roach: Last Resort
+Aerosmith: Dream On; Cryin'; Crazy; Walk This Way
+Depeche Mode: Enjoy the Silence; Personal Jesus
+Bon Jovi: Livin' On A Prayer; It's My Life; Always; You Give Love A Bad Name
+Radiohead: Creep; Karma Police; No Surprises
+Oasis: Wonderwall; Don't Look Back in Anger; Champagne Supernova
+*The Cranberries: Zombie; Linger; Ode To My Family
+*Evanescence: Bring Me To Life; My Immortal; Going Under
+*Paramore: Misery Business; Decode; Still into You
+*Joan Jett & the Blackhearts: I Love Rock 'N Roll
+*Alanis Morissette: Ironic; You Oughta Know; Hand in My Pocket
+*Nightwish: Nemo; Wish I Had an Angel
+`) },
+  { id: 'dance-90', nazwa: 'Dyskoteka lat 90.', ikona: '💿', utwory: hity(`
+Haddaway: What Is Love; Life; Rock My Heart
+Dr. Alban: It's My Life; Sing Hallelujah; No Coke; Look Who's Talking
+Eiffel 65: Blue; Move Your Body; Too Much of Heaven
+Scatman John: Scatman; Scatman's World
+Snap!: Rhythm Is a Dancer; The Power; Exterminate
+2 Unlimited: No Limit; Get Ready for This; Twilight Zone; Tribal Dance
+Culture Beat: Mr. Vain; Got to Get It; Anything
+Captain Jack: Captain Jack; Drill Instructor
+Captain Hollywood Project: More and More; Only With You
+Fun Factory: Close to You; Celebration; Doh Wah Diddy
+Gigi D'Agostino: L'Amour Toujours; Bla Bla Bla; The Riddle; Another Way
+Darude: Sandstorm; Feel the Beat
+ATB: 9 PM; Till I Come; Don't Stop!; Ecstasy
+Robert Miles: Children; Fable; One and One
+Faithless: Insomnia; God Is a DJ; We Come 1
+Daft Punk: Around the World; One More Time; Da Funk; Harder, Better, Faster, Stronger
+Scooter: How Much Is The Fish?; Maria; Hyper Hyper; Nessaja; Move Your Ass!; Fire
+Mr. President: Coco Jamboo; Up'n Away; Jojo Action
+E-Rotic: Max Don't Have Sex With Your Ex; Fred Come to Bed
+East 17: House Of Love; It's Alright; Stay Another Day
+Rednex: Cotton Eye Joe; Old Pop in an Oak; Wish You Were Here
+Ice MC: Think About the Way; It's a Rainy Day
+The Prodigy: Firestarter; Breathe; No Good
+Fatboy Slim: The Rockafeller Skank; Praise You; Right Here, Right Now
+Alice Deejay: Better Off Alone; Back in My Life
+*Corona: The Rhythm of the Night; Baby Baby; Try Me Out
+*La Bouche: Be My Lover; Sweet Dreams
+*Whigfield: Saturday Night; Another Day; Think of You
+*Gala: Freed From Desire; Let a Boy Cry; Come into My Life
+Real McCoy: Another Night; Run Away
+Masterboy: Feel the Heat of the Night; Generation of Love
+*Robin S: Show Me Love
+*Crystal Waters: Gypsy Woman; 100% Pure Love
+*Ace of Base: All That She Wants; Happy Nation; The Sign; Beautiful Life; Cruel Summer
+*Aqua: Barbie Girl; Doctor Jones; Cartoon Heroes; Turn Back Time
+`) },
+  { id: 'swiat-2000', nazwa: 'Zagraniczne lata 2000.', ikona: '📀', utwory: hity(`
+Nelly: Dilemma; Hot In Herre; Just A Dream
+Usher: Yeah!; DJ Got Us Fallin' in Love; Burn
+Enrique Iglesias: Hero; Bailamos; Tired Of Being Sorry; Be With You
+Robbie Williams: Feel; Rock DJ; Angels; Supreme; Millennium
+Blue: One Love; All Rise; Breathe Easy
+Westlife: Uptown Girl; My Love; Swear It Again
+Craig David: 7 Days; Walking Away; Fill Me In
+James Blunt: You're Beautiful; Goodbye My Lover; 1973; Same Mistake
+Gnarls Barkley: Crazy
+Crazy Town: Butterfly
+Nickelback: How You Remind Me; Photograph; Rockstar; Someday
+Sean Paul: Get Busy; Temperature; Gimme the Light
+Timbaland: Apologize; The Way I Are; Give It To Me
+Akon: Lonely; Smack That; Right Now (Na Na Na); Don't Matter
+Michel Teló: Ai Se Eu Te Pego
+Bob Sinclar: World, Hold On; Love Generation; Rock This Party
+Eric Prydz: Call on Me; Pjanoo
+Benny Benassi: Satisfaction
+Modjo: Lady
+Global Deejays: The Sound of San Francisco
+Flo Rida: Low; Right Round; Whistle; Good Feeling
+The Killers: Mr. Brightside; Somebody Told Me; Human
+Franz Ferdinand: Take Me Out; Do You Want To
+Kaiser Chiefs: Ruby; I Predict a Riot
+Snow Patrol: Chasing Cars
+Mika: Relax, Take It Easy; Grace Kelly; Lollipop
+*Britney Spears: Toxic; Oops!...I Did It Again; Womanizer; Everytime; Gimme More; I'm a Slave 4 U
+*Christina Aguilera: Dirrty; Beautiful; Fighter; Candyman; Hurt
+*Jennifer Lopez: Jenny from the Block; Let's Get Loud; On The Floor; If You Had My Love
+*Shakira: Whenever, Wherever; Hips Don't Lie; Objection; Underneath Your Clothes
+*Avril Lavigne: Complicated; Sk8er Boi; Girlfriend; I'm with You; My Happy Ending
+*Nelly Furtado: Maneater; Say It Right; I'm Like a Bird; Promiscuous; All Good Things
+*Kylie Minogue: Can't Get You out of My Head; In Your Eyes; Slow
+*Dido: White Flag; Thank You; Life for Rent
+*Sugababes: Push The Button; Hole In The Head; About You Now
+*The Pussycat Dolls: Don't Cha; Buttons; When I Grow Up; Stickwitu
+*t.A.T.u.: All The Things She Said; Not Gonna Get Us
+*Fergie: Big Girls Don't Cry; Glamorous; London Bridge
+*Gwen Stefani: Hollaback Girl; The Sweet Escape; What You Waiting For?
+*Anastacia: I'm Outta Love; Left Outside Alone; Sick and Tired; Paid My Dues
+*Alicia Keys: Fallin'; No One; If I Ain't Got You
+*Amy Winehouse: Rehab; Back To Black; You Know I'm No Good; Valerie
+*Destiny's Child: Survivor; Say My Name; Bootylicious; Independent Women
+*Duffy: Mercy; Warwick Avenue
+*Inna: Hot; Sun Is Up; Amazing
+*Cascada: Everytime We Touch; Evacuate the Dancefloor
+*Alexandra Stan: Mr. Saxobeat
+`) },
+  { id: 'swiat-rap', nazwa: 'Zagraniczny rap', ikona: '💵', utwory: hity(`
+Eminem: Lose Yourself; Without Me; The Real Slim Shady; Stan; Mockingbird; Love The Way You Lie; Not Afraid
+50 Cent: In Da Club; Candy Shop; P.I.M.P.; 21 Questions; Just A Lil Bit
+2Pac: Changes; California Love; Hit 'Em Up; Dear Mama; All Eyez On Me
+The Notorious B.I.G.: Juicy; Hypnotize; Big Poppa; Mo Money Mo Problems
+Dr. Dre: Still D.R.E.; The Next Episode; Forgot About Dre
+Snoop Dogg: Drop It Like It's Hot; Beautiful; Who Am I; Gin and Juice; Sweat
+Coolio: Gangsta's Paradise; Fantastic Voyage
+Kanye West: Stronger; Gold Digger; Heartless; POWER
+JAY-Z: 99 Problems; Hard Knock Life; Empire State Of Mind; Big Pimpin'
+Drake: Hotline Bling; God's Plan; One Dance; In My Feelings; Started From the Bottom
+Kendrick Lamar: HUMBLE.; Not Like Us; Swimming Pools; DNA.; Alright
+Travis Scott: SICKO MODE; goosebumps; FE!N; HIGHEST IN THE ROOM
+Post Malone: rockstar; Circles; Congratulations; Better Now; White Iverson
+Macklemore & Ryan Lewis: Thrift Shop; Can't Hold Us; Downtown
+OutKast: Hey Ya!; Ms. Jackson; The Way You Move
+Outkast: Hey Ya!; Ms. Jackson; The Way You Move
+Cypress Hill: Insane in the Brain; Hits from the Bong; How I Could Just Kill a Man
+Run-D.M.C.: It's Like That; Walk This Way; It's Tricky
+RUN DMC: It's Like That; Walk This Way; It's Tricky
+MC Hammer: U Can't Touch This
+Vanilla Ice: Ice Ice Baby
+Beastie Boys: Sabotage; Intergalactic; No Sleep Till Brooklyn; Fight For Your Right
+DMX: X Gon' Give It To Ya; Party Up; Ruff Ryders' Anthem
+Wiz Khalifa: See You Again; Black and Yellow; We Dem Boyz
+Will Smith: Gettin' Jiggy Wit It; Miami; Men In Black
+Bomfunk MC's: Freestyler; B-Boys & Flygirls
+Lil Nas X: Old Town Road; INDUSTRY BABY; MONTERO; THATS WHAT I WANT
+Fugees: Killing Me Softly; Ready or Not; Fu-Gee-La
+Wu-Tang Clan: C.R.E.A.M.; Protect Ya Neck; Gravel Pit
+Desiigner: Panda
+Juice WRLD: Lucid Dreams; All Girls Are The Same
+XXXTENTACION: SAD!; Moonlight; Jocelyn Flores
+Ja Rule: Always On Time; Livin' It Up
+*Missy Elliott: Work It; Get Ur Freak On; Lose Control
+*Nicki Minaj: Super Bass; Starships; Anaconda
+*Cardi B: Bodak Yellow; I Like It; WAP; Up
+*Doja Cat: Say So; Woman; Paint The Town Red; Kiss Me More; Streets
+*Iggy Azalea: Fancy; Black Widow
+*Salt-N-Pepa: Push It; Shoop; Let's Talk About Sex
+`) },
+  { id: 'latino', nazwa: 'Latino i wakacje', ikona: '🌴', utwory: hity(`
+Luis Fonsi: Despacito; Échame La Culpa; No Me Doy Por Vencido
+J Balvin: Mi Gente; Ginza; Ay Vamos; Reggaeton; X
+Daddy Yankee: Gasolina; Con Calma; Dura; Limbo; Lo Que Pasó, Pasó; Rompe
+Don Omar: Danza Kuduro; Dale Don Dale; Taboo
+Enrique Iglesias: Bailando; Súbeme La Radio; Duele El Corazon; El Perdón
+Ricky Martin: Livin' la Vida Loca; Maria; La Mordidita; Vente Pa' Ca; La Copa de la Vida
+Nicky Jam: X; El Perdón; El Amante; Hasta el Amanecer
+Alvaro Soler: Sofia; El Mismo Sol; La Cintura; Loca; Magia
+Bad Bunny: DtMF; Tití Me Preguntó; Me Porto Bonito; Dakiti; Moscow Mule
+Maluma: Hawái; Felices los 4; Corazón; Mala Mía
+Ozuna: Taki Taki; Baila Baila Baila; Caramelo
+Santana: Maria Maria; Smooth; Oye Como Va; Corazón Espinado; Black Magic Woman
+Gipsy Kings: Bamboléo; Volare; Djobi Djoba; Baila Me
+Los del Rio: Macarena
+Los Lobos: La Bamba
+Buena Vista Social Club: Chan Chan; Candela
+Marc Anthony: Vivir Mi Vida; I Need to Know
+Juanes: La Camisa Negra; A Dios Le Pido; Me Enamora
+Carlos Vives: La Bicicleta; La Gota Fría
+Wisin: Adrenalina; Escápate Conmigo
+Sebastian Yatra: Robarte un Beso; Traicionera; Tacones Rojos
+Manu Chao: Me Gustas Tu; Clandestino; Bongo Bong
+Michel Teló: Ai Se Eu Te Pego
+Gusttavo Lima: Balada
+Lou Bega: Mambo No. 5
+Bellini: Samba de Janeiro
+Sergio Mendes: Mas Que Nada
+Pitbull: Hotel Room Service; I Know You Want Me; Fireball
+Toto Cutugno: L'Italiano
+Al Bano: Felicità
+Ricchi E Poveri: Sarà perché ti amo; Mamma Maria; Voulez vous danser
+Drupi: Sereno è; Piccola e fragile
+Eros Ramazzotti: Se bastasse una canzone; Più bella cosa; Cose della vita
+*Shakira: Waka Waka; La Tortura; Loca; Rabiosa; Chantaje; La Bicicleta
+*Kaoma: Lambada
+*Karol G: TQG; Provenza; Tusa; BICHOTA; Si Antes Te Hubiera Conocido
+*KAROL G: TQG; PROVENZA; Tusa; BICHOTA; Si Antes Te Hubiera Conocido
+*Becky G: Mayores; Shower; Sin Pijama
+*ROSALÍA: DESPECHÁ; MALAMENTE; Con altura
+*Las Ketchup: The Ketchup Song
+*Gloria Estefan: Conga; Mi Tierra; Oye
+*Laura Pausini: La solitudine; Strani amori; Non c'è
+*Sabrina: Boys
+`) },
+  { id: 'zwierzeta', nazwa: 'Zwierzęta w tytule', ikona: '🐾', utwory: hity(`
+Survivor: Eye of the Tiger
+Baha Men: Who Let the Dogs Out
+Ylvis: The Fox
+Duran Duran: Hungry Like The Wolf
+Queen: Cool Cat
+The Beatles: Blackbird; Octopus's Garden; I Am The Walrus; Hey Bulldog
+Bob Marley & The Wailers: Buffalo Soldier; Three Little Birds
+Kult: Baranek
+Top One: Biały miś
+Ralph Kaminski: Tygrys
+Desiigner: Panda
+Metallica: Of Wolf and Man
+The Tokens: The Lion Sleeps Tonight
+Tight Fit: The Lion Sleeps Tonight
+The Rolling Stones: Wild Horses
+George Michael: Monkey
+Elvis Presley: Hound Dog
+America: A Horse with No Name
+Elton John: Crocodile Rock
+Prince: When Doves Cry
+Zbigniew Wodecki: Pszczółka Maja
+Bedoes: Delfin
+Mata: Papuga
+Crazy Town: Butterfly
+Def Leppard: Animal
+Maroon 5: Animals
+Martin Garrix: Animals
+Steve Miller Band: Fly Like an Eagle
+Pearl Jam: Rats
+*Selena Gomez: Wolves
+Ozzy Osbourne: Bark at the Moon
+Imagine Dragons: Wolves
+Tom Jones: What's New Pussycat?
+The Cure: The Lovecats
+*Katy Perry: Roar; Peacock
+*Mariah Carey: Butterfly
+*Shakira: She Wolf
+*Daria Zawiałow: Kundel bury
+*Young Leosia: Rok tygrysa
+*Urszula: Konik na biegunach
+*Maanam: Cykady na Cykladach
+*Nelly Furtado: I'm Like a Bird
+*Billie Eilish: BIRDS OF A FEATHER
+*ABBA: Eagle; Tiger
+`) },
   { id: 'filmy-bajki', nazwa: 'Filmy i bajki', ikona: '🎬', utwory: a('Céline Dion My Heart Will Go On,Survivor Eye of the Tiger,Ray Parker Jr. Ghostbusters,Whitney Houston I Will Always Love You,Berlin Take My Breath Away,Kenny Loggins Footloose,Kenny Loggins Danger Zone,Bill Medley The Time of My Life,Irene Cara Flashdance What a Feeling,Smash Mouth All Star,Lady Gaga Shallow,Adele Skyfall,Idina Menzel Let It Go,Elton John Can You Feel the Love Tonight,Elton John Circle of Life,Bee Gees Stayin\' Alive,John Travolta You\'re the One That I Want,Huey Lewis & The News The Power of Love,Eminem Lose Yourself,Aerosmith I Don\'t Want to Miss a Thing,Seal Kiss from a Rose,Coolio Gangsta\'s Paradise,Will Smith Men in Black,Roy Orbison Oh Pretty Woman,The Righteous Brothers Unchained Melody,Pharrell Williams Happy,Bryan Adams Everything I Do,Randy Newman You\'ve Got a Friend in Me,Simple Minds Don\'t You Forget About Me,Chuck Berry You Never Can Tell,Edyta Górniak Kolorowy wiatr,Wiz Khalifa See You Again') },
 ];

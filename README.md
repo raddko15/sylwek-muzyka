@@ -66,6 +66,12 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 
 „Pauza” → „Zacznij od nowa”, na TV albo na telefonie osoby prowadzącej stolik. Wracacie do poczekalni w tym samym składzie, punkty się zerują, wygrane stroje zostają.
 
+## Dołączanie w trakcie, pomidory i sceny
+
+- „Kod QR” na TV pokazuje kod w dowolnym momencie gry i nie zatrzymuje jej. Kto wyszedł, wraca z punktami: wystarczy otworzyć stronę albo zeskanować kod i wybrać swoje imię.
+- W trakcie piosenki pomidorem rzuca się tylko w zgadującego: zasłania mu odpowiedzi na 2,5 sekundy. Jeden rzut na osobę na piosenkę, najwyżej dwie plamy na odpowiedź.
+- Tło na TV zależy od kategorii (`public/sceny.js`). Nowe kategorie dopisuje się w `data/kategorie.js`, a potem `npm run katalog -- identyfikator`.
+
 ## Głos Baltazara
 
 Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący tylko pisze, żeby nie zagłuszać zagadki. Wyjątkiem jest komentarz po pudle, na przyciszonej muzyce.

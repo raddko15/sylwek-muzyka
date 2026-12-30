@@ -82,10 +82,13 @@ test('czyszczenie tytułów', () => {
   assert.equal(cleanTitle('Umbrella (feat. JAY-Z) - Radio Edit'), 'Umbrella');
   assert.equal(cleanTitle("Don't You (Forget About Me)"), "Don't You (Forget About Me)");
 });
+test('każda kategoria: dość piosenek i własna scena na TV', () => {
+  const zr = readFileSync(new URL('../public/sceny.js', import.meta.url), 'utf8'); for (const k of new Muzyka().kategorie) { assert.ok(k.ile >= 30, k.nazwa); assert.match(zr, new RegExp(`'?${k.id}'?: '\\w+'`), k.nazwa); }
+});
 test('losowanie nigdy nie zawodzi, a kategorie wypadają po równo', async () => {
   const m = new Muzyka(); m.pobierz = async () => ({}); const ile = {}; const ids = m.kategorie.map((k) => k.id);
   for (let i = 0; i < 5000; i++) { const k = (await m.losuj(ids)).kategoria.id; ile[k] = (ile[k] || 0) + 1; }
-  for (const id of ids) assert.ok(ile[id] > 380 && ile[id] < 620, id + ' ' + ile[id]);
+  const sr = 5000 / ids.length; for (const id of ids) assert.ok(ile[id] > sr * 0.7 && ile[id] < sr * 1.3, id + ' ' + ile[id]);
 });
 test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dymku', () => {
   for (const [pula, l] of Object.entries(TEKSTY)) {
@@ -204,6 +207,13 @@ test('północ zatrzymuje grę, składa każdemu inne życzenia i oddaje grę w 
 });
 test('północ w poczekalni nie psuje startu gry', async () => {
   const { gra } = nowa(1, { przedPolnoca: 60 }); gra.ustawPolnoc(Date.now(), true); assert.equal(gra.polnoc.etap, 'po'); gra.start(); assert.equal(gra.faza, 'lobby'); gra.koniecPolnocy(); gra.start(); assert.equal(gra.faza, 'losowanie'); await doGry(gra); gra.stop();
+});
+test('pomidor w trakcie piosenki: tylko w zgadującego, jeden na osobę, najwyżej dwie plamy i nie naraz', async () => {
+  const { gra, g } = nowa(5, { rzut: 0, odpowiedz: 3000, plama: 60 }); gra.start(); await doGry(gra); const [a, b, c, d, e] = g;
+  assert.equal(gra.rzut(b.token, 'pomidor', a.id), null); assert.ok(gra.rzut(b.token, 'kapec', a.id)); gra.zglos(a.token);
+  assert.equal(gra.rzut(b.token, 'pomidor', c.id), null); assert.equal(gra.rzut(b.token, 'pomidor', a.id).zaslania, 60); assert.equal(gra.rzut(b.token, 'pomidor', a.id), null);
+  assert.equal(gra.rzut(c.token, 'pomidor', a.id).zaslania, 0); await spij(70); assert.equal(gra.rzut(d.token, 'pomidor', a.id).zaslania, 60); await spij(70); assert.equal(gra.rzut(e.token, 'pomidor', a.id).zaslania, 0);
+  assert.deepEqual(gra.stan().runda.pomidory, [b.id, c.id, d.id, e.id]); gra.stop();
 });
 test('rzuty: limit, cele i statystyki', async () => {
   const { gra, g } = nowa(2, { rzut: 30 }); const [a, b] = g; assert.equal(gra.rzut(a.token, 'pomidor', a.id), null); assert.equal(gra.rzut(a.token, 'cegla', b.id), null); assert.equal(gra.rzut('obcy', 'serce', b.id), null); assert.equal(gra.rzut(a.token, 'serce', 'nikt'), null);

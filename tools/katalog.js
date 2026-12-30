@@ -1,5 +1,6 @@
 // Buduje data/katalog.json z Deezera. Uruchom ponownie po zmianie data/kategorie.js: npm run katalog
-import { writeFile } from 'node:fs/promises';
+// Tylko wybrane kategorie, reszta bez zmian: npm run katalog -- latino swiat-rap
+import { readFile, writeFile } from 'node:fs/promises';
 import { KATEGORIE } from '../data/kategorie.js';
 import { cleanTitle, isBadVersion, norm } from '../server/titles.js';
 
@@ -62,13 +63,16 @@ async function utwor(q) {
   if (!hit) { uwagi.push(`brak utworu: ${q} (było: ${r[0] ? r[0].artist.name + ' – ' + r[0].title : 'nic'})`); return []; }
   return [hit];
 }
+const PLIK = new URL('../data/katalog.json', import.meta.url), tylko = process.argv.slice(2);
+const stare = tylko.length ? JSON.parse(await readFile(PLIK)) : [];
 const kat = await Promise.all(KATEGORIE.map(async (k) => {
+  if (tylko.length && !tylko.includes(k.id)) return stare.find((x) => x.id === k.id);
   const lista = k.wykonawcy
     ? (await Promise.all(k.wykonawcy.map(async (r) => { const f = r.startsWith('*'); return (await artysta(r.replace('*', ''))).map((t) => wpis(t, f)); }))).flat()
     : (await Promise.all(k.utwory.map(async (q) => q.w ? hit(q) : (await utwor(q)).map((t) => wpis(t, false))))).flat();
   const ids = new Set(); const ok = lista.filter((u) => { const n = norm(u.w + u.t); return !ids.has(n) && ids.add(n); });
   return { id: k.id, nazwa: k.nazwa, ikona: k.ikona, utwory: ok };
 }));
-await writeFile(new URL('../data/katalog.json', import.meta.url), JSON.stringify(kat, null, 0).replaceAll('{"id":', '\n{"id":'));
+await writeFile(PLIK, JSON.stringify(kat, null, 0).replaceAll('{"id":', '\n{"id":'));
 for (const k of kat) console.log(k.nazwa, k.utwory.length);
 console.log('Pominięte:', uwagi.join(' | '));
