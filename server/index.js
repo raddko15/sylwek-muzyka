@@ -98,7 +98,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'pomin' && ja && gra.mozeDalej(ja)) return gra.pomin();
     if (!ws.tv && !(ja && gra.lider === ja)) return; // dalej tylko TV i lider
     if (m.typ === 'ustaw') gra.ustaw(m); if (m.typ === 'steruj') gra.steruj(m);
-    if (m.typ === 'start') gra.start();
+    if (m.typ === 'start' && gra.mozeStart(ja, ws.tv)) gra.start();
     if (m.typ === 'pomin') gra.pomin();
     if (m.typ === 'koniecPolnocy') gra.koniecPolnocy();
     if (m.typ === 'probaPolnocy' && gra.faza === 'lobby' && !gra.polnoc) gra.ustawPolnoc(Date.now() + 25000, true);

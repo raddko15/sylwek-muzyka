@@ -37,6 +37,9 @@ export class Gra {
   // ---- gracze ----
   gracz(token) { return this.gracze.find((g) => g.token === token); }
   get polaczeni() { return this.gracze.filter((g) => g.online); }
+  // Gdy jest admin, tylko on zaczyna grę. Gdyby go nie było (padł telefon), awaryjnie zaczyna ekran TV.
+  get startuje() { return this.admini.length ? { kto: this.admini[0], jest: this.polaczeni.some((g) => this.admini.includes(g.nick)) } : null; }
+  mozeStart(g, tv) { const a = this.startuje; return !a || (g ? this.admini.includes(g.nick) : !!tv && !a.jest); }
   get lider() { return this.polaczeni.find((g) => this.admini.includes(g.nick)) || this.polaczeni[0] || null; }
   get tempo() { return [0.65, 1, 1.5][this.ster.tempo]; }
   wolno(id) { return !this.ster.wylaczone.includes(id); }
@@ -347,7 +350,7 @@ export class Gra {
     const r = this.runda; const jawne = ['wynik', 'koniec', 'bonus', 'gala'].includes(this.faza);
     return {
       typ: 'stan', imiona: this.imiona, faza: this.faza, nrRundy: this.nrRundy, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
-      lider: this.lider?.id || null, ster: this.ster, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, final: this.final, swinia: this.swinia && { u: this.swinia.u }, swinskie: this.swinskie, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
+      lider: this.lider?.id || null, startuje: this.startuje, ster: this.ster, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, final: this.final, swinia: this.swinia && { u: this.swinia.u }, swinskie: this.swinskie, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
       zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),
       runda: r && {

@@ -218,7 +218,7 @@ test('po odpowiedzi „Dalej” klika ten, kto zgadywał, a bez kliknięcia pios
   await doGry(gra); gra.zglos(g[2].token); gra.odpowiedz(g[2].token, 0); gra.wynik(null); assert.ok(gra.mozeDalej(g[2])); gra.pomin(); await doGry(gra); gra.wynik(null); assert.equal(gra.stan().runda.decyduje, null); assert.ok(ile() <= 1000); gra.stop();
 });
 test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają', async () => {
-  const { gra, g } = nowa(4); gra.admini = [g[2].nick]; assert.equal(gra.lider, g[2]); gra.polaczenie(g[2].token, false); assert.equal(gra.lider, g[0]); gra.polaczenie(g[2].token, true); assert.equal(gra.lider, g[2]);
+  const { gra, g } = nowa(4); gra.admini = [g[2].nick]; assert.equal(gra.lider, g[2]); assert.ok(gra.mozeStart(g[2])); assert.ok(!gra.mozeStart(g[0])); assert.ok(!gra.mozeStart(null, true)); gra.polaczenie(g[2].token, false); assert.ok(!gra.mozeStart(g[0])); assert.ok(gra.mozeStart(null, true)); assert.equal(gra.lider, g[0]); gra.polaczenie(g[2].token, true); assert.equal(gra.lider, g[2]);
   gra.steruj({ gadanie: 0, tempo: 2, glosnosc: 7, bonusy: 2, przelacz: 'nie-ma' }); assert.deepEqual(gra.ster, { gadanie: 0, glosnosc: 1, tempo: 2, wylaczone: [] }); assert.equal(gra.ustawienia.bonusy, 2);
   gra.steruj({ wszystkie: 'minigra' }); gra.nrRundy = 3; assert.equal(gra.wybierzMinigre(), null); gra.steruj({ przelacz: 'quiz' }); for (let i = 0; i < 30; i++) assert.equal(gra.wybierzMinigre().id, 'quiz');
   gra.steruj({ wszystkie: 'bonus' }); assert.equal(gra.utrudnienie(2).id, undefined); gra.steruj({ przelacz: 'turbo' }); for (let i = 0; i < 30; i++) assert.equal(gra.utrudnienie(2).id, 'turbo');

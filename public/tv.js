@@ -118,7 +118,7 @@ function rysuj() {
       ${s.blad ? `<p class="blad">${esc(s.blad)}</p>` : ''}
       <b>Kategorie</b><div class="kats ${s.kategorie.length > 17 ? 'duzo' : ''}">${s.kategorie.map((k) => `<button class="pastylka ${s.ustawienia.kategorie.includes(k.id) ? 'on' : ''}" data-kat="${k.id}">${k.ikona} ${esc(k.nazwa)}</button>${k.wlasna ? `<button class="iks" data-usunpl="${k.id}" aria-label="Usuń playlistę ${esc(k.nazwa)}">×</button>` : ''}`).join('')}<button class="pastylka dodaj" id="dodajPl">+ Własna playlista</button></div>
       <div class="rzad"><b>Gramy do</b>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">${c} pkt</button>`).join('')}</div><div class="rzad" style="margin-top:.8rem"><b>Bonusy</b>${['Bez', 'Normalnie', 'Dużo'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}
-      <button class="glowny" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>Start gry</button></div></div></div></div>`;
+      ${s.startuje ? `<b class="startuje">${s.startuje.jest ? `Grę zaczyna ${esc(s.startuje.kto)} na telefonie` : `Czekamy, aż dołączy ${esc(s.startuje.kto)}`}</b>` : ''}${s.startuje?.jest ? '' : `<button class="${s.startuje ? 'zwykly' : 'glowny'}" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>${s.startuje ? 'Start bez admina' : 'Start gry'}</button>`}</div></div></div></div>`;
   } else if (s.faza === 'losowanie') {
     h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}</div>`;
   } else if (s.faza === 'odliczanie') {

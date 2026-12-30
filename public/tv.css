@@ -88,3 +88,4 @@ body[data-scena] #kula{opacity:calc(var(--bas)*.6)}body[data-scena] .srodek>:is(
 
 /* leci piosenka: Baltazar tylko tańczy */
 .dymek{transition:opacity .3s}:is(.cicho,.pusto) .dymek{opacity:0}
+.startuje{color:var(--zloto);font-size:1.5rem;margin-right:.6rem}
