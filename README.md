@@ -62,6 +62,10 @@ Testy: `node test/gra3d.mjs [katalog] [bonus albo koniec]` i `node test/scena3d.
 
 Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że do północy zostało 40 sekund.
 
+## Gra od nowa
+
+„Pauza” → „Zacznij od nowa”, na TV albo na telefonie osoby prowadzącej stolik. Wracacie do poczekalni w tym samym składzie, punkty się zerują, wygrane stroje zostają.
+
 ## Głos Baltazara
 
 Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący tylko pisze, żeby nie zagłuszać zagadki. Wyjątkiem jest komentarz po pudle, na przyciszonej muzyce.

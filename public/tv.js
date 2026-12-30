@@ -162,7 +162,7 @@ function mowienie() {
 }
 function rysujPauze() {
   const pauza = s.pauza && !s.polnoc; $('#pauza').hidden = !pauza; $('#guzikPauzy').hidden = !!s.polnoc || ['lobby', 'koniec'].includes(s.faza); $('#proba').hidden = $('#guzikGlosu').hidden = s.faza !== 'lobby' || !!s.polnoc; $('#guzikPauzy').textContent = s.pauza ? 'Wznów' : 'Pauza';
-  if (pauza && !poprz.pauza) { audio().suspend(); $('#pauza').innerHTML = `<div class="pbors">${zwierz(PROWADZACY)}</div><div><h1>Pauza</h1><h2>${esc(baltazar.powiedz('pauza'))}</h2></div>`; }
+  if (pauza && !poprz.pauza) { audio().suspend(); $('#pauza').innerHTML = `<div class="pbors">${zwierz(PROWADZACY)}</div><div><h1>Pauza</h1><h2>${esc(baltazar.powiedz('pauza'))}</h2><div class="pguziki"><button class="glowny" id="wznow">Wznów</button><button class="zwykly" id="odNowa">Zacznij od nowa</button></div></div>`; }
   if (!pauza && poprz.pauza) audio().resume();
 }
 // Każdy tańczy co innego, co kilka sekund następuje zmiana, a czasem cała sala rusza tym samym krokiem.
@@ -327,7 +327,8 @@ document.addEventListener('click', (e) => {
   if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'dodajPl') otworzPlayliste(wyslij);
   if (b.id === 'guzikGlosu') { glos.przelacz(); napisGlosu(); b.blur(); }
   if (b.id === 'proba') { wyslij('probaPolnocy'); b.blur(); } if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
-  if (b.id === 'guzikPauzy') { wyslij('pauza'); b.blur(); }
+  if (b.id === 'odNowa') { if (b.dataset.pewne) wyslij('lobby'); else { b.dataset.pewne = '1'; b.textContent = 'Na pewno? Punkty przepadną'; setTimeout(() => { delete b.dataset.pewne; b.textContent = 'Zacznij od nowa'; }, 4000); } }
+  if (b.id === 'guzikPauzy' || b.id === 'wznow') { wyslij('pauza'); b.blur(); }
   if (b.id === 'start') wyslij('start'); if (b.id === 'lobby') wyslij('lobby');
   if (b.id === 'qr' && adresy.length > 1) { nrAdresu = (nrAdresu + 1) % adresy.length; rysuj(); }
 });

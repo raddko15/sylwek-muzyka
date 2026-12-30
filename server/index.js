@@ -102,7 +102,7 @@ wss.on('connection', (ws) => {
     if (m.typ === 'dodajPlayliste') gra.playlista(String(m.id)).then((k) => wyslij(ws, { typ: 'playlisty', ...(k.blad ? k : { dodana: k }) })).catch((e) => wyslij(ws, { typ: 'playlisty', blad: bladSieci(e) }));
     if (m.typ === 'usunPlayliste') gra.usunPlayliste(m.id);
     if (m.typ === 'pauza' && !gra.polnoc) gra.pauza ? gra.wznow() : gra.zapauzuj();
-    if (m.typ === 'lobby') gra.doLobby();
+    if (m.typ === 'lobby' && !gra.polnoc) gra.doLobby();
     if (m.typ === 'usun' && ws.tv) {
       const g = gra.gracze.find((x) => x.id === m.id); if (!g) return;
       gra.usun(g.id); for (const c of klienci) if (c.token === g.token) { c.token = null; wyslij(c, { typ: 'ja', gracz: null }); }

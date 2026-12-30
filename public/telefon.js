@@ -76,7 +76,7 @@ const klucz = () => (s?.polnoc?.etap || '') + s?.faza + (s?.bonus?.etap || '');
 function rysuj() {
   if (!s || !znam) return;
   const p = $('#pauza'), lider = ja && s.lider === ja.id, pauza = s.pauza && !s.polnoc; document.body.classList.toggle('pauza', pauza);
-  if (p.hidden === pauza || p.dataset.l !== String(lider)) { p.hidden = !pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button>' : ''}`; }
+  if (p.hidden === pauza || p.dataset.l !== String(lider)) { p.hidden = !pauza; p.dataset.l = lider; p.innerHTML = `<h1>Pauza</h1><p>${lider ? 'Dolejcie barszczu i wracajcie.' : 'Gra czeka. Wznawia osoba prowadząca stolik.'}</p>${lider ? '<button class="glowny" id="wznow">Wznów grę</button><button class="zwykly" id="odNowa">Zacznij od nowa</button>' : ''}`; }
   // Podmiana przycisku pod palcem gubi kliknięcie, więc w obrębie tej samej fazy czekamy na puszczenie.
   // Gdy przycisk zniknął razem z fazą, puszczenie palca już do nas nie dotrze, dlatego sami kończymy dotyk.
   if (dotyk && (dotyk.faza !== klucz() || Date.now() - dotyk.od > 1500)) dotyk = null;
@@ -123,6 +123,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'dolacz') { if (!nick.trim()) { toast(s.imiona.length ? 'Wybierz swoje imię.' : 'Wpisz swoje imię.'); return $('#nick')?.focus(); } if (!wybor && !(s.imiona.length && s.gracze.some((x) => x.nick === nick))) return toast('Wybierz zwierzaka.'); schowek.set('nick', nick.trim()); wyslij('dolacz', { nick, zwierzak: wybor }); }
   // Palec puszczony po „ZNAM TO!” nie może sam zaznaczyć odpowiedzi, która pojawiła się pod nim.
   if (d.odp && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.odp); b.classList.add('wybr'); wyslij('odpowiedz', { nr: wybrana }); }
+  if (b.id === 'odNowa') { if (b.dataset.pewne) wyslij('lobby'); else { b.dataset.pewne = '1'; b.textContent = 'Na pewno? Punkty przepadną'; setTimeout(() => { delete b.dataset.pewne; b.textContent = 'Zacznij od nowa'; }, 4000); } }
   if (b.id === 'pauzuj' || b.id === 'wznow') wyslij('pauza');
   if (d.bonus && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.bonus); b.classList.add('wybr'); wyslij('bonus', { v: wybrana }); }
   if (b.id === 'wyslijLiczbe') { const t = $('#liczba').value.trim(); if (!/^-?\d{1,9}$/.test(t)) return toast('Wpisz całą liczbę.'); wybrana = 1; wyslij('bonus', { v: Number(t) }); }

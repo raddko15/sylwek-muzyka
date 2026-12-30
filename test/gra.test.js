@@ -94,6 +94,10 @@ test('prowadzący: bez powtórek, bez pustych imion, teksty mieszczą się w dym
     for (let i = 0; i < 20; i++) assert.doesNotMatch(new Prowadzacy().powiedz(pula), /null|undefined|[{}]/);
   }
 });
+test('gra od nowa z pauzy: poczekalnia, ten sam skład, zero punktów, stroje zostają, a stary zegar nie strzela', async () => {
+  const { gra, g } = nowa(3); gra.start(); await doGry(gra); g[1].punkty = 80; g[1].akcesoria = ['x']; gra.zapauzuj(); gra.doLobby(); assert.equal(gra.faza, 'lobby'); assert.equal(gra.pauza, null); await spij(120);
+  assert.equal(gra.faza, 'lobby'); assert.equal(gra.gracze.length, 3); assert.equal(g[1].punkty, 0); assert.deepEqual(g[1].akcesoria, ['x']); gra.start(); await doGry(gra); assert.equal(gra.faza, 'gra'); gra.stop();
+});
 test('lista gości: tylko imiona z listy, każde raz, a nowy telefon przejmuje punkty', () => {
   const gra = new Gra({ muzyka: { kategorie: [{ id: 'x' }] }, imiona: ['Ala', 'Olek'] }); assert.match(gra.dolacz('Obcy', 'mokka').blad, /nie ma na liście/);
   const a = gra.dolacz('Ala', 'mokka').gracz; a.punkty = 70; assert.match(gra.dolacz('Ala', 'jacus').blad, /zajęte/);
