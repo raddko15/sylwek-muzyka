@@ -16,7 +16,7 @@ const muzykaGra = () => !s.polnoc && (s.faza === 'gra' || (s.bonus?.muzyka && s.
 // Zwykłe wtręty nie przerywają świeżej kwestii, żeby był czas ją przeczytać.
 const WTRETY = ['losowanie', 'zaczepka', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'gra', 'graDlugo', 'lobby', 'oberwal', 'oberwalMilo'];
 function mow(pula, ja, min) {
-  if (kwestia && WTRETY.includes(pula) && (performance.now() - mowaOd < 7000 || glos.mowi)) return;
+  if (kwestia && WTRETY.includes(pula) && (glos.mowi || performance.now() - mowaOd < (glos.wlaczony ? Math.min(7000, mowaMs + 2500) : 7000))) return;
   const G = s.gracze.filter((g) => g.online), rank = [...G].sort((a, b) => b.punkty - a.punkty), r = s.runda;
   const roznica = rank.length > 1 && rank[0].punkty > rank.at(-1).punkty, inni = G.filter((g) => g !== ja);
   const osobista = pula === 'dolacza' && Math.random() < 0.6 ? 'dolacza_' + ja.zwierzak : pula;

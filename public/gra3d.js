@@ -25,7 +25,7 @@ function ustawObsade(dt) {
     const z = gracz ? 3 : miejsce === 'prow' ? 1 : 1.6, H = q.height * (gracz ? 1.42 : 1.02), dol = q.bottom + (gracz ? q.height * 0.36 : 0), x = q.left + q.width / 2;
     wSwiecie(x, dol, z, w1); wSwiecie(x, dol - H, z, w2); const sk = (w2.y - w1.y) / WYS, k = o.nowy ? 1 : 1 - Math.exp(-dt * 14);
     nisko = min(nisko, w1.y - 0.1);
-    p.g.position.lerp(w1, k); if (o.nowy) { o.sk = sk * 0.3; o.sv = 0; } else for (let i = 0; i < 4; i++) { o.sv += (260 * (sk - o.sk) - 15 * o.sv) * dt / 4; o.sk += o.sv * dt / 4; } // wskakuje na scenę z lekkim odbiciem p.g.scale.setScalar(o.sk); p.g.rotation.y = -Math.atan2(w1.x, kam.position.z - z) * 0.75; p.g.visible = true; o.nowy = false;
+    p.g.position.lerp(w1, k); if (o.nowy) { o.sk = sk * 0.3; o.sv = 0; } else for (let i = 0; i < 4; i++) { o.sv += (260 * (sk - o.sk) - 15 * o.sv) * dt / 4; o.sk += o.sv * dt / 4; } /* wskakuje na scenę z lekkim odbiciem */ p.g.scale.setScalar(o.sk); p.g.rotation.y = -Math.atan2(w1.x, kam.position.z - z) * 0.75; p.g.visible = true; o.nowy = false;
     p.ruch = gracz?.classList.contains('off') ? 'Smutek' : ruchZ(e.getAttribute('class')); p.mowi = e.classList.contains('mowi'); p.glos = miejsce === 'prow' && window.glosBaltazara?.mowi ? window.glosBaltazara.poziom : undefined;
     if (o.ubior !== e.dataset.ubior) { o.ubior = e.dataset.ubior; ubierz(p, JSON.parse(o.ubior || '{}')); }
   }
