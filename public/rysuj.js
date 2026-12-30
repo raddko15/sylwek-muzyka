@@ -12,7 +12,7 @@ function akc(id, z, ox, oy) {
     okulary: `<g fill="#15101f" stroke="#f2c14e" stroke-width="3"><path d="M${ox - 21} ${oy - 13} h40 l-3 20 q-16 14 -33 0Z"/><path d="M${200 - ox + 21} ${oy - 13} h-40 l3 20 q16 14 33 0Z"/><path d="M${ox + 18} ${oy - 7} H${182 - ox}" fill="none"/></g><path d="M${ox - 12} ${oy - 6} l10 0 M${200 - ox - 10} ${oy - 6} l10 0" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`,
     muszka: '<path d="M66 144 L100 158 L134 144 V178 L100 164 L66 178Z" fill="#ff6b57" stroke="#b33a2a" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="161" r="8" fill="#b33a2a"/>',
     szalik: '<path d="M54 146 Q100 172 146 146 L148 164 Q100 190 52 164Z" fill="#fff"/><path d="M54 146 Q100 172 146 146 L147 155 Q100 181 53 155Z" fill="#d8283f"/><g class="kraniec"><path d="M116 166 l24 -6 l10 52 l-24 5Z" fill="#fff"/><path d="M119 180 l24 -6 l3 15 l-24 6Z" fill="#d8283f"/></g>',
-    peleryna: '<path d="M66 152 L16 236 Q58 226 100 240 Q142 226 184 236 L134 152Z" fill="#d8283f"/><path d="M66 152 L42 230 M134 152 L158 230" stroke="#96162a" stroke-width="4"/>',
+    peleryna: '<path d="M62 146 Q22 168 -8 232 Q12 226 28 238 Q64 228 100 240 Q136 228 172 238 Q188 226 208 232 Q178 168 138 146Z" fill="#d8283f" stroke="#96162a" stroke-width="3" stroke-linejoin="round"/><path d="M58 160 Q34 190 18 230 M142 160 Q166 190 182 230" fill="none" stroke="#96162a" stroke-width="4"/>',
   }[id] || ''}</g>`;
 }
 // Tańce i radości: t1–t10, r1–r5 w styl.css. Bez podanego wariantu zwierzak ma swój popisowy numer.
@@ -21,6 +21,8 @@ export const TANCE = NAZWY.tanczy.length, RADOSCI = NAZWY.radosc.length;
 const nr = (id, ile) => id === 'baltazar' ? 4 : ([...id].reduce((a, x) => a + x.charCodeAt(0), 0) % ile) + 1;
 export const ruch = (id, nastroj, n) => (nastroj === 'tanczy' ? `tanczy t${n || nr(id, TANCE)}` : nastroj === 'radosc' ? `radosc r${n || nr(id, RADOSCI)}` : nastroj);
 const oczy = (z) => (z.uszy === 'galy' ? [66, 42] : z.cechy.includes('swinka') ? [62, 82] : [74, 86]);
+// Peleryna jest za plecami, więc z przodu widać ją po kołnierzu i spinkach.
+const zapiecie = '<path d="M50 172 Q54 144 82 142 L88 154 Q66 158 62 178Z M150 172 Q146 144 118 142 L112 154 Q134 158 138 178Z" fill="#d8283f" stroke="#96162a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="66" cy="164" r="6" fill="#f2c14e"/><circle cx="134" cy="164" r="6" fill="#f2c14e"/>';
 export function zwierz(z, nastroj = '', noszone = {}) {
   const U = UBRANIA[z.id] || {}, N = (m) => (noszone?.[m] ? akc(noszone[m], z, ...oczy(z)) : U[m] || '');
   const f = z.futro, j = z.jasne, c = z.ciemne, ma = (x) => z.cechy.includes(x);
@@ -60,13 +62,13 @@ export function zwierz(z, nastroj = '', noszone = {}) {
     ${lapa('lewa')}<g transform="translate(200 0) scale(-1 1)">${lapa('prawa')}</g>
     ${ma('swinka') ? `<path d="M36 240 Q32 142 100 142 Q168 142 164 240" fill="${f}" stroke="${kontur}" stroke-width="3"/>` : `<path d="M52 240 Q46 146 100 146 Q154 146 148 240Z" fill="${ma('garnitur') ? '#6b1f3a' : f}"/>`}
     ${ma('garnitur') ? '<path d="M78 148 L100 214 L122 148Z" fill="#fff"/><path d="M78 148 L64 184 L98 236 L100 212Z M122 148 L136 184 L102 236 L100 212Z" fill="#8c2a4c"/><path d="M82 156 L100 165 L118 156 L118 178 L100 169 L82 178Z" fill="#f2c14e"/>' : ma('swinka') ? `<ellipse cx="100" cy="206" rx="34" ry="35" fill="#3d3646"/><path d="M162 184 Q132 178 122 198 Q116 222 136 238 L163 238Z" fill="${j}"/>` : `<ellipse cx="100" cy="206" rx="28" ry="33" fill="${j}"/>`}
-    ${U.tulow || ''}<g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${ma('swinka') ? swinka : `${uszy}
+    ${U.tulow || ''}${noszone?.plecy === 'peleryna' ? zapiecie : ''}<g class="glowa">${kolce}${ma('grzywa') ? `<path d="M38 82 Q34 22 100 20 Q166 22 162 82 L172 116 L150 108 L100 60 L50 108 L28 116Z" fill="${c}"/>` : ''}${ma('swinka') ? swinka : `${uszy}
       <ellipse cx="100" cy="94" rx="60" ry="54" fill="${f}"/>`}
       ${ma('pregi') ? `<path d="M100 42 v20 M84 44 l4 16 M116 44 l-4 16 M42 88 l16 4 M43 104 l15 0 M158 88 l-16 4 M157 104 l-15 0" stroke="${c}" stroke-width="6" stroke-linecap="round"/>` : ''}
       ${ma('maska') ? `<path d="M56 60 Q100 26 144 60 Q124 70 116 108 Q100 90 84 108 Q76 70 56 60Z" fill="${c}"/>` : ''}
       ${ma('policzki') ? `<path d="M42 100 Q70 92 100 122 Q130 92 158 100 Q150 148 100 148 Q50 148 42 100Z" fill="${j}"/>` : ''}
       ${ma('borsuk') ? lus(`<path d="M60 50 Q88 60 84 124 Q56 118 48 96 Q46 66 60 50Z" fill="${c}"/>`) : ''}
       ${ma('wasy') ? '<path d="M62 116 L26 108 M62 124 L28 128 M138 116 L174 108 M138 124 L172 128" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>' : ''}
-      ${noszone?.oczy ? '' : U.podOczy || ''}${pysk}${oko(ox)}${ma('jednooki') ? opaska : oko(200 - ox)}${N('oczy')}${N('glowa')}
+      ${noszone?.oczy ? '' : U.podOczy || ''}${pysk}${oko(ox)}${ma('jednooki') && !noszone?.oczy ? opaska : oko(200 - ox)}${N('oczy')}${N('glowa')}
     </g>${N('szyja')}</g></svg>`;
 }

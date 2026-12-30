@@ -159,10 +159,12 @@ function przyszyj(o, plik, miara) {
     const g = new THREE.Group(); szyj(g, miara, gl, ci); zszyj(g); g.name = 'u_' + miejsce; (['glowa', 'oczy'].includes(miejsce) ? gl : ci).add(g); }
   if (BEZ_MUCHY.includes(plik)) o.getObjectByName('stroj').visible = false;
 }
+const OPASKA = /^#(d8283f|c9243a|e8b53a|ffffff0\.5)/;
 export function ubierz(p, noszone = {}) {
   const klucz = JSON.stringify(noszone); if (klucz === p.ubior) return; p.ubior = klucz; for (const x of p.stroje) { x.g.parent.remove(x.g); x.g.traverse((n) => n.geometry?.dispose()); } p.stroje = [];
   for (const [miejsce, id] of Object.entries(noszone)) { if (!SZYCIE[id]) continue; const g = new THREE.Group(); SZYCIE[id](g, p.miara); (['glowa', 'oczy'].includes(miejsce) ? p.cz.glowa : p.cz.cialo).add(g); p.stroje.push({ id, g, y: g.position.y, z: g.position.z, rz: g.rotation.z }); }
   for (const x of ['glowa', 'oczy', 'szyja', 'plecy']) if (p.cz['u_' + x]) p.cz['u_' + x].visible = !noszone[x];
+  if (p.plik === 'jacus') p.cz.glowa.traverse((n) => { if (n.isMesh && OPASKA.test(n.material.name)) n.visible = !noszone.oczy; }); // przepaska przebijałaby przez okulary
   if (p.cz.stroj) p.cz.stroj.visible = !noszone.szyja && !BEZ_MUCHY.includes(p.plik); // własna mucha albo obroża ustępuje nagrodzie
 }
 function gestyStrojow(p, t) {
