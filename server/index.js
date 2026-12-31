@@ -20,6 +20,8 @@ const muzyka = new Muzyka({ atrapa: process.env.ATRAPA === '1', plik: process.en
 // Lista gości: imiona do wyboru i osobiste kwestie prowadzącego. Bez pliku każdy wpisuje imię sam.
 const PLIK_GOSCI = process.env.GOSCIE ? resolve(process.env.GOSCIE) : process.env.ATRAPA === '1' ? null : new URL('../data/goscie.json', import.meta.url);
 let goscie = {}; if (PLIK_GOSCI) try { goscie = JSON.parse(await readFile(PLIK_GOSCI, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.log(`Nie umiem odczytać listy gości (data/goscie.json): ${e.message}`); }
+// Jeden błąd nie może wyłączyć gry w środku imprezy: punkty są tylko w pamięci.
+for (const z of ['uncaughtException', 'unhandledRejection']) process.on(z, (e) => console.error('Błąd, ale gramy dalej:', e));
 const klienci = new Set();
 const wyslij = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const dla = (ws, stan) => { const t = gra.tajne(ws.token); return t ? { ...stan, tajne: t } : stan; };
@@ -117,6 +119,7 @@ wss.on('connection', (ws) => {
     if (ws.token && ![...klienci].some((c) => c.token === ws.token)) gra.polaczenie(ws.token, false);
   });
 });
+setInterval(() => { for (const c of klienci) wyslij(c, { typ: 'puls' }); }, 3000); // po tym telefon poznaje, że połączenie żyje
 setInterval(() => { for (const c of klienci) { if (!c.zywy) { c.terminate(); continue; } c.zywy = false; c.ping(); } }, 8000);
 
 serwer.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} jest zajęty. Uruchom z innym, np. PORT=3001` : e.message); process.exit(1); });

@@ -79,7 +79,8 @@ export class Muzyka {
     if (!j.preview) throw new Error('brak fragmentu');
     const a = await fetch(j.preview, { signal: AbortSignal.timeout(10000) });
     if (!a.ok) throw new Error('audio HTTP ' + a.status);
-    return { mp3: Buffer.from(await a.arrayBuffer()), okladka: j.album?.cover_medium || null };
+    const mp3 = Buffer.from(await a.arrayBuffer()); if (mp3.length < 20000) throw new Error('pusty fragment');
+    return { mp3, okladka: j.album?.cover_medium || null };
   }
 }
 

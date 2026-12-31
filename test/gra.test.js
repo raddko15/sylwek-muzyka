@@ -217,6 +217,17 @@ test('po odpowiedzi „Dalej” klika ten, kto zgadywał, a bez kliknięcia pios
   assert.equal(gra.stan().runda.decyduje, g[1].id); assert.ok(ile() > 2500); assert.ok(gra.mozeDalej(g[1])); assert.ok(!gra.mozeDalej(g[0])); gra.pomin(); assert.equal(gra.faza, 'losowanie');
   await doGry(gra); gra.zglos(g[2].token); gra.odpowiedz(g[2].token, 0); gra.wynik(null); assert.ok(gra.mozeDalej(g[2])); gra.pomin(); await doGry(gra); gra.wynik(null); assert.equal(gra.stan().runda.decyduje, null); assert.ok(ile() <= 1000); gra.stop();
 });
+test('brak internetu w trakcie gry: punkty zostają i gra sama rusza dalej', async () => {
+  const { gra, g } = nowa(2, { ponow: 10 }); const los = gra.muzyka.losuj; gra.start(); await doGry(gra); g[0].punkty = 200; gra.nastepna = null; gra.muzyka.losuj = async () => { throw new Error('brak sieci'); }; gra.wynik(null); gra.pomin();
+  await spij(40); assert.equal(gra.faza, 'losowanie'); assert.equal(gra.blad, 'brak sieci'); assert.equal(g[0].punkty, 200); gra.zapauzuj(); gra.wznow(); gra.muzyka.losuj = los; await doGry(gra); assert.equal(gra.blad, null); assert.equal(g[0].punkty, 200); gra.stop();
+});
+test('zgłoszenie i powrót z innego telefonu nie zawiesza gry', async () => {
+  const { gra } = nowa(1, { odpowiedz: 40 }); gra.imiona = ['A']; const a = gra.dolacz('A', ZWIERZAKI[5].id).gracz; gra.start(); await doGry(gra); gra.zglos(a.token); gra.polaczenie(a.token, false); assert.equal(gra.dolacz('A', ZWIERZAKI[5].id).gracz, a);
+  await spij(80); assert.notEqual(gra.faza, 'odpowiedz'); gra.stop();
+});
+test('usunięcie zgadującego w czasie pauzy nie zawiesza gry', async () => {
+  const { gra, g } = nowa(2, { odpowiedz: 30 }); gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.zapauzuj(); gra.usun(g[0].id); assert.ok(gra.pauza); gra.wznow(); await spij(60); assert.notEqual(gra.faza, 'odpowiedz'); gra.stop();
+});
 test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają', async () => {
   const { gra, g } = nowa(4); gra.admini = [g[2].nick]; assert.equal(gra.lider, g[2]); assert.ok(gra.mozeStart(g[2])); assert.ok(!gra.mozeStart(g[0])); assert.ok(!gra.mozeStart(null, true)); gra.polaczenie(g[2].token, false); assert.ok(!gra.mozeStart(g[0])); assert.ok(gra.mozeStart(null, true)); assert.equal(gra.lider, g[0]); gra.polaczenie(g[2].token, true); assert.equal(gra.lider, g[2]);
   gra.steruj({ gadanie: 0, tempo: 2, glosnosc: 7, bonusy: 2, przelacz: 'nie-ma' }); assert.deepEqual(gra.ster, { gadanie: 0, glosnosc: 1, tempo: 2, wylaczone: [] }); assert.equal(gra.ustawienia.bonusy, 2);

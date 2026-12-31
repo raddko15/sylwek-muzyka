@@ -8,7 +8,7 @@ import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000, poPudle: 6000 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, zemsta: 6000, poPudle: 6000, ponow: 5000 };
 export const DO_WYLACZENIA = [...[...MINIGRY, ZEMSTA].map((m) => ({ ...m, rodzaj: 'minigra' })), ...UTRUDNIENIA.map((u) => ({ ...u, rodzaj: 'bonus' })), { id: 'swinia', nazwa: 'Podkładanie świni', ikona: '🐷', rodzaj: 'bonus' }].map(({ id, nazwa, ikona, rodzaj }) => ({ id, nazwa, ikona, rodzaj }));
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
 export const CO_ILE_POMIDOR = 5; // po rzucie następny pomidor dojrzewa tyle rund
@@ -67,12 +67,16 @@ export class Gra {
   }
   usun(id) {
     const g = this.gracze.find((x) => x.id === id); if (!g) return;
-    if (this.faza === 'odpowiedz' && this.runda.odpowiada === id) this.odpowiedz(g.token, -1);
+    if (!this.pauza && this.faza === 'odpowiedz' && this.runda.odpowiada === id) this.odpowiedz(g.token, -1);
     this.gracze = this.gracze.filter((x) => x !== g); if (this.swinia && [this.swinia.u, this.swinia.od].includes(id)) this.swinia = null;
     this.sprawdzCzyWszyscyOdpadli(); this.sprawdzCzyWszyscyOddali(); this.zmiana();
   }
   // ---- przebieg ----
-  zegar(ms, fn) { clearTimeout(this.timer); this.pauza = null; this.poCzasie = fn; this.koniecFazy = Date.now() + ms; this.timer = setTimeout(fn, ms); }
+  // Nieprzewidziany błąd w środku gry nie może jej zatrzymać: zapisujemy go i gramy następną piosenkę.
+  zegar(ms, krok) {
+    const fn = () => { try { krok(); } catch (e) { console.error('Błąd w grze, lecę dalej:', e); if (!['lobby', 'koniec'].includes(this.faza)) this.nowaRunda(); } };
+    clearTimeout(this.timer); this.pauza = null; this.poCzasie = fn; this.koniecFazy = Date.now() + ms; this.timer = setTimeout(fn, ms);
+  }
   stop() { clearTimeout(this.timer); this.pauza = null; this.poCzasie = null; this.koniecFazy = null; }
   // Pauza zatrzymuje wszystko: zegar, punkty, odpowiedzi i muzykę na TV.
   zapauzuj() {
@@ -116,17 +120,19 @@ export class Gra {
   }
   async nowaRunda() {
     const sesja = ++this.sesja; this.stop();
-    this.faza = 'losowanie'; this.blad = null; this.wstrzymana = false; this.runda = null; this.bonus = null; this.poBonusie = false; this.zmiana();
+    this.faza = 'losowanie'; if (!this.nrRundy) this.blad = null; this.wstrzymana = false; this.runda = null; this.bonus = null; this.poBonusie = false; this.zmiana();
     try {
       const p = await this.przygotuj(); if (sesja !== this.sesja) return;
-      this.nastepna = null; this.nrRundy++;
+      this.nastepna = null; this.blad = null; this.nrRundy++;
       this.runda = { ...p, nr: this.nrRundy, mod: this.final ? FINAL : this.utrudnienie(this.nrRundy), minelo: 0, ...this.skutkiZemsty(), plama: false, odpowiada: null, tvGotowe: false, bebenGotowy: false };
       if (this.swinia && this.nrRundy - this.swinia.nr >= SWINIA.zyje) this.zdarzenieSwini('uciekla');
       this.zegar(this.czasy.losowanie * this.tempo + (this.runda.mod.id ? this.czasy.utrudnienie : 0), () => { this.runda.bebenGotowy = true; this.zegar(this.czasy.czekajNaTv, () => this.graj(true)); this.graj(); });
       this.zmiana();
     } catch (e) {
       if (sesja !== this.sesja) return;
-      this.nastepna = null; this.blad = e.message; this.faza = 'lobby'; this.zmiana();
+      this.nastepna = null; this.blad = e.message;
+      if (this.nrRundy) this.zegar(this.czasy.ponow, () => this.nowaRunda()); else this.faza = 'lobby'; // w trakcie gry próbujemy do skutku, żeby nikt nie stracił punktów
+      this.zmiana();
     }
   }
   skutkiZemsty() {
@@ -146,9 +152,9 @@ export class Gra {
     this.swinskie = { licznik: (this.swinskie?.licznik || 0) + 1, co, u, od, ofiara: a.nick, nadawca: co === 'uciekla' ? null : b.nick, ile: n, strata };
   }
   // Zegar punktów rusza dopiero, gdy TV ma wczytaną muzykę.
-  tvGotowe(audio) { if (this.runda?.audio === audio && this.faza === 'losowanie') { this.runda.tvGotowe = true; this.graj(); } }
+  tvGotowe(audio) { if (this.runda && this.runda.audio === audio && this.faza === 'losowanie') { this.runda.tvGotowe = true; this.graj(); } }
   graj(mimoTv = false) {
-    const r = this.runda; if (this.pauza) return;
+    const r = this.runda; if (this.pauza || !r) return;
     if (this.faza === 'losowanie') { // muzyka wczytana i bęben stoi: 3, 2, 1, 0…
       if (r.bebenGotowy && (r.tvGotowe || mimoTv)) { this.faza = 'odliczanie'; this.zegar(this.czasy.odliczanie, () => this.graj()); this.zmiana(); }
       return;
@@ -168,7 +174,7 @@ export class Gra {
     const g = this.gracz(token);
     if (!g || this.pauza || this.faza !== 'gra' || this.runda.odpadli.includes(g.id)) return false;
     const r = this.runda; r.minelo = this.minelo; r.stawka = Math.round(punktyPo(r.minelo, this.czasy.utwor) * r.mod.mnoznik * (r.podwojnie === g.id ? 2 : 1) / 5) * 5; r.odpowiada = g.id; r.plama = false; g.stat.zgloszenia++;
-    this.faza = 'odpowiedz'; this.zegar(this.czasy.odpowiedz, () => this.odpowiedz(token, -1)); this.zmiana(); return true;
+    this.faza = 'odpowiedz'; this.zegar(this.czasy.odpowiedz, () => { if (this.gracz(g.token)) this.odpowiedz(g.token, -1); else if (this.ktosMozeGrac()) this.graj(); else this.wynik(null); }); /* g.token, bo osoba może w tym czasie wrócić z innego telefonu */ this.zmiana(); return true;
   }
   odpowiedz(token, nr) {
     const g = this.gracz(token); const r = this.runda;
@@ -344,7 +350,7 @@ export class Gra {
   doLobby() {
     // Kto nie wybrał nagrody na czas, dostaje pierwszą z brzegu.
     for (const g of this.gracze) { if (g.oferta) this.nagroda(g.token, g.oferta[0]); delete g.nowe; }
-    this.czysc(); this.bonus = null; this.gala = null; this.sesja++; this.stop(); this.faza = 'lobby'; this.runda = null; this.gracze.forEach((g) => { g.punkty = 0; }); this.zmiana(); }
+    this.czysc(); this.blad = null; this.bonus = null; this.gala = null; this.sesja++; this.stop(); this.faza = 'lobby'; this.runda = null; this.gracze.forEach((g) => { g.punkty = 0; }); this.zmiana(); }
   // ---- widok: telefony nigdy nie dostają poprawnej odpowiedzi ani muzyki przed końcem rundy ----
   stan(dlaTv = false) {
     const r = this.runda; const jawne = ['wynik', 'koniec', 'bonus', 'gala'].includes(this.faza);

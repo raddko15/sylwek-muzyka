@@ -85,13 +85,14 @@ function grajOd(sek, efekt = null) {
   else if (efekt === 'sciana') { const f = c.createBiquadFilter(), v = c.createGain(); f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 2; v.gain.value = 2; M.gra.connect(f).connect(v).connect(M.analiza); } else M.gra.connect(M.analiza);
   M.gra.start(0, (Math.max(0, sek) * (TEMPO[efekt] || 1)) % muzyka.duration); if (efekt === 'chwila') M.gra.stop(c.currentTime + 3 - sek);
 }
+let proby = 0;
 async function wczytaj(url) {
   if (ladowane === url) return; ladowane = url; muzyka = null; stopMuzyki();
   try {
     const b = await audio().decodeAudioData(await (await fetch(url)).arrayBuffer());
-    if (ladowane !== url) return; muzyka = b; wyslij('gotowe', { audio: url });
+    if (ladowane !== url) return; muzyka = b; proby = 0; wyslij('gotowe', { audio: url });
     if (s.polnoc) return; if (s.faza === 'gra') grajOd(minelo() / 1000, s.runda.mod.efekt); else if (s.faza === 'wynik') grajOd(0);
-  } catch (e) { console.error('Muzyka:', e); }
+  } catch (e) { console.error('Muzyka:', e); if (ladowane === url && proby++ < 3) { ladowane = null; setTimeout(() => { if (!ladowane && s.runda?.audio === url) wczytaj(url); }, 1000); } }
 }
 let odebrano = 0, mysz = false;
 const minelo = () => (s.runda ? s.runda.minelo + (s.faza === 'gra' && !s.pauza ? Math.max(0, performance.now() - odebrano - (s.runda.przerwa || 0)) : 0) : 0);
@@ -120,7 +121,7 @@ function rysuj() {
       <div class="rzad"><b>Gramy do</b>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">${c} pkt</button>`).join('')}</div><div class="rzad" style="margin-top:.8rem"><b>Bonusy</b>${['Bez', 'Normalnie', 'Dużo'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}
       ${s.startuje ? `<b class="startuje">${s.startuje.jest ? `Grę zaczyna ${esc(s.startuje.kto)} na telefonie` : `Czekamy, aż dołączy ${esc(s.startuje.kto)}`}</b>` : ''}${s.startuje?.jest ? '' : `<button class="${s.startuje ? 'zwykly' : 'glowny'}" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>${s.startuje ? 'Start bez admina' : 'Start gry'}</button>`}</div></div></div></div>`;
   } else if (s.faza === 'losowanie') {
-    h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}</div>`;
+    h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : s.blad ? 'Internet się zaciął. Próbuję dalej, punkty są bezpieczne.' : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}</div>`;
   } else if (s.faza === 'odliczanie') {
     h = prow('radosc') + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}` + '<div class="odliczanie"><b id="odl"></b></div>' + '</div>';
   } else if (s.faza === 'gra') {
@@ -387,6 +388,9 @@ document.addEventListener('click', (e) => {
   if (b.id === 'qr' && adresy.length > 1) { nrAdresu = (nrAdresu + 1) % adresy.length; rysuj(); }
 });
 const napisGlosu = () => { $('#guzikGlosu').textContent = `Głos: ${glos.wlaczony ? 'tak' : 'nie'}`; }; napisGlosu();
-$('#wlacz').onclick = async () => { await audio().resume(); await glos.start(audio()); window.glosBaltazara = glos; wlaczone = true; $('#wejscie').remove(); if (s) odbierz(s); document.documentElement.requestFullscreen?.().catch(() => {}); };
+// Ekran komputera nie może zgasnąć w trakcie imprezy.
+const nieGas = () => { if (wlaczone && !document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
+document.addEventListener('visibilitychange', nieGas);
+$('#wlacz').onclick = async () => { await audio().resume(); await glos.start(audio()); window.glosBaltazara = glos; wlaczone = true; nieGas(); $('#wejscie').remove(); if (s) odbierz(s); document.documentElement.requestFullscreen?.().catch(() => {}); };
 const wyslij = polacz({ start: (w) => w('tv'), wiadomosc: odbierz, status: (ok) => { $('#siec').hidden = ok; } });
 fetch('/adresy').then((r) => r.json()).then((l) => { adresy = l; if (s && wlaczone) rysuj(); });
