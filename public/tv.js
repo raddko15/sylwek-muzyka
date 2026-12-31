@@ -102,6 +102,8 @@ const zostalo = () => Math.max(0, (s.zostalo || 0) - (s.pauza ? 0 : performance.
 // ---- rysowanie ----
 const prow = (n) => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY, n)}</div>`;
 const mod = (m) => `<div class="mod"><i>${m.ikona}</i><div><b>${esc(m.nazwa)}</b><span>${esc(m.opis)}</span></div></div>`;
+// Kto spudłował w poprzedniej piosence, tę przesiedzi.
+const pauzuja = (r) => { const l = s.gracze.filter((g) => r?.pauzuje.includes(g.id)).map((g) => esc(g.nick)); return l.length ? `<p class="cichy"><b>⏸️ ${l.length > 1 ? 'Pauzują' : 'Pauzuje'} za pudło: ${l.join(', ')}</b></p>` : ''; };
 // Pasek pod zasadami i wynikiem minirundy: od razu widać, że coś zaraz się zacznie.
 const ZARAZ = '<div class="zaraz"><i></i><span id="zaraz"></span></div>';
 function rysuj() {
@@ -124,7 +126,7 @@ function rysuj() {
       <div class="rzad"><b>Gramy do</b>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">${c} pkt</button>`).join('')}</div><div class="rzad" style="margin-top:.8rem"><b>Bonusy</b>${['Bez', 'Normalnie', 'Dużo'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}
       ${s.startuje ? `<b class="startuje">${s.startuje.jest ? `Grę zaczyna ${esc(s.startuje.kto)} na telefonie` : `Czekamy, aż dołączy ${esc(s.startuje.kto)}`}</b>` : ''}${s.startuje?.jest ? '' : `<button class="${s.startuje ? 'zwykly' : 'glowny'}" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>${s.startuje ? 'Start bez admina' : 'Start gry'}</button>`}</div></div></div></div>`;
   } else if (s.faza === 'losowanie') {
-    h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : s.blad ? 'Internet się zaciął. Próbuję dalej, punkty są bezpieczne.' : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}</div>`;
+    h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : s.blad ? 'Internet się zaciął. Próbuję dalej, punkty są bezpieczne.' : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}${pauzuja(r)}</div>`;
   } else if (s.faza === 'odliczanie') {
     h = prow('radosc') + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}` + '<div class="odliczanie"><b id="odl"></b></div>' + '</div>';
   } else if (s.faza === 'gra') {

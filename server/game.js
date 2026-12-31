@@ -7,7 +7,6 @@ import { gala, nowyStat } from './gala.js';
 import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
-export const KARA = 20;
 export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 3000, utrudnienie: 4000, zapowiedz: 8000, odliczanie: 4000, wynikBonusu: 8000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, dogory: 4500, zemsta: 6000, poPudle: 6000, ponow: 5000 };
 export const DO_WYLACZENIA = [...[...MINIGRY, ZEMSTA].map((m) => ({ ...m, rodzaj: 'minigra' })), ...UTRUDNIENIA.map((u) => ({ ...u, rodzaj: 'bonus' })), { id: 'swinia', nazwa: 'Podkładanie świni', ikona: '🐷', rodzaj: 'bonus' }, { id: 'rzuty', nazwa: 'Moce na zgadującego', ikona: '🍅', rodzaj: 'bonus' }].map(({ id, nazwa, ikona, rodzaj }) => ({ id, nazwa, ikona, rodzaj }));
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
@@ -35,7 +34,7 @@ export class Gra {
     this.blad = null; this.zwyciezca = null; this.nastepna = null; this.tv = 0; this.sesja = 0;
     this.czysc(); this.gala = null; this.polnoc = null; this.oPolnocy = null; this.proba = false;
   }
-  czysc() { this.swinia = null; this.swinskie = null; this.uciszony = null; this.podwojnie = null; this.final = false; }
+  czysc() { this.swinia = null; this.swinskie = null; this.uciszony = null; this.podwojnie = null; this.pauzuja = []; this.final = false; }
   // ---- gracze ----
   gracz(token) { return this.gracze.find((g) => g.token === token); }
   get polaczeni() { return this.gracze.filter((g) => g.online); }
@@ -145,7 +144,10 @@ export class Gra {
   }
   zuzyj(g, m) { if (!--g.moce[m]) delete g.moce[m]; }
   skutkiZemsty() {
-    const u = this.polaczeni.length > 1 && this.uciszony, d = this.podwojnie; this.uciszony = null; this.podwojnie = null; return { odpadli: u ? [u] : [], uciszony: u || null, podwojnie: d };
+    const u = this.polaczeni.length > 1 && this.uciszony, d = this.podwojnie; this.uciszony = null; this.podwojnie = null;
+    // Kto spudłował, pauzuje następną piosenkę. Nie dotyczy finału ani sytuacji, gdy nie miałby kto grać.
+    let p = this.final ? [] : this.pauzuja; this.pauzuja = []; if (!this.polaczeni.some((g) => g.id !== u && !p.includes(g.id))) p = [];
+    return { odpadli: [...new Set([...p, ...(u ? [u] : [])])], pauzuje: p, uciszony: u || null, podwojnie: d };
   }
   // ---- świnia: podkłada się ją po cichu przed piosenką; pudło ofiary daje punkty podkładającemu, trafienie mu je zabiera ----
   podloz(token, w) {
@@ -170,7 +172,7 @@ export class Gra {
     }
     if (this.faza === 'odpowiedz' || this.faza === 'odliczanie') {
       // po pudle zegar piosenki czeka, aż prowadzący skomentuje (TV kończy przerwę wcześniej przez grajDalej)
-      const przerwa = this.faza === 'odpowiedz' ? this.czasy.poPudle : 0; this.faza = 'gra'; r.odpowiada = null; r.start = Date.now() + przerwa;
+      const przerwa = this.faza === 'odpowiedz' ? this.czasy.poPudle : 0; if (this.faza === 'odliczanie' && this.polaczeni.length && !this.ktosMozeGrac()) { r.odpadli = []; r.pauzuje = []; r.uciszony = null; } this.faza = 'gra'; r.odpowiada = null; r.start = Date.now() + przerwa;
       this.zegar(this.czasy.utwor - r.minelo + przerwa, () => this.wynik(null)); this.przygotuj(); this.zmiana();
     }
   }
@@ -196,7 +198,9 @@ export class Gra {
       if (ofiara) { const n = Math.min(r.mod.kradziez, ofiara.punkty); ofiara.punkty -= n; g.punkty += n; s.lup += n; r.lup = { nick: ofiara.nick, ile: n }; }
       return this.wynik(g);
     }
-    g.punkty = Math.max(0, g.punkty - r.mod.kara); r.odpadli.push(g.id); if (nr >= 0) g.stat.pudla++;
+    // Pudło zabiera tyle, ile dałoby trafienie (nigdy poniżej zera), i kosztuje pauzę w następnej piosence.
+    if (!r.mod.bezKary) { g.punkty = Math.max(0, g.punkty - r.stawka); if (!this.final) this.pauzuja.push(g.id); }
+    r.odpadli.push(g.id); if (nr >= 0) g.stat.pudla++;
     r.pudlo = { id: g.id, nr, licznik: (r.pudlo?.licznik || 0) + 1 };
     if (this.ktosMozeGrac()) this.graj(); else this.wynik(null);
   }
@@ -240,7 +244,7 @@ export class Gra {
     const wym = UTRUDNIENIA.find((u) => u.id === this.wymus), b = this.ustawienia.bonusy;
     if (wym) return wym;
     if ((b === 1 && nr > 1 && nr % 6 === 1) || (b === 2 && nr % 3 === 2)) for (let i = 0; i < 60 && UTRUDNIENIA.some((u) => this.wolno(u.id)); i++) { const u = this.los('utrudnienia', UTRUDNIENIA); if (this.wolno(u.id)) return u; }
-    return { mnoznik: 1, kara: KARA, efekt: null };
+    return { mnoznik: 1, efekt: null };
   }
   wybierzMinigre() {
     const wym = [...MINIGRY, ZEMSTA].find((m) => m.id === this.wymus), b = this.ustawienia.bonusy, nr = this.nrRundy;
@@ -373,10 +377,10 @@ export class Gra {
     return {
       typ: 'stan', imiona: this.imiona, faza: this.faza, nrRundy: this.nrRundy, nrGry: this.nrGry, blad: this.blad, ustawienia: this.ustawienia, kategorie: this.muzyka.kategorie,
       lider: this.lider?.id || null, startuje: this.startuje, ster: this.ster, zwyciezca: this.zwyciezca, wstrzymana: !!this.wstrzymana, bonus: this.widokBonusu(dlaTv), pauza: !!this.pauza, gala: this.gala, final: this.final, swinia: this.swinia && { u: this.swinia.u }, swinskie: this.swinskie, polnoc: this.widokPolnocy(), doPolnocy: this.oPolnocy && !this.proba ? this.oPolnocy - Date.now() : null,
-      zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, kara: KARA,
+      zostalo: this.pauza ? this.pauza.zostalo : this.koniecFazy ? Math.max(0, this.koniecFazy - Date.now()) : null, czasy: this.czasy, pauzuja: this.pauzuja,
       gracze: this.gracze.map(({ token, stat, ...g }) => g),
       runda: r && {
-        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, przerwa: this.faza === 'gra' && !this.pauza ? Math.max(0, r.start - Date.now()) : 0, odpadli: r.odpadli, uciszony: r.uciszony, podwojnie: r.podwojnie, efekty: r.efekty, zdjete: r.zdjete, pomocnik: r.pomocnik, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, decyduje: this.faza === 'wynik' ? r.decyduje : null, mod: r.mod, lup: r.lup,
+        nr: r.nr, kategoria: r.kategoria, minelo: this.minelo, przerwa: this.faza === 'gra' && !this.pauza ? Math.max(0, r.start - Date.now()) : 0, odpadli: r.odpadli, pauzuje: r.pauzuje, uciszony: r.uciszony, podwojnie: r.podwojnie, efekty: r.efekty, zdjete: r.zdjete, pomocnik: r.pomocnik, odpowiada: r.odpowiada, stawka: r.stawka, pudlo: r.pudlo, decyduje: this.faza === 'wynik' ? r.decyduje : null, mod: r.mod, lup: r.lup,
         opcje: this.faza === 'odpowiedz' || jawne ? r.opcje : null,
         ...(dlaTv ? { audio: r.audio } : {}),
         ...(jawne ? { poprawna: r.poprawna, trafil: r.trafil, wykonawca: r.utwor.w, tytul: r.utwor.t, okladka: r.okladka } : {}),

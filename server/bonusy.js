@@ -2,10 +2,10 @@ import { QUIZ, EMOJI, PRAWDA, LICZBY, KTO, WYSTEPY, SONDA, TLUMACZ, PRZYSLOWIA, 
 import { shuffle } from './music.js';
 
 // ---- piosenki z utrudnieniem ----
-// mnoznik: ile razy stawka, kara: za pudło, efekt: co TV robi z dźwiękiem
+// mnoznik: ile razy stawka, bezKary: pudło nic nie kosztuje (zwykle zabiera tyle, o ile się grało), efekt: co TV robi z dźwiękiem
 export const UTRUDNIENIA = [
   { id: 'x2', nazwa: 'Podwójna stawka', ikona: '💰', opis: 'Trafienie jest warte dwa razy więcej.', mnoznik: 2 },
-  { id: 'vabank', nazwa: 'Va banque', ikona: '🎲', opis: 'Trafienie: trzy razy więcej. Pudło: minus 100!', mnoznik: 3, kara: 100 },
+  { id: 'vabank', nazwa: 'Va banque', ikona: '🎲', opis: 'Trafienie: trzy razy więcej. Ale pudło też boli trzy razy bardziej!', mnoznik: 3 },
   { id: 'zlodziej', nazwa: 'Złodziej', ikona: '🦝', opis: 'Kto trafi, kradnie jeszcze 50 punktów najbogatszemu rywalowi.', kradziez: 50 },
   { id: 'wspak', nazwa: 'Od tyłu', ikona: '⏪', opis: 'Piosenka leci od końca do początku.', mnoznik: 1.5, efekt: 'wspak' },
   { id: 'turbo', nazwa: 'Turbo', ikona: '🐿️', opis: 'Wszyscy śpiewają jak wiewiórki.', efekt: 'turbo' },
@@ -16,11 +16,11 @@ export const UTRUDNIENIA = [
   { id: 'zacina', nazwa: 'Porysowana płyta', ikona: '💿', opis: 'Muzyka co chwilę się urywa.', mnoznik: 1.5, efekt: 'zacina' },
   { id: 'radio', nazwa: 'Radio dziadka', ikona: '📻', opis: 'Fale krótkie, dźwięk jeszcze krótszy.', efekt: 'radio' },
   { id: 'poszampanie', nazwa: 'Po szampanie', ikona: '🥴', opis: 'Melodia trochę się chwieje.', mnoznik: 1.5, efekt: 'poszampanie' },
-  { id: 'happyhour', nazwa: 'Happy hour', ikona: '🍹', opis: 'Pudło nic nie kosztuje. Strzelajcie!', kara: 0 },
-].map((u) => ({ mnoznik: 1, kara: 20, efekt: null, ...u }));
+  { id: 'happyhour', nazwa: 'Happy hour', ikona: '🍹', opis: 'Pudło nic nie kosztuje. Strzelajcie!', bezKary: true },
+].map((u) => ({ mnoznik: 1, efekt: null, ...u }));
 
 // Ostatnia piosenka gry, gdy ktoś przekroczy metę
-export const FINAL = { id: 'final', nazwa: 'Finałowa piosenka', ikona: '🏁', opis: 'Potrójne punkty! Jeszcze wszystko może się zmienić.', mnoznik: 3, kara: 20, efekt: null };
+export const FINAL = { id: 'final', nazwa: 'Finałowa piosenka', ikona: '🏁', opis: 'Potrójne punkty! Jeszcze wszystko może się zmienić.', mnoznik: 3, efekt: null };
 
 // ---- minigry między piosenkami ----
 const bierz = (gra, klucz, lista) => { const t = (gra.talie[klucz] ||= []); if (!t.length) t.push(...shuffle(lista)); return t.pop(); };

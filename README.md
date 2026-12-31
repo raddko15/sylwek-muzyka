@@ -17,7 +17,7 @@ Potrzebny jest [Node.js 20+](https://nodejs.org) i internet (fragmenty piosenek 
 
 ## Zasady
 
-Kto pierwszy wciśnie „ZNAM TO!”, zatrzymuje muzykę i ma 12 s na wybór z 8 odpowiedzi. Stawka spada od 100 do 10 punktów. Pudło kosztuje 20 punktów i kończy tę rundę dla gracza. Wygrywa pierwszy z 1000 (lub 500) punktów.
+Kto pierwszy wciśnie „ZNAM TO!”, zatrzymuje muzykę i ma 12 s na wybór z 8 odpowiedzi. Stawka spada od 100 do 10 punktów. Pudło zabiera tyle, ile dałoby trafienie (nie niżej niż do zera), i wyklucza z tej i następnej piosenki. Wygrywa pierwszy z 1000 (lub 500) punktów.
 
 ## Bonusy i nagrody
 
@@ -72,6 +72,7 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 - **Moce:** co 3 rundy każdy dostaje losową: 🍅 zasłania zgadującemu odpowiedzi, 🩴 miesza je, 🎉 stawia do góry nogami, ❤️ usuwa dwie złe (a gdy zgadujący trafi, nadawca dostaje 20 punktów), 🐷 to świnia do podłożenia. Niewykorzystane się zbierają. W jednego zgadującego trafią najwyżej dwie, każda inna.
 - Przed piosenką można podłożyć komuś świnię (jeśli wypadła w losowaniu mocy). Ofiara spudłuje: traci dodatkowe 30, a nadawca je dostaje. Trafi: 30 traci nadawca. Po trzech piosenkach bez odpowiedzi świnia ucieka.
 - Co szóstą piosenkę ostatni w tabeli może się zemścić na liderze (od 3 graczy i 100 punktów różnicy).
+- Pudło (albo brak odpowiedzi) zabiera tyle punktów, o ile się grało, najwyżej do zera, i kosztuje pauzę w następnej piosence. Wyjątki: Happy hour nic nie kosztuje, w finale nikt nie pauzuje, a gdy pauzować mieliby wszyscy, grają wszyscy.
 - Gdy ktoś przekroczy metę, leci jeszcze finałowa piosenka za potrójne punkty.
 - Stolik prowadzi osoba z `"admin": true` w `data/goscie.json`, a gdy jej nie ma, pierwszy gracz. Tylko ona zaczyna grę (gdy jej nie ma, na TV jest „Start bez admina”). Ma na telefonie pauzę i ⚙️ ustawienia: jak często i jak głośno mówi Baltazar, długość przerw oraz włączanie i wyłączanie każdej minigry i bonusu, także w trakcie gry.
 - Po odpowiedzi piosenka leci od początku przez 30 sekund. Kto zgadywał, może ją skończyć przyciskiem „Dalej!”.

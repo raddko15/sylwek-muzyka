@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gala, nowyStat } from '../server/gala.js';
-import { Gra, punktyPo, KARA, najblizszyNowyRok } from '../server/game.js';
+import { Gra, punktyPo, najblizszyNowyRok } from '../server/game.js';
 import { MINIGRY, UTRUDNIENIA } from '../server/bonusy.js';
 import { QUIZ, EMOJI, PRAWDA, LICZBY } from '../data/pytania.js';
 import { Muzyka, dobierzOpcje } from '../server/music.js';
@@ -39,7 +39,7 @@ test('pierwszy zgłoszony blokuje resztę, trafienie daje punkty', async () => {
 test('pudło: kara, odpadnięcie, reszta gra dalej, zegar stał', async () => {
   const { gra, g } = nowa(); gra.start(); await doGry(gra); g[0].punkty = 50;
   gra.zglos(g[0].token); const m = gra.minelo; await spij(25); assert.equal(gra.minelo, m);
-  gra.odpowiedz(g[0].token, 0); assert.equal(g[0].punkty, 50 - KARA); assert.equal(gra.faza, 'gra'); assert.equal(gra.zglos(g[0].token), false);
+  gra.odpowiedz(g[0].token, 0); assert.equal(g[0].punkty, Math.max(0, 50 - gra.runda.stawka)); assert.equal(gra.faza, 'gra'); assert.equal(gra.zglos(g[0].token), false);
   gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 1); assert.equal(g[1].punkty, 0); assert.equal(gra.faza, 'wynik'); gra.stop();
 });
 test('brak odpowiedzi na czas liczy się jak pudło', async () => {
@@ -140,7 +140,7 @@ test('refleks: falstart kosztuje', async () => {
 test('utrudnienia: stawka, kara i kradzież', async () => {
   for (const u of UTRUDNIENIA) {
     const { gra, g } = nowa(3); gra.wymus = u.id; gra.start(); await doGry(gra); g[0].punkty = 200; g[1].punkty = 150; assert.equal(gra.stan().runda.mod.id, u.id);
-    gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 0); assert.equal(g[1].punkty, 150 - u.kara);
+    gra.zglos(g[1].token); gra.odpowiedz(g[1].token, 0); assert.equal(g[1].punkty, u.bezKary ? 150 : Math.max(0, 150 - gra.runda.stawka));
     gra.zglos(g[2].token); const st = gra.runda.stawka; gra.odpowiedz(g[2].token, 3); assert.ok(st <= 100 * u.mnoznik); assert.equal(g[2].punkty, st + (u.kradziez || 0)); assert.equal(g[0].punkty, 200 - (u.kradziez || 0)); gra.stop();
   }
 });
@@ -203,7 +203,7 @@ test('świnia: pudło karze ofiarę, trafienie nadawcę, jedna naraz, raz na 5 r
   const { gra, g } = nowa(3, { losowanie: 60 }); gra.ustawienia.bonusy = 0; const [a, b, c] = g, start = async () => { while (gra.faza !== 'losowanie' || !gra.runda) await spij(2); }; gra.start(); await start();
   for (const x of [a, b, c]) x.moce = { swinia: 1 };
   assert.match(gra.podloz(a.token, a.id), /nie da/); assert.match(gra.podloz(a.token, b.id), /podłożona/); assert.match(gra.podloz(c.token, b.id), /Jedna świnia/); assert.deepEqual(gra.stan().swinia, { u: b.id });
-  await doGry(gra); assert.match(gra.podloz(c.token, a.id), /Za późno/); b.punkty = 100; gra.zglos(b.token); gra.odpowiedz(b.token, 1); assert.deepEqual([a.punkty, b.punkty], [30, 50]); assert.equal(gra.swinskie.co, 'pudlo'); assert.equal(gra.swinia, null);
+  await doGry(gra); assert.match(gra.podloz(c.token, a.id), /Za późno/); b.punkty = 300; gra.zglos(b.token); gra.odpowiedz(b.token, 1); assert.deepEqual([a.punkty, b.punkty], [30, 270 - gra.runda.stawka]); assert.equal(gra.swinskie.co, 'pudlo'); assert.equal(gra.swinia, null);
   gra.wynik(null); assert.match(gra.podloz(a.token, b.id), /Nie masz/); assert.match(gra.podloz(c.token, a.id), /podłożona/); c.punkty = 40; await doGry(gra); gra.zglos(a.token); gra.odpowiedz(a.token, 3); assert.equal(c.punkty, 10); assert.equal(gra.swinskie.co, 'trafil');
   gra.wynik(null); gra.podloz(b.token, a.id); for (let i = 0; i < 3; i++) { await doGry(gra); assert.ok(gra.swinia, 'czeka ' + i); gra.wynik(null); } await doGry(gra); assert.equal(gra.swinia, null); assert.equal(gra.swinskie.co, 'uciekla');
   a.moce = { swinia: 1 }; gra.wynik(null); gra.podloz(a.token, b.id); gra.usun(b.id); assert.equal(gra.swinia, null); gra.stop();
@@ -235,6 +235,13 @@ test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają',
   gra.steruj({ wszystkie: 'minigra' }); gra.nrRundy = 3; assert.equal(gra.wybierzMinigre(), null); gra.steruj({ przelacz: 'quiz' }); for (let i = 0; i < 30; i++) assert.equal(gra.wybierzMinigre().id, 'quiz');
   gra.steruj({ wszystkie: 'bonus' }); assert.equal(gra.utrudnienie(2).id, undefined); gra.steruj({ przelacz: 'turbo' }); for (let i = 0; i < 30; i++) assert.equal(gra.utrudnienie(2).id, 'turbo');
   gra.start(); await doGry(gra); gra.wynik(null); assert.match(gra.podloz(g[0].token, g[1].id), /wolne/); gra.steruj({ wszystkie: 'bonus' }); gra.steruj({ wszystkie: 'bonus' }); assert.ok(gra.wolno('swinia')); gra.stop();
+});
+test('po pudle pauza w następnej piosence, ale nigdy dla wszystkich i nie w finale', async () => {
+  const { gra, g } = nowa(3, { utwor: 29000 }), [a, b, c] = g, dalej = async () => { gra.wynik(null); gra.poBonusie = true; gra.pomin(); await doGry(gra); }, zle = (x) => { assert.ok(gra.zglos(x.token)); gra.odpowiedz(x.token, 0); }; gra.start(); await doGry(gra);
+  a.punkty = 60; b.punkty = 500; gra.zglos(a.token); const st = gra.runda.stawka; gra.odpowiedz(a.token, 0); assert.equal(a.punkty, 0); gra.zglos(b.token); gra.odpowiedz(b.token, 0); assert.equal(b.punkty, 500 - st);
+  await dalej(); assert.deepEqual(gra.stan().runda.pauzuje, [a.id, b.id]); assert.equal(gra.zglos(a.token), false); gra.zglos(c.token); gra.odpowiedz(c.token, 0); assert.equal(gra.faza, 'wynik'); gra.poBonusie = true; gra.pomin(); await doGry(gra); assert.deepEqual(gra.runda.odpadli, [c.id]);
+  zle(a); zle(b); gra.poBonusie = true; gra.polaczenie(c.token, false); await dalej(); assert.deepEqual(gra.runda.odpadli, [], 'ktoś musi grać'); gra.polaczenie(c.token, true);
+  zle(a); b.punkty = 1000; await dalej(); assert.ok(gra.final); assert.deepEqual(gra.runda.odpadli, []); gra.stop();
 });
 test('minirunda rusza od razu, gdy wszyscy klikną „Gotowe!”', async () => {
   const { gra, g } = nowa(3, { zapowiedz: 5000, odliczanie: 20 }); gra.wymus = 'quiz'; gra.start(); await doGry(gra); gra.wynik(null); while (gra.bonus?.etap !== 'zapowiedz') await spij(2);
