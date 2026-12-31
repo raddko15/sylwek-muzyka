@@ -69,8 +69,8 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 ## Dołączanie w trakcie, pomidory i sceny
 
 - „Kod QR” na TV pokazuje kod w dowolnym momencie gry i nie zatrzymuje jej. Kto wyszedł, wraca z punktami: wystarczy otworzyć stronę albo zeskanować kod i wybrać swoje imię.
-- W trakcie piosenki pomidorem rzuca się tylko w zgadującego: zasłania mu odpowiedzi na 2,5 sekundy. Każdy może rzucić raz na 5 rund, a jedną odpowiedź zasłania najwyżej jeden.
-- Przed piosenką można podłożyć komuś świnię (raz na 5 rund). Ofiara spudłuje: traci dodatkowe 30, a nadawca je dostaje. Trafi: 30 traci nadawca. Po trzech piosenkach bez odpowiedzi świnia ucieka.
+- **Moce:** co 3 rundy każdy dostaje losową: 🍅 zasłania zgadującemu odpowiedzi, 🩴 miesza je, 🎉 stawia do góry nogami, ❤️ usuwa dwie złe (a gdy zgadujący trafi, nadawca dostaje 20 punktów), 🐷 to świnia do podłożenia. Niewykorzystane się zbierają. W jednego zgadującego trafią najwyżej dwie, każda inna.
+- Przed piosenką można podłożyć komuś świnię (jeśli wypadła w losowaniu mocy). Ofiara spudłuje: traci dodatkowe 30, a nadawca je dostaje. Trafi: 30 traci nadawca. Po trzech piosenkach bez odpowiedzi świnia ucieka.
 - Co szóstą piosenkę ostatni w tabeli może się zemścić na liderze (od 3 graczy i 100 punktów różnicy).
 - Gdy ktoś przekroczy metę, leci jeszcze finałowa piosenka za potrójne punkty.
 - Stolik prowadzi osoba z `"admin": true` w `data/goscie.json`, a gdy jej nie ma, pierwszy gracz. Tylko ona zaczyna grę (gdy jej nie ma, na TV jest „Start bez admina”). Ma na telefonie pauzę i ⚙️ ustawienia: jak często i jak głośno mówi Baltazar, długość przerw oraz włączanie i wyłączanie każdej minigry i bonusu, także w trakcie gry.

@@ -13,17 +13,20 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; 
 
 // Rzutnia: wybierz pocisk, stuknij w zwierzaka. Jest na ekranach czekania, nigdy przy odpowiadaniu.
 const POCISKI = { pomidor: '🍅', swinia: '🐷', kapec: '🩴', serce: '❤️', konfetti: '🎉' }; let pocisk = 'pomidor';
-// W trakcie piosenki pomidorem rzuca się tylko w zgadującego: to osobny, duży przycisk.
+// Moce: losowa co 3 rundy, niewykorzystane się zbierają. Działają tylko na osobę, która właśnie zgaduje.
+const MOCE = { pomidor: ['Pomidor', 'Zasłania odpowiedzi'], kapec: ['Kapeć', 'Miesza odpowiedzi'], konfetti: ['Konfetti', 'Odpowiedzi do góry nogami'], serce: ['Serce', 'Usuwa dwie złe. Trafi: masz 20'], swinia: ['Świnia', 'Podłóż przed piosenką'] };
 const wPiosence = () => !s.polnoc && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza);
+const doMocy = () => { const n = 3 - ((s.nrRundy - 1) % 3); return n === 1 ? 'Nowa moc już w następnej rundzie.' : `Nowa moc za ${n} rundy.`; };
 function rzutnia(g) {
   if (s.faza !== 'odpowiedz' || s.polnoc) return zwyklaRzutnia(g);
-  const kto = esc(s.gracze.find((x) => x.id === s.runda.odpowiada)?.nick), ile = g.pomidorOd - s.runda.nr, [tyt, opis] = ile > 0 ? ['Pomidor dojrzewa', ile === 1 ? 'Gotowy w następnej rundzie.' : `Gotowy za ${ile} ${ile < 5 ? 'rundy' : 'rund'}.`] : s.runda.plama ? ['Ktoś już trafił!', 'Twój pomidor zostaje na później.'] : [`Rzuć w: ${kto}`, 'Zasłonisz odpowiedzi. Następny dopiero za 5 rund!'];
-  return `<button id="pomidor" class="pelny" ${s.runda.plama || ile > 0 ? 'disabled' : ''}>🍅<span>${tyt}<small>${opis}</small></span></button>`;
+  const e = s.runda.efekty, pelno = e.length >= 2, mam = Object.keys(MOCE).filter((k) => k !== 'swinia' && g.moce[k] && !s.ster.wylaczone.includes('rzuty'));
+  if (!mam.length) return s.ster.wylaczone.includes('rzuty') ? '' : `<p class="podp">Nie masz mocy na tę chwilę. ${doMocy()}</p>`;
+  return `<p class="podp">${pelno ? 'Dość na jedną głowę! Twoje moce zostają na później.' : `Użyj mocy: ${esc(s.gracze.find((x) => x.id === s.runda.odpowiada)?.nick)} właśnie zgaduje!`}</p><div class="moce">${mam.map((k) => `<button data-moc="${k}" class="${k === 'serce' ? 'dobra' : ''}" ${pelno || e.includes(k) ? 'disabled' : ''}><i>${POCISKI[k]}</i><span>${MOCE[k][0]}${g.moce[k] > 1 ? ` ×${g.moce[k]}` : ''}<small>${MOCE[k][1]}</small></span></button>`).join('')}</div>`;
 }
-// Przed piosenką zamiast pomidora jest świnia: podkłada się ją po cichu, dotykając ofiary.
+// Poza zgadywaniem rzuty są tylko dla zabawy. Przed piosenką można też podłożyć świnię, jeśli się ją ma.
 const zwyklaRzutnia = (g) => {
-  const chlew = wPiosence(), wolnaSwinia = ['losowanie', 'wynik'].includes(s.faza) && !(s.final && s.faza === 'wynik') && !s.swinia && g.swiniaOd <= s.nrRundy && !s.ster.wylaczone.includes('swinia');
-  if (chlew && (pocisk === 'pomidor' || (pocisk === 'swinia' && !wolnaSwinia))) pocisk = 'kapec'; if (!chlew && pocisk === 'swinia') pocisk = 'pomidor'; return `<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).filter(([k]) => k !== (chlew ? 'pomidor' : 'swinia')).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'swinia' && !wolnaSwinia ? 'disabled' : ''}>${e}</button>`).join('')}</div>${chlew && wolnaSwinia ? `<p class="podp">${pocisk === 'swinia' ? '<b>Dotknij ofiary.</b> Spudłuje: masz 30. Trafi: tracisz 30.' : '🐷 Świnia gotowa do podłożenia!'}</p>` : ''}<div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
+  const chlew = wPiosence(), wolnaSwinia = ['losowanie', 'wynik'].includes(s.faza) && !(s.final && s.faza === 'wynik') && !s.swinia && g.moce.swinia && !s.ster.wylaczone.includes('swinia');
+  if (chlew && (pocisk === 'pomidor' || (pocisk === 'swinia' && !wolnaSwinia))) pocisk = 'kapec'; if (!chlew && pocisk === 'swinia') pocisk = 'pomidor'; const mam = chlew ? Object.keys(MOCE).filter((k) => g.moce[k]) : []; return `${mam.length ? `<p class="podp">Twoje moce: ${mam.map((k) => `${POCISKI[k]}${g.moce[k] > 1 ? `×${g.moce[k]}` : ''}`).join(' ')}</p>` : ''}<div class="rzutnia"><div class="pociski" role="group" aria-label="Czym rzucasz">${Object.entries(POCISKI).filter(([k]) => (k === 'swinia' ? chlew && g.moce.swinia : k !== 'pomidor' || !chlew)).map(([k, e]) => `<button data-pocisk="${k}" aria-label="${k}" aria-pressed="${k === pocisk}" ${k === 'swinia' && !wolnaSwinia ? 'disabled' : ''}>${e}</button>`).join('')}</div>${chlew && wolnaSwinia ? `<p class="podp">${pocisk === 'swinia' ? '<b>Dotknij ofiary.</b> Spudłuje: masz 30. Trafi: tracisz 30.' : '🐷 Świnia gotowa do podłożenia!'}</p>` : ''}<div class="cele">${[...s.gracze.filter((x) => x.id !== g.id), { id: 'baltazar', nick: 'Baltazar' }].map((x) => `<button data-cel-rzutu="${x.id}">${zwierz(x.id === 'baltazar' ? PROWADZACY : Z[x.zwierzak], '', x.noszone)}<span>${esc(x.nick)}</span></button>`).join('')}</div></div>`; };
 function ekran() {
   const g = ja && s.gracze.find((x) => x.id === ja.id);
   if (!g) {
@@ -53,10 +56,10 @@ function ekran() {
   if (s.faza === 'gra') return r.odpadli.includes(g.id) ? wys('smutek', r.uciszony === g.id ? '🤐 Cisza!' : 'W tej rundzie pudło', r.uciszony === g.id ? 'Tak smakuje zemsta. Wracasz przy następnej piosence.' : 'Wracasz przy następnej piosence.')
     : `${gora}<button id="buz">ZNAM TO!<small>${s.swinia?.u === g.id ? '🐷 Masz świnię! Pudło kosztuje dodatkowe 30' : r.podwojnie === g.id ? '✌️ Grasz za podwójne punkty' : r.mod.id ? `${r.mod.ikona} ${esc(r.mod.nazwa)}` : `Muzyka stanie i masz ${Math.round(s.czasy.odpowiedz / 1000)} sekund`}</small></button>${lider ? '<button class="zwykly" id="pomin">Pomiń piosenkę</button>' : ''}`;
   if (s.faza === 'odpowiedz') {
-    if (r.odpowiada === g.id) return `<h2>Co to jest? Grasz o ${r.stawka} pkt</h2><div class="czas"><i style="--od:1;animation-duration:${s.czasy.odpowiedz}ms"></i></div><div class="odp">${r.opcje.map((o, i) => `<button data-odp="${i}" class="${wybrana === i ? 'wybr' : ''}">${esc(o)}</button>`).join('')}</div>`;
+    if (r.odpowiada === g.id) return `<h2>Co to jest? Grasz o ${r.stawka} pkt</h2><div class="czas"><i style="--od:1;animation-duration:${s.czasy.odpowiedz}ms"></i></div><div class="odp">${r.opcje.map((o, i) => `<button data-odp="${i}" class="${wybrana === i ? 'wybr' : ''}" ${r.zdjete.includes(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
     return wys(r.odpadli.includes(g.id) ? 'smutek' : 'mysli', `${esc(s.gracze.find((x) => x.id === r.odpowiada)?.nick)} odpowiada`, r.odpadli.includes(g.id) ? '' : 'Nie podpowiadaj! Jeśli to pudło, grasz dalej.');
   }
-  if (s.faza === 'wynik') return wys(r.trafil === g.id ? 'radosc' : r.odpadli.includes(g.id) ? 'smutek' : 'tanczy', r.trafil === g.id ? `Brawo! +${r.stawka + (r.lup?.ile || 0)}` : esc(r.tytul), `${esc(r.wykonawca)} – ${esc(r.tytul)}`, r.decyduje === g.id ? '<button class="glowny pelny" id="pomin">Dalej!</button>' : lider ? '<button class="zwykly" id="pomin">Dalej</button>' : '');
+  if (s.faza === 'wynik') return wys(r.trafil === g.id || (r.trafil && r.pomocnik === g.id) ? 'radosc' : r.odpadli.includes(g.id) ? 'smutek' : 'tanczy', r.trafil === g.id ? `Brawo! +${r.stawka + (r.lup?.ile || 0)}` : esc(r.tytul), `${esc(r.wykonawca)} – ${esc(r.tytul)}${r.trafil && r.pomocnik === g.id ? '<br>❤️ Serce pomogło: +20 dla Ciebie!' : ''}`, r.decyduje === g.id ? '<button class="glowny pelny" id="pomin">Dalej!</button>' : lider ? '<button class="zwykly" id="pomin">Dalej</button>' : '');
   if (g.oferta) return `<h1>Wygrywasz! Wybierz nagrodę</h1><p class="cichy">Zostaje z Tobą na następne gry.</p><div class="nagrody">${g.oferta.map((id) => { const a = AKCESORIA.find((x) => x.id === id); return `<button data-nagroda="${id}">${zwierz(z, 'radosc', { ...g.noszone, [a.miejsce]: id })}<span><b>${esc(a.nazwa)}</b><small>${esc(a.gest)}</small></span></button>`; }).join('')}</div>`;
   const tyt = s.gala?.ekrany.flat().find((x) => x.id === g.id), m = [...s.gracze].sort((a, b) => b.punkty - a.punkty).findIndex((x) => x.id === g.id) + 1;
   return wys(s.zwyciezca === g.id ? 'radosc' : 'tanczy', s.zwyciezca === g.id ? 'Wygrywasz!' : `Miejsce ${m}`, tyt ? `Tytuł: ${tyt.ikona} ${esc(tyt.nazwa)}` : '', lider ? '<button class="glowny pelny" id="lobby">Zagraj jeszcze raz</button>' : '');
@@ -84,7 +87,7 @@ setInterval(() => {
   const n = String(Math.max(0, Math.ceil((s.zostalo - (performance.now() - odebrano)) / (s.czasy.odliczanie / 4)) - 1)); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; drgaj(20); }
 }, 50);
 // Rozbryzgany pomidor na ekranie zgadującego: na chwilę zasłania odpowiedzi i blokuje klikanie w ciemno.
-function zaslon({ kto, zaslania }) {
+function zaslon({ kto, ile: zaslania }) {
   $('#plama')?.remove(); const e = document.createElement('div'); e.id = 'plama'; e.style.setProperty('--ile', zaslania + 'ms');
   e.innerHTML = `${[[50, 34, 125, 0], [24, 66, 95, 50], [76, 70, 100, 140], [48, 92, 90, 220], [14, 16, 60, 90], [88, 12, 62, 200]].map(([x, y, w, o]) => `<i style="left:${x}%;top:${y}%;width:${w}vmin;--o:${o}deg"><svg viewBox="-50 -50 100 100"><path d="M0-38Q9-22 24-34Q22-16 42-12Q26 0 36 18Q18 14 14 40Q4 24-10 36Q-10 20-32 24Q-22 8-44-2Q-24-10-28-30Q-10-22 0-38Z" fill="#e23b2e"/><circle cx="-8" cy="-6" r="4" fill="#ffd98a"/><circle cx="10" cy="4" r="4" fill="#ffd98a"/><circle cx="4" cy="-16" r="3" fill="#ffd98a"/></svg></i>`).join('')}<b>Pomidor od: ${esc(kto)}</b>`;
   document.body.append(e); setTimeout(() => e.remove(), zaslania);
@@ -98,7 +101,7 @@ function rysuj() {
   // Gdy przycisk zniknął razem z fazą, puszczenie palca już do nas nie dotrze, dlatego sami kończymy dotyk.
   if (dotyk && (dotyk.faza !== klucz() || Date.now() - dotyk.od > 1500)) dotyk = null;
   if (dotyk && !$('#refleks, #petarda')) return; // światło w grze na refleks musi zmienić się natychmiast
-  if (s.faza !== 'odpowiedz' || s.runda.odpowiada !== ja?.id) $('#plama')?.remove();
+  if (s.faza !== 'odpowiedz' || s.runda.odpowiada !== ja?.id) { $('#plama')?.remove(); document.body.classList.remove('dogory', 'miesza'); }
   const h = ekran(); if (h === widok) return;
   const f = document.activeElement?.id === 'nick', y = scrollY, licz = $('#liczba')?.value; widok = h; app.innerHTML = h; scrollTo(0, y);
   if (licz && $('#liczba')) { $('#liczba').value = licz; $('#liczba').focus(); }
@@ -114,15 +117,20 @@ function rysujPanel() {
     ${rzad('Baltazar mówi', 'gadanie', z.gadanie, ['Mało', 'Normalnie', 'Dużo'])}${rzad('Głośność Baltazara', 'glosnosc', z.glosnosc, ['Ciszej', 'Normalnie', 'Głośniej'])}${rzad('Przerwy między piosenkami', 'tempo', z.tempo, ['Krótkie', 'Normalne', 'Długie'])}${rzad('Jak często minigry i bonusy', 'bonusy', s.ustawienia.bonusy, ['Wcale', 'Normalnie', 'Często'])}${grupa('Minigry', 'minigra')}${grupa('Bonusy', 'bonus')}`;
   if (h !== widokPanelu) { const y = e.scrollTop; widokPanelu = h; e.innerHTML = h; e.scrollTop = y; }
 }
-let mojaSwinia;
+let mojaSwinia, mojaMoc = schowek.get('moc');
 function odbierz(m) {
   if (m.typ === 'blad') return toast(m.tekst); if (m.typ === 'playlisty') return wynikPlaylisty(m);
   if (m.typ === 'info') return toast(m.tekst);
-  if (m.typ === 'rzut' && m.zaslania) { drgaj([80, 40, 200]); return zaslon(m); }
+  if (m.typ === 'rzut' && m.moc) {
+    drgaj(m.co === 'serce' ? [30, 40, 30] : [80, 40, 200]); if (m.co === 'pomidor') return zaslon(m);
+    const kl = { kapec: 'miesza', konfetti: 'dogory' }[m.co]; if (kl) { document.body.classList.add(kl); setTimeout(() => document.body.classList.remove(kl), kl === 'miesza' ? 700 : m.ile); }
+    return toast(`${POCISKI[m.co]} ${m.kto}: ${{ kapec: 'miesza Ci odpowiedzi!', konfetti: 'stawia wszystko na głowie!', serce: 'usuwa dwie złe odpowiedzi!' }[m.co]}`);
+  }
   if (m.typ === 'rzut') { drgaj(m.co === 'serce' || m.co === 'konfetti' ? [30, 40, 30] : 200); return toast(`${m.kto} → Ty: ${POCISKI[m.co]}`); }
   if (m.typ === 'ja') { znam = true; ja = m.gracz; schowek.set('token', ja ? ja.token : null); return rysuj(); }
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now();
   if (ja && s.swinia?.u === ja.id && mojaSwinia !== s.swinia.u) { drgaj([60, 60, 60, 60, 160]); toast('🐷 Ktoś podłożył Ci świnię! Traf albo stracisz 30.'); } mojaSwinia = s.swinia?.u;
+  const nm = ja && s.gracze.find((x) => x.id === ja.id)?.nowaMoc; const tm = nm && [ja.id, s.nrGry, nm.nr].join(':'); if (nm && tm !== mojaMoc) { mojaMoc = tm; schowek.set('moc', tm); drgaj([40, 40, 40]); toast(`Nowa moc: ${POCISKI[nm.co]} ${MOCE[nm.co][0]}. ${MOCE[nm.co][1]}.`); }
   if (klucz() !== poprzFaza) {
     wybrana = null; if (ja && s.faza === 'gra' && poprzFaza === 'odliczanie') drgaj(60); if (ja && s.faza === 'wynik') drgaj(s.runda.trafil === ja.id ? [80, 60, 80, 60, 200] : 40);
     if (ja && s.faza === 'odpowiedz' && s.runda.odpowiada === ja.id) scrollTo(0, 0);
@@ -148,7 +156,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'buz') wyslij('zglos');
   if (d.pocisk) { pocisk = d.pocisk; for (const x of document.querySelectorAll('[data-pocisk]')) x.setAttribute('aria-pressed', x.dataset.pocisk === pocisk); if (document.querySelector('.podp')) setTimeout(rysuj, 30); }
-  if (b.id === 'pomidor') { if (s.zostalo - (performance.now() - odebrano) < s.czasy.plama * 1.6) toast('Za późno! Pomidor zostaje na później.'); else { drgaj(30); wyslij('rzut', { co: 'pomidor', w: s.runda?.odpowiada }); } }
+  if (d.moc) { if (s.zostalo - (performance.now() - odebrano) < s.czasy.plama * 1.6) toast('Za późno! Moc zostaje na później.'); else { drgaj(30); wyslij('rzut', { co: d.moc, w: s.runda?.odpowiada }); } }
   if (d.celRzutu && pocisk === 'swinia') { if (d.celRzutu === 'baltazar') toast('Mnie się świni nie podkłada!'); else { drgaj([20, 30, 20]); wyslij('swinia', { w: d.celRzutu }); } return; }
   if (d.celRzutu && !document.body.classList.contains('stygnie')) { drgaj(30); wyslij('rzut', { co: pocisk, w: d.celRzutu }); document.body.classList.add('stygnie'); setTimeout(() => document.body.classList.remove('stygnie'), (s.czasy.rzut || 1800) + 80); }
   if (b.id === 'dodajPl') otworzPlayliste(wyslij); if (d.usunpl) wyslij('usunPlayliste', { id: d.usunpl }); if (b.id === 'koniecPolnocy') wyslij('koniecPolnocy');
@@ -156,7 +164,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.imie) { nick = b.dataset.imie; rysuj(); }
   if (b.id === 'dolacz') { if (!nick.trim()) { toast(s.imiona.length ? 'Wybierz swoje imię.' : 'Wpisz swoje imię.'); return $('#nick')?.focus(); } if (!wybor && !(s.imiona.length && s.gracze.some((x) => x.nick === nick))) return toast('Wybierz zwierzaka.'); schowek.set('nick', nick.trim()); wyslij('dolacz', { nick, zwierzak: wybor }); }
   // Palec puszczony po „ZNAM TO!” nie może sam zaznaczyć odpowiedzi, która pojawiła się pod nim.
-  if (d.odp && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.odp); b.classList.add('wybr'); wyslij('odpowiedz', { nr: wybrana }); }
+  if (d.odp && wybrana === null && (b === wcisniety || e.detail === 0)) { wybrana = Number(d.odp); b.classList.add('wybr'); wyslij('odpowiedz', { nr: wybrana, op: b.textContent }); }
   if (b.id === 'odNowa') { if (b.dataset.pewne) wyslij('lobby'); else { b.dataset.pewne = '1'; b.textContent = 'Na pewno? Punkty przepadną'; setTimeout(() => { delete b.dataset.pewne; b.textContent = 'Zacznij od nowa'; }, 4000); } }
   if (d.panel) { panel = d.panel === '1'; rysujPanel(); $('#panel').scrollTop = 0; }
   if (d.ster) wyslij('steruj', { [d.ster]: Number(d.ile) }); if (d.przelacz) wyslij('steruj', { przelacz: d.przelacz }); if (d.wszystkie) wyslij('steruj', { wszystkie: d.wszystkie });

@@ -89,3 +89,6 @@ body[data-scena] #kula{opacity:calc(var(--bas)*.6)}body[data-scena] .srodek>:is(
 /* leci piosenka: Baltazar tylko tańczy */
 .dymek{transition:opacity .3s}:is(.cicho,.pusto) .dymek{opacity:0}
 .startuje{color:var(--zloto);font-size:1.5rem;margin-right:.6rem}
+
+.odp .zdjeta{opacity:.2!important;text-decoration:line-through}body.dogory .odp>div{rotate:180deg}.odp>div{transition:rotate .35s}
+body:has(#ogloszenie.gora:not([hidden])) .dymek{visibility:hidden}#ogloszenie.gora{top:4.5rem;left:57.3%;font-size:2.4rem;background:#f2c14e;box-shadow:0 .4rem 0 #a87c1e,0 1rem 3rem #0009}

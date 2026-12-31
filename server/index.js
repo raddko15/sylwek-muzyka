@@ -29,6 +29,7 @@ const gra = new Gra({
   muzyka, imiona: Object.keys(goscie), admini: Object.keys(goscie).filter((k) => goscie[k].admin === true), zyczenia: Object.fromEntries(Object.entries(goscie).map(([k, g]) => [k, g.zyczenia?.[0]])),
   zmiana: () => { if (process.env.SCIAGA === '1' && gra.runda) console.log('poprawna', gra.runda.poprawna); const tv = gra.stan(true), tel = gra.stan(); for (const c of klienci) wyslij(c, c.tv ? tv : dla(c, tel)); },
   czasy: process.env.SZYBKO === '1' ? { losowanie: 2500, wynik: 2500, sluchanie: 2500, tytul: 1800, odliczanie: 800, utrudnienie: 0, zapowiedz: 2000, wynikBonusu: 3000, bonusX: 0.4, gala: 1000, poPudle: 1500 } : {},
+  komplet: process.env.MOCE === '1', // każdy zaczyna z kompletem mocy, do wypróbowania
   wymus: process.env.BONUS || null, // np. BONUS=karaoke: wypróbuj jeden bonus po każdej piosence
 });
 if (Number(process.env.CEL)) gra.ustawienia.cel = Number(process.env.CEL); // krótka gra do testów
@@ -87,7 +88,10 @@ wss.on('connection', (ws) => {
       return wyslij(ws, { typ: 'blad', tekst: w.blad });
     }
     if (m.typ === 'zglos') return gra.zglos(ws.token);
-    if (m.typ === 'odpowiedz') return Number.isInteger(m.nr) && m.nr >= 0 && gra.odpowiedz(ws.token, m.nr);
+    if (m.typ === 'odpowiedz') {
+      // Kapeć mógł przetasować odpowiedzi w chwili kliknięcia, więc liczy się treść przycisku, a nie jego miejsce.
+      const nr = typeof m.op === 'string' && gra.runda ? gra.runda.opcje.indexOf(m.op) : m.nr; if (Number.isInteger(nr) && nr >= 0) gra.odpowiedz(ws.token, nr); return;
+    }
     if (m.typ === 'bonus') return gra.bonusOdpowiedz(ws.token, m.v);
     if (m.typ === 'rzut') { const z = gra.rzut(ws.token, m.co, m.w); if (z) for (const c of klienci) if (c.tv || gra.gracz(c.token)?.id === z.w) wyslij(c, z); return; }
     if (m.typ === 'swinia') { const t = gra.podloz(ws.token, m.w); return wyslij(ws, { typ: 'info', tekst: t }); }

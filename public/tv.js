@@ -103,6 +103,7 @@ const zostalo = () => Math.max(0, (s.zostalo || 0) - (s.pauza ? 0 : performance.
 const prow = (n) => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY, n)}</div>`;
 const mod = (m) => `<div class="mod"><i>${m.ikona}</i><div><b>${esc(m.nazwa)}</b><span>${esc(m.opis)}</span></div></div>`;
 function rysuj() {
+  if (s.faza !== 'odpowiedz') document.body.classList.remove('dogory');
   const r = s.runda, G = s.gracze, kto = r && G.find((g) => g.id === r.odpowiada);
   let h = '';
   if (s.polnoc) {
@@ -127,7 +128,7 @@ function rysuj() {
   } else if (s.faza === 'gra') {
     h = prow('tanczy') + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}<div class="plyta"><div><span id="pkt">${100 * r.mod.mnoznik}</span><small>punktów</small></div></div><div class="pasek"><i id="pas"></i></div></div>`;
   } else if (s.faza === 'odpowiedz') {
-    h = prow('mysli') + `<div class="srodek"><div class="rzad"><h2>${esc(kto?.nick)} gra o ${r.stawka} pkt</h2><span class="sekundy" id="sek"></span></div><div class="odp">${r.opcje.map((o, i) => `<div style="animation-delay:${i * 50}ms">${esc(o)}</div>`).join('')}</div></div>`;
+    h = prow('mysli') + `<div class="srodek"><div class="rzad"><h2>${esc(kto?.nick)} gra o ${r.stawka} pkt</h2><span class="sekundy" id="sek"></span></div><div class="odp">${r.opcje.map((o, i) => `<div class="${r.zdjete.includes(o) ? 'zdjeta' : ''}" style="animation-delay:${i * 50}ms">${esc(o)}</div>`).join('')}</div></div>`;
   } else if (s.faza === 'wynik') {
     const t = G.find((g) => g.id === r.trafil);
     h = prow(t ? 'radosc' : 'smutek') + `<div class="srodek"><h1>${t ? `${esc(t.nick)}: +${r.stawka}!` : 'Nikt nie zgadł'}</h1><div class="karta">${r.okladka ? `<img src="${esc(r.okladka)}" alt="" onerror="this.remove()">` : ''}<div><h2>${esc(r.tytul)}</h2><p>${esc(r.wykonawca)}</p></div></div>${r.lup ? `<h2>I kradnie ${r.lup.ile} pkt! Okradziony portfel: ${esc(r.lup.nick)}</h2>` : ''}${r.decyduje && !s.wstrzymana ? `<p class="cichy">Słuchamy dalej. Piosenkę kończy na telefonie: ${esc(s.gracze.find((g) => g.id === r.decyduje)?.nick)}</p>` : ''}${s.wstrzymana ? '<p>Czekam, aż ktoś wróci do gry.</p>' : ''}</div>`;
@@ -218,7 +219,9 @@ function rysujSale() {
 }
 // ---- rzuty z telefonów: rzuca zwierzak rzucającego, a trafiony reaguje ----
 const OGLUSZENIE = 3200, trafienia = {}, POCISK = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '🎉' };
-function rzut({ od, w, co }) {
+const MOC = { pomidor: 'zasłania odpowiedzi!', kapec: 'miesza odpowiedzi!', konfetti: 'stawia odpowiedzi na głowie!', serce: 'usuwa dwie złe odpowiedzi!' };
+function rzut({ od, w, co, kto, moc, ile }) {
+  if (wlaczone && moc) { ogloszenie(`${POCISK[co]} <b>${esc(kto)}</b> ${MOC[co]}`, true); if (co === 'konfetti') { document.body.classList.add('dogory'); clearTimeout(rzut.t); rzut.t = setTimeout(() => document.body.classList.remove('dogory'), ile); } }
   if (!wlaczone || (s.pauza && !s.polnoc)) return; const skad = $(`#sala [data-id="${od}"] .post`), cel = w === 'baltazar' ? $('.prow') : $(`#sala [data-id="${w}"] .post`); if (!skad || !cel || $('#sala').hidden || !POCISK[co]) return;
   const srodek = (e, k) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * k]; }, [x1, y1] = srodek(skad, 0.3), [x2, y2] = srodek(cel, w === 'baltazar' ? 0.42 : 0.4);
   const p = document.createElement('div'); p.className = 'pocisk'; p.textContent = POCISK[co]; document.body.append(p); const luk = Math.min(y1, y2) - innerHeight * 0.13, poz = (x, y, o, k) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${o}deg) scale(${k})` });
@@ -298,7 +301,7 @@ function zdarzenia() {
 const szczyt = () => { const [a, b] = [...s.gracze].sort((x, y) => y.punkty - x.punkty); return a && a.punkty > (b?.punkty ?? -1) ? a.id : null; };
 // Świnia: przy podłożeniu siada przy ofierze, przy rozliczeniu biegnie przez scenę, a napis zdradza nadawcę.
 const srodekGracza = (id) => { const q = $(`#sala [data-id="${id}"]`)?.getBoundingClientRect(); return q ? q.left + q.width / 2 : innerWidth / 2; };
-function ogloszenie(t) { const e = $('#ogloszenie'); e.innerHTML = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(ogloszenie.t); ogloszenie.t = setTimeout(() => { e.hidden = true; }, 4500); }
+function ogloszenie(t, gora = false) { const e = $('#ogloszenie'); e.classList.toggle('gora', gora); e.innerHTML = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(ogloszenie.t); ogloszenie.t = setTimeout(() => { e.hidden = true; }, 4500); }
 function zagrajSwinie({ co, u, od, ofiara, nadawca, ile, strata }) {
   const y = innerHeight - innerHeight * 0.03, x = srodekGracza(u); graj.kwik();
   if (co === 'uciekla') { biegSwini(x, innerWidth * 1.15, y, 2200); return setTimeout(() => s && mow('swiniaUciekla'), 300); }
