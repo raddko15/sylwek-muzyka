@@ -3,7 +3,7 @@
 // Kwestie idą w stałej, wymieszanej kolejności, więc już przy 10% jest po trochu o każdym i z każdej sytuacji.
 import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
-import { TEKSTY } from '../public/teksty.js'; import { doNagrania } from '../public/glos.js';
+import { TEKSTY } from '../public/teksty.js'; import { doNagrania } from '../public/glos.js'; import { TAJNIACY } from '../public/tajniacy/teksty.js';
 const [glos, ...opcje] = process.argv.slice(2), KAT = new URL('../public/glos-wlasny/', import.meta.url), API = process.env.ELEVENLABS_URL || 'https://api.elevenlabs.io';
 const PLIK = new URL('klucz.txt', import.meta.url), WZOR = 'TUTAJ_WKLEJ_KLUCZ';
 await mkdir(KAT, { recursive: true }); await writeFile(PLIK, WZOR + '\n', { flag: 'wx', mode: 0o600 }).catch((e) => { if (e.code !== 'EEXIST') throw e; }); // „wx” nigdy nie nadpisuje wpisanego klucza
@@ -12,7 +12,7 @@ if (!klucz || klucz.includes(WZOR)) { console.log(`Otwórz ten plik, zamień ${W
 if (!glos) { console.log('Klucz jest. Teraz podaj ID głosu: npm run glos -- ID_GLOSU 10%'); process.exit(1); } const jest = new Set((await readdir(KAT)).map((f) => f.split('.')[0]));
 const goscie = JSON.parse(await readFile(new URL('../data/goscie.json', import.meta.url), 'utf8').catch((e) => { if (e.code !== 'ENOENT') throw e; return '{}'; }));
 console.log(Object.keys(goscie).length ? `Goście: ${Object.keys(goscie).join(', ')}.` : 'Uwaga: brak pliku data/goscie.json, nagrywam tylko kwestie bez imion.');
-const razem = doNagrania(TEKSTY, goscie);
+const quiz = doNagrania(TEKSTY, goscie), razem = new Map([...quiz, ...doNagrania(TAJNIACY)]); console.log(`Kwestie: quiz ${quiz.size}, Tajniacy ${razem.size - quiz.size}.`);
 const znaki = (l) => l.reduce((n, [, t]) => n + t.length, 0), liczba = (n) => n.toLocaleString('pl-PL'), wszystkie = [...razem].sort((a, b) => (a[0] < b[0] ? -1 : 1)), calosc = znaki(wszystkie);
 const inne = opcje.find((o) => !/^\d{1,3}%?$/.test(o)); if (inne) { console.log(`Nie rozumiem „${inne}”. Przykład: npm run glos -- ID_GLOSU 10%`); process.exit(1); }
 const procent = opcje.length ? parseInt(opcje[0], 10) : 100, cel = Math.min(100, procent) / 100 * calosc;

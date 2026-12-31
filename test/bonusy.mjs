@@ -7,7 +7,7 @@ import { MINIGRY, UTRUDNIENIA } from '../server/bonusy.js';
 import { ZWIERZAKI } from '../public/zwierzaki.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const kat = process.argv[2] || null, ids = process.argv[3]?.split(',') || [...MINIGRY, ...UTRUDNIENIA].map((x) => x.id);
-const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let zle = 0, port = 3500 + Math.floor(Math.random() * 400);
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let zle = 0, port = 3700 + Math.floor(Math.random() * 300);
 async function jeden(id) {
   const PORT = port++, U = `http://localhost:${PORT}`, mini = MINIGRY.find((m) => m.id === id), bledy = [];
   const srv = spawn('node', ['server/index.js'], { env: { ...process.env, PORT, ATRAPA: '1', SZYBKO: "1", BONUS: id } }); await new Promise((r) => setTimeout(r, 900)); const ctxs = [];
@@ -37,7 +37,7 @@ async function jeden(id) {
         else if (mini.typ === 'refleks') await t.tap('#refleks').catch(() => {});
         else await t.locator(sel).first().tap();
       }));
-      await tv.waitForSelector('.bikona.mala', { timeout: 15000 }); await tv.waitForTimeout(400); await zdj(tv, 'bw-' + id); await tv.waitForSelector('.beben', { timeout: 12000 });
+      await tv.waitForSelector('.bwynik', { timeout: 15000 }); await tv.waitForTimeout(400); await zdj(tv, 'bw-' + id); await tv.waitForSelector('.beben', { timeout: 12000 });
     }
     assert.deepEqual(bledy, []); console.log('OK', id);
   } catch (e) { zle++; console.log('BŁĄD', id, bledy, String(e.message).split('\n')[0]); }

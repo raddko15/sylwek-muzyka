@@ -69,8 +69,8 @@ function bonus(g, gora, wys, lider) {
   const pomin = lider ? '<button class="zwykly" id="pomin">Pomiń bonus</button>' : '';
   if (b.etap === 'tytul') return wys('radosc', 'MINIRUNDA!', 'Spójrz na telewizor, zaraz wyjaśnię zasady.');
   if (b.etap === 'odliczanie') return `${gora}<div class="wys odliczanie"><b id="odl"></b><h1>${b.ikona} ${esc(b.nazwa)}</h1></div>`;
-  if (b.etap === 'zapowiedz') return wys('radosc', `${b.ikona} ${esc(b.nazwa)}`, esc(b.opis), pomin);
-  if (b.etap === 'wynik') { const n = b.wynik.punkty[g.id] || 0; return wys(n > 0 ? 'radosc' : n < 0 ? 'smutek' : 'tanczy', n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} pkt` : esc(b.wynik.podpis), n ? esc(b.wynik.podpis) : 'Tym razem bez punktów'); }
+  if (b.etap === 'zapowiedz') return `${gora}<div class="wys">${zwierz(Z[g.zwierzak], 'radosc', g.noszone)}<h1>${b.ikona} ${esc(b.nazwa)}</h1><p>${esc(b.opis)}</p></div>${b.krotka ? '' : `<button class="glowny pelny" id="gotowy" ${b.gotowi.includes(g.id) ? 'disabled' : ''}>${b.gotowi.includes(g.id) ? 'Czekamy na resztę…' : 'Gotowe!'}</button>`}${pomin}`;
+  if (b.etap === 'wynik') { const n = b.wynik.punkty[g.id] || 0; return wys(n > 0 ? 'radosc' : n < 0 ? 'smutek' : 'tanczy', n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} pkt` : esc(b.wynik.podpis), n ? esc(b.wynik.podpis) : 'Tym razem bez punktów', lider ? '<button class="zwykly" id="pomin">Dalej</button>' : ''); }
   if (b.typ === 'wystep' && b.etap === 'trwa') return wys('tanczy', b.gwiazda === g.id ? '🎤 Śpiewasz!' : b.gwiazda ? 'Słuchaj uważnie' : esc(b.pytanie), b.gwiazda === g.id ? 'Głośno i z uczuciem. Sala zaraz Cię oceni.' : b.gwiazda ? 'Za chwilę oceniasz ten występ.' : 'Do roboty! Odłóż telefon i pokaż klasę.', pomin);
   if (s.tajne) return wys('radosc', esc(s.tajne), 'Pokaż ten tytuł bez słów i dźwięków. Nikomu nie pokazuj telefonu!', pomin);
   if (b.typ === 'petarda') return b.trzyma === g.id ? `${gora}<button id="petarda" class="wielki parzy">🧨<small>PODAJ DALEJ!</small></button>` : wys('mysli', `Petardę trzyma ${esc(s.gracze.find((x) => x.id === b.trzyma)?.nick)}`, 'Bądź w gotowości, zaraz może być u Ciebie.');
@@ -177,6 +177,6 @@ document.addEventListener('click', (e) => {
   if (d.kat) { const k = new Set(s.ustawienia.kategorie); k.has(d.kat) ? k.delete(d.kat) : k.add(d.kat); if (!k.size) return toast('Zostaw przynajmniej jedną kategorię.'); wyslij('ustaw', { kategorie: [...k] }); }
   if (d.cel) wyslij('ustaw', { cel: Number(d.cel) });
   if (b.id === 'pomin' && s.faza === 'wynik' && b !== wcisniety && e.detail) return; // palec wciśnięty jeszcze na odpowiedzi
-  for (const id of ['start', 'pomin', 'lobby', 'wyjdz']) if (b.id === id) wyslij(id);
+  for (const id of ['start', 'gotowy', 'pomin', 'lobby', 'wyjdz']) if (b.id === id) wyslij(id);
 });
 const wyslij = polacz({ start: (w) => w('wroc', { token: schowek.get('token') }), wiadomosc: odbierz, status: (ok) => { $('#siec').hidden = ok; } });

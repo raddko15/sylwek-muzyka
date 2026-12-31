@@ -8,7 +8,7 @@ import { ZYCZENIA } from '../public/teksty.js';
 
 export const MAX_GRACZY = 10;
 export const KARA = 20;
-export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 4500, utrudnienie: 4000, zapowiedz: 9000, odliczanie: 4000, wynikBonusu: 11000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, dogory: 4500, zemsta: 6000, poPudle: 6000, ponow: 5000 };
+export const CZASY = { losowanie: 7000, utwor: 29000, odpowiedz: 12000, wynik: 12000, sluchanie: 30000, czekajNaTv: 15000, tytul: 3000, utrudnienie: 4000, zapowiedz: 8000, odliczanie: 4000, wynikBonusu: 8000, glosowanie: 15000, bonusX: 1, gala: 7500, przedPolnoca: 300000, rzut: 1800, plama: 2500, dogory: 4500, zemsta: 6000, poPudle: 6000, ponow: 5000 };
 export const DO_WYLACZENIA = [...[...MINIGRY, ZEMSTA].map((m) => ({ ...m, rodzaj: 'minigra' })), ...UTRUDNIENIA.map((u) => ({ ...u, rodzaj: 'bonus' })), { id: 'swinia', nazwa: 'Podkładanie świni', ikona: '🐷', rodzaj: 'bonus' }, { id: 'rzuty', nazwa: 'Moce na zgadującego', ikona: '🍅', rodzaj: 'bonus' }].map(({ id, nazwa, ikona, rodzaj }) => ({ id, nazwa, ikona, rodzaj }));
 export const RZUTY = ['pomidor', 'kapec', 'serce', 'konfetti'];
 // Co 3 rundy każdy dostaje losową moc. Niewykorzystane się zbierają. W jednego zgadującego trafią najwyżej dwie, każda inna.
@@ -255,11 +255,14 @@ export class Gra {
   }
   startBonusu(m) {
     this.faza = 'bonus'; this.wstrzymana = false; this.poBonusie = true;
-    this.bonus = { m, odp: {}, etap: 'tytul', bez: [], tylko: null, ...m.start(this) };
+    this.bonus = { m, odp: {}, etap: 'tytul', gotowi: [], bez: [], tylko: null, ...m.start(this) };
     if (m.krotka) { this.bonus.etap = 'zapowiedz'; this.zegar(this.czasy.zemsta, () => this.trwaj()); this.przygotuj(); return this.zmiana(); }
     // napis MINIRUNDA → zasady z odliczaniem → gra
-    this.zegar(this.czasy.tytul, () => { this.bonus.etap = 'zapowiedz'; this.zegar(this.czasy.zapowiedz, () => { this.bonus.etap = 'odliczanie'; this.zegar(this.czasy.odliczanie, () => this.trwaj()); this.zmiana(); }); this.zmiana(); }); this.przygotuj(); this.zmiana();
+    this.zegar(this.czasy.tytul, () => { this.bonus.etap = 'zapowiedz'; this.zegar(this.czasy.zapowiedz, () => this.odliczBonus()); this.zmiana(); }); this.przygotuj(); this.zmiana();
   }
+  odliczBonus() { this.bonus.etap = 'odliczanie'; this.zegar(this.czasy.odliczanie, () => this.trwaj()); this.zmiana(); }
+  // Zasady przeczytane: gdy wszyscy klikną „Gotowe!”, minigra rusza od razu.
+  gotowy(token) { const g = this.gracz(token), b = this.bonus; if (!g || this.pauza || this.faza !== 'bonus' || b.etap !== 'zapowiedz' || b.m.krotka || b.gotowi.includes(g.id)) return; b.gotowi.push(g.id); this.sprawdzCzyWszyscyOddali(); this.zmiana(); }
   trwaj() {
     const b = this.bonus, x = this.czasy.bonusX; b.etap = 'trwa'; b.od = Date.now();
     if (b.m.typ === 'refleks') this.zegar((2000 + Math.random() * 4500) * x, () => { b.swiatlo = true; b.od = Date.now(); this.zegar(b.m.czas * x, () => this.wynikBonusu()); this.zmiana(); });
@@ -290,6 +293,7 @@ export class Gra {
   podajPetarde() { const b = this.bonus, inni = this.polaczeni.filter((g) => g.id !== b.trzyma); if (inni.length) b.trzyma = shuffle(inni)[0].id; }
   sprawdzCzyWszyscyOddali() {
     const b = this.bonus; if (this.pauza || this.faza !== 'bonus') return;
+    if (b.etap === 'zapowiedz') { if (!b.m.krotka && this.polaczeni.length && this.polaczeni.every((g) => b.gotowi.includes(g.id))) this.odliczBonus(); return; }
     if (b.m.typ === 'petarda') { if (b.etap !== 'wynik' && !this.polaczeni.some((g) => g.id === b.trzyma)) this.podajPetarde(); return; }
     if (b.m.typ === 'stuk' || !(b.etap === 'glosowanie' || (b.etap === 'trwa' && b.m.typ !== 'wystep'))) return;
     const u = this.uprawnieni(); if (u.every((g) => b.odp[g.id])) this.wynikBonusu();
@@ -304,7 +308,7 @@ export class Gra {
   widokBonusu(dlaTv) {
     const b = this.bonus; if (!b || this.faza !== 'bonus') return null;
     const { id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka } = b.m, zap = ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap), koniec = b.etap === 'wynik';
-    return { ...(dlaTv && !zap ? { balony: b.balony } : {}), trzyma: zap ? undefined : b.trzyma, id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka, etap: b.etap, pytanie: zap ? null : b.pytanie, glosPytanie: b.glosPytanie, opcje: zap ? null : b.opcje, gwiazda: b.gwiazda, tylko: b.tylko, bez: b.bez, nieSiebie: b.nieSiebie, swiatlo: b.swiatlo,
+    return { ...(dlaTv && !zap ? { balony: b.balony } : {}), trzyma: zap ? undefined : b.trzyma, id, nazwa, ikona, opis, typ, duze, duzeOpcje, muzyka, krotka: !!b.m.krotka, gotowi: b.gotowi, etap: b.etap, pytanie: zap ? null : b.pytanie, glosPytanie: b.glosPytanie, opcje: zap ? null : b.opcje, gwiazda: b.gwiazda, tylko: b.tylko, bez: b.bez, nieSiebie: b.nieSiebie, swiatlo: b.swiatlo,
       odpowiedzieli: Object.keys(b.odp), stuki: typ === 'stuk' ? Object.values(b.odp).reduce((x, o) => x + o.v, 0) : undefined, ...(koniec ? { wynik: b.wynik, poprawna: b.poprawna } : {}) };
   }
   // ---- rzucanie z telefonu: zwraca zdarzenie dla TV albo null ----

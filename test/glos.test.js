@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { TEKSTY, Prowadzacy } from '../public/teksty.js'; import { doNagrania, mowiony, skrot } from '../public/glos.js';
+import { TEKSTY, Prowadzacy } from '../public/teksty.js'; import { TAJNIACY } from '../public/tajniacy/teksty.js'; import { doNagrania, mowiony, skrot } from '../public/glos.js';
 const wez = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url))), proba = wez('goscie-proba.json'); let prawdziwi = null; try { prawdziwi = wez('../data/goscie.json'); } catch { /* lista gości nie jest w repo */ }
 const PULE = ['dolacza', 'trafil', 'pudlo', 'lider', 'ogon', 'zaczepka', 'koniec'];
 test('nagrania: skróty bez powtórek, teksty bez pustych miejsc', () => { for (const g of [{}, proba, prawdziwi || {}]) { const l = doNagrania(TEKSTY, g); assert.equal(new Set(l.values()).size, l.size); for (const t of l.values()) { assert.doesNotMatch(t, /[{}]|undefined|null/); assert.ok(t.length <= (/życzę/.test(t) ? 155 : 115), t); } } });
@@ -8,3 +8,4 @@ test('wszystko, co mówi prowadzący, jest na liście do nagrania', () => { for 
 test('kwestie o osobie padają tylko o niej i nie powtarzają się od razu', () => { const p = new Prowadzacy(); p.goscie = proba; let ile = 0;
   for (let i = 0; i < 60; i++) { assert.doesNotMatch(p.powiedz('trafil', { ja: 'Olek' }), /Ala/); if (/próbnie/.test(p.powiedz('trafil', { ja: 'Ala' }))) ile++; } assert.ok(ile > 5 && ile < 40, String(ile)); assert.equal(p.powiedz('dolacza', { ja: 'Ala' }), 'Ala próbuje wejść.'); });
 test('lista gości: komplet pul i wołacze tylko w kwestiach tej osoby', { skip: !prawdziwi }, () => { for (const [n, g] of Object.entries(prawdziwi)) for (const p of PULE) assert.ok(g[p]?.length >= 2, `${n}: ${p}`); });
+test('Tajniacy: kwestie bez powtórek i bez imion, a quizowe skróty zostają bez zmian', () => { const w = Object.values(TAJNIACY).flat(), q = doNagrania(TEKSTY), t = doNagrania(TAJNIACY); assert.equal(t.size, w.length); assert.ok(w.length >= 115); for (const x of w) { assert.ok(x.length <= 115); assert.doesNotMatch(x, /[{}\d]/); assert.ok(!q.has(skrot(x)), x); } });

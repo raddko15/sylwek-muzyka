@@ -102,6 +102,8 @@ const zostalo = () => Math.max(0, (s.zostalo || 0) - (s.pauza ? 0 : performance.
 // ---- rysowanie ----
 const prow = (n) => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY, n)}</div>`;
 const mod = (m) => `<div class="mod"><i>${m.ikona}</i><div><b>${esc(m.nazwa)}</b><span>${esc(m.opis)}</span></div></div>`;
+// Pasek pod zasadami i wynikiem minirundy: od razu widać, że coś zaraz się zacznie.
+const ZARAZ = '<div class="zaraz"><i></i><span id="zaraz"></span></div>';
 function rysuj() {
   if (s.faza !== 'odpowiedz') document.body.classList.remove('dogory');
   const r = s.runda, G = s.gracze, kto = r && G.find((g) => g.id === r.odpowiada);
@@ -134,10 +136,10 @@ function rysuj() {
     h = prow(t ? 'radosc' : 'smutek') + `<div class="srodek"><h1>${t ? `${esc(t.nick)}: +${r.stawka}!` : 'Nikt nie zgadł'}</h1><div class="karta">${r.okladka ? `<img src="${esc(r.okladka)}" alt="" onerror="this.remove()">` : ''}<div><h2>${esc(r.tytul)}</h2><p>${esc(r.wykonawca)}</p></div></div>${r.lup ? `<h2>I kradnie ${r.lup.ile} pkt! Okradziony portfel: ${esc(r.lup.nick)}</h2>` : ''}${r.decyduje && !s.wstrzymana ? `<p class="cichy">Słuchamy dalej. Piosenkę kończy na telefonie: ${esc(s.gracze.find((g) => g.id === r.decyduje)?.nick)}</p>` : ''}${s.wstrzymana ? '<p>Czekam, aż ktoś wróci do gry.</p>' : ''}</div>`;
   } else if (s.faza === 'bonus') {
     const b = s.bonus; let w;
-    if (b.etap === 'tytul') w = '<div class="minirunda"><span>Mini</span><span>runda</span></div>';
-    else if (b.etap === 'zapowiedz') w = `<div class="bikona">${b.ikona}</div><h1>${esc(b.nazwa)}</h1><h2 class="zasady">${esc(b.opis)}</h2>`;
+    if (b.etap === 'tytul') w = '<div class="minirunda"><span>Mini</span><span>runda</span></div>' + `<h2>${b.ikona} ${esc(b.nazwa)}</h2>`;
+    else if (b.etap === 'zapowiedz') w = `<div class="bikona">${b.ikona}</div><h1>${esc(b.nazwa)}</h1><h2 class="zasady">${esc(b.opis)}</h2>${ZARAZ}`;
     else if (b.etap === 'odliczanie') w = `<h2>${b.ikona} ${esc(b.nazwa)}</h2>` + '<div class="odliczanie"><b id="odl"></b></div>';
-    else if (b.etap === 'wynik') w = `<div class="bikona mala">${b.ikona}</div><h1>${esc(b.wynik.podpis)}</h1>${b.wynik.komentarz ? `<h2 class="cichy">${esc(b.wynik.komentarz)}</h2>` : ''}<div class="lista">${Object.entries(b.wynik.punkty).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<span class="${n < 0 ? 'minus' : ''}">${esc(G.find((g) => g.id === id)?.nick)} ${n > 0 ? '+' : '−'}${Math.abs(n)}</span>`).join('')}</div>`;
+    else if (b.etap === 'wynik') w = `<h2 class="cichy bwynik">${b.ikona} ${b.poprawna !== undefined ? 'Dobra odpowiedź' : 'Wynik'}</h2><h1>${esc(b.wynik.podpis)}</h1>${b.wynik.komentarz ? `<h2 class="cichy">${esc(b.wynik.komentarz)}</h2>` : ''}<div class="lista">${Object.entries(b.wynik.punkty).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<span class="${n < 0 ? 'minus' : ''}">${esc(G.find((g) => g.id === id)?.nick)} ${n > 0 ? '+' : '−'}${Math.abs(n)}</span>`).join('') || '<h2>Tym razem nikt nie dostaje punktów.</h2>'}</div>${ZARAZ}`;
     else if (b.typ === 'refleks') w = `<div class="swiatlo ${b.swiatlo ? 'teraz' : ''}">${b.swiatlo ? 'TERAZ!' : 'Czekaj…'}</div>`;
     else if (b.typ === 'petarda') { const g = G.find((x) => x.id === b.trzyma); w = `<h2>Petardę trzyma</h2><h1>${esc(g?.nick)}</h1><div class="gwiazda petarda">${g ? zwierz(Z[g.zwierzak], 'smutek', g.noszone) : ''}<i>🧨</i></div>`; }
     else if (b.typ === 'stuk') w = `<h2>${esc(b.pytanie)}</h2><div class="butelka" id="butelka">🍾</div><h1 id="stuki">0</h1>`;
@@ -352,6 +354,10 @@ function petlaPolnocy(dp) {
   if (s.polnoc && wlaczone) petlaPolnocy(dp); else if (s.pauza) return;
   mowienie();
   if ($('#odl')) { const n = String(Math.max(0, Math.ceil(zostalo() / (s.czasy.odliczanie / 4)) - 1)), e = $('#odl'); if (e.textContent !== n) { e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; n === '0' ? graj.gong() : graj.pik(); } }
+  if ($('#zaraz') && s.faza === 'bonus') {
+    const b = s.bonus, w = b.etap === 'wynik', z = zostalo(), n = Math.max(1, Math.ceil(z / 1000)), x = `${w ? 'Wracamy do piosenek za' : 'Zaczynamy za'} ${n}${!w && !b.krotka ? ` · Gotowe: ${b.gotowi.length} z ${s.gracze.filter((g) => g.online).length}` : ''}`; if ($('#zaraz').textContent !== x) $('#zaraz').textContent = x;
+    $('.zaraz i').style.transform = `scaleX(${Math.min(1, z / ((w ? s.czasy.wynikBonusu : b.krotka ? s.czasy.zemsta : s.czasy.zapowiedz) * (w && b.krotka ? 0.6 : 1)))})`;
+  }
   if (s.faza === 'gra' && $('#pkt')) { const x = Math.min(1, Math.max(0, (minelo() - 1000) / (s.czasy.utwor - 1000))); $('#pkt').textContent = Math.round(Math.round((100 - 90 * x) / 5) * 5 * s.runda.mod.mnoznik / 5) * 5; $('#pas').style.transform = `scaleX(${1 - minelo() / s.czasy.utwor})`; }
   if ((s.faza === 'odpowiedz' || s.faza === 'bonus') && $('#sek')) { const n = Math.ceil(zostalo() / 1000); if (n !== sekunda || !$('#sek').textContent) { sekunda = n; $('#sek').textContent = n; $('#sek').classList.toggle('malo', n <= 3); if (s.faza === 'odpowiedz' || n <= 5) graj.tik(); } }
   if (papierki.length) {

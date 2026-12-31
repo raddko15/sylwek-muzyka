@@ -90,6 +90,6 @@ Druga gra na tym samym serwerze: TV pod `http://localhost:3000/tajniacy`, telefo
 - Od 4 osób: dwie drużyny, w każdej szef i co najmniej jedna osoba zgadująca. Kartki: słowa, obrazki (pary ikon) albo pół na pół. Własne słowa dopisuje się w `data/slowa.js`.
 - Szef widzi kolory na telefonie i podaje jedno słowo z liczbą. Drużyna stuka w kartki: gdy ponad połowa wskaże tę samą i nie zmieni zdania przez 3 sekundy, kartka się odkrywa.
 - Strzałów jest o jeden więcej niż w haśle, a przy 0 i ∞ dowolnie dużo. Obca albo neutralna kartka kończy turę, zabójca kończy grę.
-- Baltazar komentuje tylko w dymku, bez nagrań. Północ: TV przypomina i odlicza ostatnie 10 sekund, a pełne odliczanie z życzeniami jest w quizie.
+- Baltazar mówi nagraniami robionymi tą samą komendą co w quizie (teksty: `public/tajniacy/teksty.js`), a bez nagrania komentuje w dymku. Północ: TV przypomina i odlicza ostatnie 10 sekund, a pełne odliczanie z życzeniami jest w quizie.
 
 Test: `node test/tajniacy.mjs [katalog zrzutów]`.

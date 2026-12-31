@@ -92,3 +92,4 @@ body[data-scena] #kula{opacity:calc(var(--bas)*.6)}body[data-scena] .srodek>:is(
 
 .odp .zdjeta{opacity:.2!important;text-decoration:line-through}body.dogory .odp>div{rotate:180deg}.odp>div{transition:rotate .35s}
 body:has(#ogloszenie.gora:not([hidden])) .dymek{visibility:hidden}#ogloszenie.gora{top:4.5rem;left:57.3%;font-size:2.4rem;background:#f2c14e;box-shadow:0 .4rem 0 #a87c1e,0 1rem 3rem #0009}
+.zaraz{position:relative;overflow:hidden;background:#1a103399;border-radius:1rem;padding:.5rem 1.6rem;font-weight:800;font-size:1.8rem;min-width:30rem}.zaraz i{position:absolute;inset:0;background:var(--koral);opacity:.55;transform-origin:left}.zaraz span{position:relative}

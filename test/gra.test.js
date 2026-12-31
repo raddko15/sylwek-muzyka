@@ -236,6 +236,10 @@ test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają',
   gra.steruj({ wszystkie: 'bonus' }); assert.equal(gra.utrudnienie(2).id, undefined); gra.steruj({ przelacz: 'turbo' }); for (let i = 0; i < 30; i++) assert.equal(gra.utrudnienie(2).id, 'turbo');
   gra.start(); await doGry(gra); gra.wynik(null); assert.match(gra.podloz(g[0].token, g[1].id), /wolne/); gra.steruj({ wszystkie: 'bonus' }); gra.steruj({ wszystkie: 'bonus' }); assert.ok(gra.wolno('swinia')); gra.stop();
 });
+test('minirunda rusza od razu, gdy wszyscy klikną „Gotowe!”', async () => {
+  const { gra, g } = nowa(3, { zapowiedz: 5000, odliczanie: 20 }); gra.wymus = 'quiz'; gra.start(); await doGry(gra); gra.wynik(null); while (gra.bonus?.etap !== 'zapowiedz') await spij(2);
+  gra.gotowy(g[0].token); gra.gotowy(g[0].token); gra.gotowy(g[1].token); assert.equal(gra.bonus.etap, 'zapowiedz'); assert.equal(gra.stan().bonus.gotowi.length, 2); gra.polaczenie(g[2].token, false); assert.equal(gra.bonus.etap, 'odliczanie'); while (gra.bonus.etap !== 'trwa') await spij(2); gra.stop();
+});
 test('zemsta: ostatnie miejsce kradnie, ucisza albo podwaja', async () => {
   for (const v of [0, 1, 2]) {
     const { gra, g } = nowa(3, { zemsta: 5, wynikBonusu: 20, utwor: 29000 }); const [a, b, c] = g; gra.start(); await doGry(gra); gra.nrRundy = 5; a.punkty = 300; b.punkty = 200; c.punkty = 20; gra.wynik(null); while (gra.bonus?.etap !== 'trwa') await spij(2);
