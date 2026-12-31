@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { Gra, najblizszyNowyRok, DO_WYLACZENIA } from './game.js';
 import { Muzyka } from './music.js';
+import { obsluga } from './tajniacy.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WIRTUALNE = /docker|veth|br-|vmware|virtualbox|vbox|vethernet|wsl|tailscale|zerotier|utun|tun|tap|hamachi/i;
@@ -39,7 +40,7 @@ gra.ustawPolnoc(Number(process.env.POLNOC) ? Date.now() + process.env.POLNOC * 1
 setInterval(() => gra.tykaj(), 100);
 
 const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
-const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/tv.html', '/pokaz3d': '/scena3d.html' };
+const STRONY = { '/': '/tv.html', '/graj': '/telefon.html', '/animacje': '/animacje.html', '/3d': '/tv.html', '/pokaz3d': '/scena3d.html', '/tajniacy': '/tajniacy/tv.html', '/tajniacy/graj': '/tajniacy/telefon.html' };
 const PUBLIC = new URL('../public/', import.meta.url), THREE = new URL('../node_modules/three/', import.meta.url);
 const serwer = http.createServer(async (req, res) => {
   try {
@@ -57,7 +58,7 @@ const serwer = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/adresy') {
       const l = await Promise.all(adresy().map(async (a) => {
-        const u = `http://${a}:${PORT}/graj`;
+        const u = `http://${a}:${PORT}${url.searchParams.has('tajniacy') ? '/tajniacy' : ''}/graj`;
         return { url: u, qr: await QRCode.toString(u, { type: 'svg', margin: 2, color: { dark: '#1a1033', light: '#ffffff' } }) };
       }));
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(l));
@@ -71,7 +72,10 @@ const serwer = http.createServer(async (req, res) => {
 });
 
 const bladSieci = (e) => (/fetch|timeout|aborted|JSON/i.test(e.message) ? 'Deezer nie odpowiada. Sprawdź internet na komputerze z grą.' : /no data/i.test(e.message) ? 'Nie ma takiej playlisty albo jest prywatna.' : e.message);
-const wss = new WebSocketServer({ server: serwer, path: '/ws', maxPayload: 4096 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+// Tajniacy: druga gra pod /tajniacy, z własnymi graczami. Z quizem dzieli tylko listę gości i zegar do północy.
+const tajniacy = obsluga({ imiona: gra.imiona, admini: gra.admini, doPolnocy: () => gra.oPolnocy - Date.now() });
+serwer.on('upgrade', (req, s, h) => { const p = req.url.split('?')[0]; if (p !== '/ws' && p !== '/ws-tajniacy') return s.destroy(); wss.handleUpgrade(req, s, h, (ws) => (p === '/ws' ? wss.emit('connection', ws, req) : tajniacy(ws))); });
 wss.on('connection', (ws) => {
   klienci.add(ws); ws.zywy = true; ws.on('pong', () => { ws.zywy = true; }); ws.on('error', () => {});
   ws.on('message', (d) => {
@@ -128,5 +132,5 @@ setInterval(() => { for (const c of klienci) { if (!c.zywy) { c.terminate(); con
 
 serwer.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} jest zajęty. Uruchom z innym, np. PORT=3001` : e.message); process.exit(1); });
 serwer.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n  Ekran TV:   http://localhost:${PORT}\n  Telefony:   ${adresy().map((a) => `http://${a}:${PORT}/graj`).join('  albo  ')}\n`);
+  console.log(`\n  Ekran TV:   http://localhost:${PORT}\n  Telefony:   ${adresy().map((a) => `http://${a}:${PORT}/graj`).join('  albo  ')}\n  Tajniacy:   http://localhost:${PORT}/tajniacy\n`);
 });

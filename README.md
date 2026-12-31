@@ -83,3 +83,13 @@ Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos
 
 **Lista gości:** gdy jest plik `data/goscie.json`, gracze wybierają imię z listy, a Baltazar mówi o nich osobiście. Plik nie trafia do repo. Wzór: `test/goscie-proba.json`.
 
+## Tajniacy
+
+Druga gra na tym samym serwerze: TV pod `http://localhost:3000/tajniacy`, telefony przez kod QR z tego ekranu. Quiz działa niezależnie pod zwykłym adresem.
+
+- Od 4 osób: dwie drużyny, w każdej szef i co najmniej jedna osoba zgadująca. Kartki: słowa, obrazki (pary ikon) albo pół na pół. Własne słowa dopisuje się w `data/slowa.js`.
+- Szef widzi kolory na telefonie i podaje jedno słowo z liczbą. Drużyna stuka w kartki: gdy ponad połowa wskaże tę samą i nie zmieni zdania przez 3 sekundy, kartka się odkrywa.
+- Strzałów jest o jeden więcej niż w haśle, a przy 0 i ∞ dowolnie dużo. Obca albo neutralna kartka kończy turę, zabójca kończy grę.
+- Baltazar komentuje tylko w dymku, bez nagrań. Północ: TV przypomina i odlicza ostatnie 10 sekund, a pełne odliczanie z życzeniami jest w quizie.
+
+Test: `node test/tajniacy.mjs [katalog zrzutów]`.
