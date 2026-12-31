@@ -10,7 +10,6 @@ try {
   const t = await strona({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }, `http://localhost:${PORT + 1}/graj`);
   await t.fill('#nick', 'Ola'); await t.tap('[data-z=mokka]'); await t.tap('#dolacz'); await t.tap('#start'); await t.waitForSelector('#buz', { timeout: 30000 });
   for (const p of pary) p.gluchy = true; const od = Date.now(); console.log('sieć ogłuszona');
-  await t.waitForFunction(() => !document.querySelector('#siec') || document.querySelector('#siec').hidden === false, null, { timeout: 20000 }).catch(() => {});
   let ok = false; while (Date.now() - od < 22000 && !ok) { await spij(500); if (await t.locator('#buz').count()) { await t.tap('#buz').catch(() => {}); await spij(300); ok = !!(await tv.locator('.odp').count()); } }
   assert.ok(ok, 'przycisk działa po powrocie sieci'); console.log(`telefon wrócił i odpowiada po ${Math.round((Date.now() - od) / 1000)} s`); assert.deepEqual(bledy, []); console.log('SIEĆ OK');
 } finally { await b.close(); srv.kill(); posrednik.close(); for (const p of pary) { p.a.destroy(); p.b.destroy(); } }
