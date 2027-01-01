@@ -34,3 +34,4 @@ input{width:100%;font-size:22px;font-weight:800;padding:12px 16px;border-radius:
 .gorap{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--noc);padding:14px 0 10px;z-index:1}.gorap .glowny{font-size:18px;padding:10px 18px}
 .wybor{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.wybor button{background:var(--sala);padding:13px 4px;font-weight:800;font-size:16px;border:3px solid transparent}.wybor button[aria-pressed=true]{border-color:var(--zloto);background:var(--scena)}
 #panel .pastylka:not(.on,.dodaj){opacity:.55;text-decoration:line-through}.pasekja .zwykly+.zwykly{margin-left:0}
+#swinka{position:fixed;z-index:4;width:min(64vw,300px);transform:translate(-50%,-54%);transition:left .28s cubic-bezier(.3,1.5,.6,1),top .28s cubic-bezier(.3,1.5,.6,1);touch-action:none}

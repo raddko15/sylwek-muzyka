@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
+    "popularnosc": "node tools/popularnosc.js",
     "katalog": "node tools/katalog.js",
     "glos": "node glos/elevenlabs.mjs",
     "test": "node --test test/*.test.js"

@@ -20,17 +20,20 @@ const przerwa = () => s.faza === 'gra' && (s.runda.przerwa || 0) > performance.n
 // Gdy leci zagadka albo występ, Baltazar milczy: bez głosu i bez napisów.
 const muzykaGra = () => !s.polnoc && !s.pauza && ((s.faza === 'gra' && !przerwa()) || (s.bonus?.muzyka && s.bonus.etap === 'trwa'));
 // Zwykłe wtręty nie przerywają świeżej kwestii, żeby był czas ją przeczytać.
-const WTRETY = ['losowanie', 'zaczepka', 'lider', 'ogon', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'lobby', 'oberwal', 'oberwalMilo'];
+const WTRETY = ['losowanie', 'zaczepka', 'lider', 'ogon', 'ciekawostka', 'odpowiedz', 'bonusTrwa', 'lobby', 'oberwal', 'oberwalMilo', 'swinia'];
 // Osoba prowadząca stolik ustawia, jak często Baltazar gada. Przy „Mało” te kwestie padają tylko czasem, a ważne chwile zawsze.
 const MALO = { losowanie: 0.35, zaczepka: 0.35, lider: 0.35, ogon: 0.35, ciekawostka: 0.35, odpowiedz: 0, bonusTrwa: 0, bonus: 0.5, trafil: 0.5, trafilSzybko: 0.5, trafilPozno: 0.5, seria: 0.5, pudlo: 0.5, seriaPudel: 0.5, nikt: 0.4, wystep: 0.4, bonusDobrze: 0.4, bonusZle: 0.4, oberwal: 0.5, oberwalMilo: 0.5 };
-let dopowiedz = 0, fakt = null; // ciekawostka czeka, aż wybrzmi jej zapowiedź
+const chwila = () => s.faza.replace(/losowanie|odliczanie/, 'start') + (s.runda?.nr || 0) + (s.bonus?.id || '') + (s.bonus?.etap === 'wynik');
+let czeka = null, dopowiedz = 0, fakt = null; // ciekawostka czeka, aż wybrzmi jej zapowiedź
 function mow(pula, ja, min) {
   if (muzykaGra()) return;
+  // Zaczętego nagrania nie ucinamy: ważna kwestia czeka, aż Baltazar skończy, a zwykły wtręt przepada.
+  if (glos.mowi && !WTRETY.includes(pula)) { czeka = { pula, ja, min, chwila: chwila() }; fakt = null; return; }
   if (kwestia && WTRETY.includes(pula) && (glos.mowi || performance.now() - mowaOd < (glos.wlaczony ? Math.min(7000, mowaMs + 2500) : 7000))) return;
   if (s.ster.gadanie === 0 && Math.random() >= (MALO[pula] ?? 1)) { if (!glos.mowi) { kwestia = ''; ostatnie = -1; } return; }
   // Powitanie: zwykle o osobie, czasem o jej postaci
   if (pula === 'dolacza' && Math.random() < 0.3) { pula = 'dolacza_' + ja.zwierzak; ja = null; }
-  const o = { min, ja: ja?.nick }, t = baltazar.powiedz(pula, o);
+  const o = { min, ja: ja?.nick }, t = baltazar.powiedz(pula === 'ciekawostka' && Math.random() < 0.8 ? 'niemeCiekawostki' : pula, o);
   if (!t) return; const naGlos = mowiony(baltazar.szablon, o);
   if (pula === 'ciekawostka') { const z = baltazar.powiedz('zapowiedzFaktu', {}); wypowiedz(z); fakt = { z, t, naGlos }; } else wypowiedz(t, naGlos);
 }
@@ -100,10 +103,41 @@ const doPolnocy = () => Math.max(0, (s.polnoc ? s.polnoc.zostalo : s.doPolnocy ?
 const zostalo = () => Math.max(0, (s.zostalo || 0) - (s.pauza ? 0 : performance.now() - odebrano));
 
 // ---- rysowanie ----
-const prow = (n) => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY, n)}</div>`;
+const prow = () => `<div class="dymek"><span></span><s></s></div><div class="prow">${zwierz(PROWADZACY)}</div>`;
+// Baltazar tańczy tylko wtedy, gdy słychać piosenkę. Cieszy się i smuci krótko, a poza tym stoi i mówi.
+let chwilaOd = 0, minaB = '';
+function nastrojB() {
+  const swieze = performance.now() - chwilaOd < 2600, b = s.bonus, r = s.runda; if (s.polnoc) return s.polnoc.etap === 'po' ? 'radosc' : '';
+  if (s.faza === 'koniec' || s.faza === 'gala') return swieze ? 'radosc' : ''; if (s.faza === 'odpowiedz' || (b && b.etap === 'trwa' && !b.muzyka && b.typ !== 'wystep')) return 'mysli';
+  if (swieze && s.faza === 'wynik') return r.trafil ? 'radosc' : 'smutek'; if (swieze && b?.etap === 'wynik') return Object.values(b.wynik.punkty).some((n) => n > 0) ? 'radosc' : 'smutek';
+  return M.gra && !s.pauza ? 'tanczy' : '';
+}
+function ruszBaltazara() {
+  const e = $('.prow svg.zwierz'); if (!e) return; const n = nastrojB(), k = n + (n === 'tanczy' ? (kroki.baltazar ||= Math.random()) : ''); if (k === minaB && e.dataset.n === k) return; minaB = e.dataset.n = k;
+  const byl = ['oszol', 'mowi'].filter((x) => e.classList.contains(x)); e.setAttribute('class', 'zwierz ' + ruch('baltazar', n, n === 'tanczy' ? krok('baltazar', n) : 0)); e.classList.add(...byl);
+}
 const mod = (m) => `<div class="mod"><i>${m.ikona}</i><div><b>${esc(m.nazwa)}</b><span>${esc(m.opis)}</span></div></div>`;
 // Kto spudłował w poprzedniej piosence, tę przesiedzi.
+const punktyB = (b) => Object.entries(b.wynik.punkty).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<span class="${n < 0 ? 'minus' : ''}">${esc(s.gracze.find((g) => g.id === id)?.nick)} ${n > 0 ? '+' : '−'}${Math.abs(n)}</span>`).join('') || '<h2>Tym razem nikt nie dostaje punktów.</h2>';
 const pauzuja = (r) => { const l = s.gracze.filter((g) => r?.pauzuje.includes(g.id)).map((g) => esc(g.nick)); return l.length ? `<p class="cichy"><b>⏸️ ${l.length > 1 ? 'Pauzują' : 'Pauzuje'} za pudło: ${l.join(', ')}</b></p>` : ''; };
+// Trzy kapelusze i pudełka Mikołaja: najpierw widać zawartość, potem zmieniają się miejscami. Położenie liczy się z zegara serwera, więc pauza nic nie psuje.
+const KAPELUSZ = '<svg viewBox="0 0 120 110"><path d="M26 14h68l-7 74H33z" fill="#3a2f66"/><path d="M31 66h58l-2 22H33z" fill="#ff6b57"/><ellipse cx="60" cy="14" rx="34" ry="8" fill="#5b4a96"/><ellipse cx="60" cy="92" rx="56" ry="13" fill="#4a3d80"/><path d="M36 24l5 56" stroke="#7b69b8" stroke-width="5" stroke-linecap="round"/></svg>';
+const PUDELKO = '<svg viewBox="0 0 120 110"><rect x="14" y="36" width="92" height="68" rx="6" fill="#d8283f"/><rect x="6" y="20" width="108" height="24" rx="6" fill="#ef4056"/><path d="M50 20h20v84H50z" fill="#f2c14e"/><path d="M60 20C42-4 20 2 30 16c5 6 20 5 30 4 10 1 25 2 30-4C100 2 78-4 60 20z" fill="#f2c14e" stroke="#b17f17" stroke-width="2"/></svg>';
+const ZAW = { 80: '<b class="duzo">80</b>', 40: '<b class="duzo">40</b>', 0: '', '-40': '<b class="strata">−40</b><i>🧦</i>' };
+const rysujKubki = (b) => `<div class="kubki ${b.id} ${b.etap}" id="kubki">${b.pokaz.zaw.map((z) => `<div class="kubek"><div class="zaw">${ZAW[z] || '<b>0</b>'}</div><div class="klosz">${b.id === 'prezent' ? PUDELKO : KAPELUSZ}</div></div>`).join('')}</div>${b.etap === 'pokaz' ? '' : `<div class="kubkiPodpisy">${b.opcje.map((o, i) => `<div><b>${esc(o.t.replace(/^\S+ /, ''))}</b>${b.etap === 'wynik' ? esc(b.wybory[i].join(', ')) : ''}</div>`).join('')}</div>`}`;
+let zamiana = -1;
+function ustawKubki() {
+  const b = s.bonus, e = $('#kubki'); if (!b?.pokaz || !e) return; const { zaw, ruchy, krok: kr, odkryte, ms, x } = b.pokaz, n = zaw.length, t = b.etap === 'pokaz' ? ms - zostalo() / x : Infinity, gladko = (k) => k * k * (3 - 2 * k), ile = (t - odkryte - 500) / kr;
+  const gdzie = zaw.map((_, i) => i), y = zaw.map(() => 0); ruchy.forEach(([p, q], nr) => { const k = gladko(Math.min(1, Math.max(0, (ile - nr) / 0.92))); if (!k) return; for (let i = 0; i < n; i++) { const od = gdzie[i]; if (od !== p && od !== q) continue; const d = od === p ? q : p; gdzie[i] = k === 1 ? d : od + (d - od) * k; if (k < 1) y[i] = (od === p ? 1 : -1) * Math.sin(k * Math.PI); } });
+  const nr = Math.floor(ile); if (b.etap === 'pokaz' && nr !== zamiana) { zamiana = nr; if (nr >= 0 && nr < ruchy.length) graj.tik(); const p = $('#kubkiNapis'); if (p) p.textContent = nr < 0 ? 'Zapamiętajcie!' : 'Nie spuszczajcie z oczu!'; }
+  const wgore = b.etap === 'wynik' ? Math.min(1, (performance.now() - chwilaOd) / 700) : 1 - gladko(Math.min(1, Math.max(0, (t - odkryte) / 400)));
+  [...e.children].forEach((k, i) => { k.style.left = (gdzie[i] + 0.5) / n * 100 + '%'; k.style.transform = `translate(-50%,${y[i] * 2.2}rem) scale(${1 + y[i] * 0.16})`; k.style.zIndex = y[i] > 0 ? 3 : y[i] < 0 ? 1 : 2; k.lastChild.style.transform = `translateY(${-wgore * 82}%) rotate(${wgore * -10}deg)`; if (b.etap === 'wynik') k.lastChild.style.opacity = 1 - wgore; k.firstChild.style.opacity = wgore > 0.15 ? 1 : 0; });
+}
+// Łup leci od okradanej osoby do tej, która kradnie.
+function lecaPunkty(b) {
+  const p = Object.entries(b.wynik.punkty), z = p.find(([, n]) => n < 0)?.[0], d = p.find(([, n]) => n > 0)?.[0], A = $(`#sala [data-id="${z}"] .post`), C = $(`#sala [data-id="${d}"] .post`); if (!A || !C) return; const sr = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.4]; }, [x1, y1] = sr(A), [x2, y2] = sr(C);
+  for (let i = 0; i < 6; i++) { const e = document.createElement('div'); e.className = 'pocisk'; e.textContent = i ? '🪙' : '💰'; document.body.append(e); const t = (x, y, k) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(${k})` }); e.animate([{ ...t(x1, y1, 0.3), easing: 'ease-out' }, { ...t((x1 + x2) / 2, Math.min(y1, y2) - innerHeight * (0.2 + i * 0.02), 1.3), easing: 'ease-in' }, t(x2, y2, 0.7)], { duration: 1000, delay: i * 110, fill: 'backwards' }).onfinish = () => { e.remove(); graj.tik(); }; }
+}
 // Pasek pod zasadami i wynikiem minirundy: od razu widać, że coś zaraz się zacznie.
 const ZARAZ = '<div class="zaraz"><i></i><span id="zaraz"></span></div>';
 function rysuj() {
@@ -112,13 +146,13 @@ function rysuj() {
   let h = '';
   if (s.polnoc) {
     const koniec = `<button class="${s.polnoc.etap === 'po' ? 'glowny' : 'zwykly'}" id="koniecPolnocy">${s.polnoc.etap === 'przed' ? 'Przerwij próbę' : s.polnoc.proba ? 'Koniec próby' : 'Wracamy do gry'}</button>`;
-    h = s.polnoc.etap === 'przed' ? prow('radosc') + `<div class="srodek"><h1 id="toast">Szampan w dłoń!</h1><div class="zegar" id="zegar"></div>${s.polnoc.proba ? koniec : ''}</div>`
-      : prow('radosc') + `<div class="srodek"><div class="rok">${s.polnoc.rok}</div><h1>Szczęśliwego Nowego Roku!</h1><h2 id="zyczenie" class="zasady"></h2>${koniec}</div>`;
+    h = s.polnoc.etap === 'przed' ? prow() + `<div class="srodek"><h1 id="toast">Szampan w dłoń!</h1><div class="zegar" id="zegar"></div>${s.polnoc.proba ? koniec : ''}</div>`
+      : prow() + `<div class="srodek"><div class="rok">${s.polnoc.rok}</div><h1>Szczęśliwego Nowego Roku!</h1><h2 id="zyczenie" class="zasady"></h2>${koniec}</div>`;
   } else if (s.faza === 'gala') {
-    h = prow('radosc') + `<div class="srodek"><div class="gala">${s.gala.ekrany[s.gala.nr].map((t) => `<div><div class="gwiazda">${zwierz(Z[t.zwierzak], 'radosc', t.noszone)}</div><b class="tytul">${t.ikona} ${esc(t.nazwa)}</b><h1>${esc(t.nick)}</h1><p>${esc(t.opis)}</p></div>`).join('')}</div></div>`;
+    h = prow() + `<div class="srodek"><div class="gala">${s.gala.ekrany[s.gala.nr].map((t) => `<div><div class="gwiazda">${zwierz(Z[t.zwierzak], 'radosc', t.noszone)}</div><b class="tytul">${t.ikona} ${esc(t.nazwa)}</b><h1>${esc(t.nick)}</h1><p>${esc(t.opis)}</p></div>`).join('')}</div></div>`;
   } else if (s.faza === 'lobby') {
     const a = adresy[nrAdresu];
-    h = prow('') + `<div class="srodek"><div class="lobby">
+    h = prow() + `<div class="srodek"><div class="lobby">
       <button class="qr" id="qr">${a ? a.qr + `<small>${esc(a.url.replace('http://', ''))}</small>` : 'Ładuję kod…'}${adresy.length > 1 ? `<br><small>Nie łączy? Kliknij: inny adres (${nrAdresu + 1}/${adresy.length})</small>` : ''}</button>
       <div><h1>Zeskanuj kod telefonem</h1><p class="cichy" style="margin:.6rem 0 1.2rem">Telefon i ten ekran muszą być w tym samym Wi-Fi. Graczy: ${G.length} z 10</p>
       ${s.blad ? `<p class="blad">${esc(s.blad)}</p>` : ''}
@@ -126,22 +160,23 @@ function rysuj() {
       <div class="rzad"><b>Gramy do</b>${[500, 1000].map((c) => `<button class="pastylka ${s.ustawienia.cel === c ? 'on' : ''}" data-cel="${c}">${c} pkt</button>`).join('')}</div><div class="rzad" style="margin-top:.8rem"><b>Bonusy</b>${['Bez', 'Normalnie', 'Dużo'].map((t, i) => `<button class="pastylka ${s.ustawienia.bonusy === i ? 'on' : ''}" data-bonusy="${i}">${t}</button>`).join('')}
       ${s.startuje ? `<b class="startuje">${s.startuje.jest ? `Grę zaczyna ${esc(s.startuje.kto)} na telefonie` : `Czekamy, aż dołączy ${esc(s.startuje.kto)}`}</b>` : ''}${s.startuje?.jest ? '' : `<button class="${s.startuje ? 'zwykly' : 'glowny'}" id="start" ${G.some((g) => g.online) ? '' : 'disabled'}>${s.startuje ? 'Start bez admina' : 'Start gry'}</button>`}</div></div></div></div>`;
   } else if (s.faza === 'losowanie') {
-    h = prow('radosc') + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : s.blad ? 'Internet się zaciął. Próbuję dalej, punkty są bezpieczne.' : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}${pauzuja(r)}</div>`;
+    h = prow() + `<div class="srodek"><h2>${r ? 'Runda ' + r.nr : s.blad ? 'Internet się zaciął. Próbuję dalej, punkty są bezpieczne.' : 'Szukam piosenki…'}</h2><div class="beben"><div class="tasma"></div></div>${r?.mod.id ? mod(r.mod) : ''}${pauzuja(r)}</div>`;
   } else if (s.faza === 'odliczanie') {
-    h = prow('radosc') + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}` + '<div class="odliczanie"><b id="odl"></b></div>' + '</div>';
+    h = prow() + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}` + '<div class="odliczanie"><b id="odl"></b></div>' + '</div>';
   } else if (s.faza === 'gra') {
-    h = prow('tanczy') + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}<div class="plyta"><div><span id="pkt">${100 * r.mod.mnoznik}</span><small>punktów</small></div></div><div class="pasek"><i id="pas"></i></div></div>`;
+    h = prow() + `<div class="srodek"><h2>${r.kategoria.ikona} ${esc(r.kategoria.nazwa)}</h2>${r.mod.id ? mod(r.mod) : ''}<div class="plyta"><div><span id="pkt">${100 * r.mod.mnoznik}</span><small>punktów</small></div></div><div class="pasek"><i id="pas"></i></div></div>`;
   } else if (s.faza === 'odpowiedz') {
-    h = prow('mysli') + `<div class="srodek"><div class="rzad"><h2>${esc(kto?.nick)} gra o ${r.stawka} pkt</h2><span class="sekundy" id="sek"></span></div><div class="odp">${r.opcje.map((o, i) => `<div class="${r.zdjete.includes(o) ? 'zdjeta' : ''}" style="animation-delay:${i * 50}ms">${esc(o)}</div>`).join('')}</div></div>`;
+    h = prow() + `<div class="srodek"><div class="rzad"><h2>${esc(kto?.nick)} gra o ${r.stawka} pkt</h2><span class="sekundy" id="sek"></span></div><div class="odp">${r.opcje.map((o, i) => `<div class="${r.zdjete.includes(o) ? 'zdjeta' : ''}" style="animation-delay:${i * 50}ms">${esc(o)}</div>`).join('')}</div></div>`;
   } else if (s.faza === 'wynik') {
     const t = G.find((g) => g.id === r.trafil);
-    h = prow(t ? 'radosc' : 'smutek') + `<div class="srodek"><h1>${t ? `${esc(t.nick)}: +${r.stawka}!` : 'Nikt nie zgadł'}</h1><div class="karta">${r.okladka ? `<img src="${esc(r.okladka)}" alt="" onerror="this.remove()">` : ''}<div><h2>${esc(r.tytul)}</h2><p>${esc(r.wykonawca)}</p></div></div>${r.lup ? `<h2>I kradnie ${r.lup.ile} pkt! Okradziony portfel: ${esc(r.lup.nick)}</h2>` : ''}${r.decyduje && !s.wstrzymana ? `<p class="cichy">Słuchamy dalej. Piosenkę kończy na telefonie: ${esc(s.gracze.find((g) => g.id === r.decyduje)?.nick)}</p>` : ''}${s.wstrzymana ? '<p>Czekam, aż ktoś wróci do gry.</p>' : ''}</div>`;
+    h = prow() + `<div class="srodek"><h1>${t ? `${esc(t.nick)}: +${r.stawka}!` : 'Nikt nie zgadł'}</h1><div class="karta">${r.okladka ? `<img src="${esc(r.okladka)}" alt="" onerror="this.remove()">` : ''}<div><h2>${esc(r.tytul)}</h2><p>${esc(r.wykonawca)}</p></div></div>${r.lup ? `<h2>I kradnie ${r.lup.ile} pkt! Okradziony portfel: ${esc(r.lup.nick)}</h2>` : ''}${r.decyduje && !s.wstrzymana ? `<p class="cichy">Słuchamy dalej. Piosenkę kończy na telefonie: ${esc(s.gracze.find((g) => g.id === r.decyduje)?.nick)}</p>` : ''}${s.wstrzymana ? '<p>Czekam, aż ktoś wróci do gry.</p>' : ''}</div>`;
   } else if (s.faza === 'bonus') {
     const b = s.bonus; let w;
     if (b.etap === 'tytul') w = '<div class="minirunda"><span>Mini</span><span>runda</span></div>' + `<h2>${b.ikona} ${esc(b.nazwa)}</h2>`;
     else if (b.etap === 'zapowiedz') w = `<div class="bikona">${b.ikona}</div><h1>${esc(b.nazwa)}</h1><h2 class="zasady">${esc(b.opis)}</h2>${ZARAZ}`;
     else if (b.etap === 'odliczanie') w = `<h2>${b.ikona} ${esc(b.nazwa)}</h2>` + '<div class="odliczanie"><b id="odl"></b></div>';
-    else if (b.etap === 'wynik') w = `<h2 class="cichy bwynik">${b.ikona} ${b.poprawna !== undefined ? 'Dobra odpowiedź' : 'Wynik'}</h2><h1>${esc(b.wynik.podpis)}</h1>${b.wynik.komentarz ? `<h2 class="cichy">${esc(b.wynik.komentarz)}</h2>` : ''}<div class="lista">${Object.entries(b.wynik.punkty).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<span class="${n < 0 ? 'minus' : ''}">${esc(G.find((g) => g.id === id)?.nick)} ${n > 0 ? '+' : '−'}${Math.abs(n)}</span>`).join('') || '<h2>Tym razem nikt nie dostaje punktów.</h2>'}</div>${ZARAZ}`;
+    else if (b.pokaz) w = `<h1 class="${b.etap === 'wynik' ? 'pyt bwynik' : 'pyt'}">${b.etap === 'pokaz' ? '<span id="kubkiNapis">Patrzcie uważnie!</span>' : b.etap === 'wynik' ? esc(b.wynik.podpis) : esc(b.pytanie)}</h1>${b.etap === 'trwa' ? '<div class="rzad"><span class="sekundy" id="sek"></span><h2 class="cichy" id="ilu"></h2></div>' : ''}${rysujKubki(b)}${b.etap === 'wynik' ? `<div class="lista">${punktyB(b)}</div>${ZARAZ}` : ''}`;
+    else if (b.etap === 'wynik') w = `<h2 class="cichy bwynik">${b.ikona} ${b.poprawna !== undefined ? 'Dobra odpowiedź' : 'Wynik'}</h2><h1>${esc(b.wynik.podpis)}</h1>${b.wynik.komentarz ? `<h2 class="cichy">${esc(b.wynik.komentarz)}</h2>` : ''}${['sonda', 'unikat'].includes(b.id) ? `<div class="glosy">${b.wybory.map((l, i) => `<div class="${l.length ? '' : 'pusty'}"><b>${esc(b.opcje[i].t)}</b>${esc(l.join(', ') || 'nikt')}</div>`).join('')}</div>` : ''}<div class="lista">${punktyB(b)}</div>${ZARAZ}`;
     else if (b.typ === 'refleks') w = `<div class="swiatlo ${b.swiatlo ? 'teraz' : ''}">${b.swiatlo ? 'TERAZ!' : 'Czekaj…'}</div>`;
     else if (b.typ === 'petarda') { const g = G.find((x) => x.id === b.trzyma); w = `<h2>Petardę trzyma</h2><h1>${esc(g?.nick)}</h1><div class="gwiazda petarda">${g ? zwierz(Z[g.zwierzak], 'smutek', g.noszone) : ''}<i>🧨</i></div>`; }
     else if (b.typ === 'stuk') w = `<h2>${esc(b.pytanie)}</h2><div class="butelka" id="butelka">🍾</div><h1 id="stuki">0</h1>`;
@@ -153,10 +188,10 @@ function rysuj() {
       else if (b.opcje && !(glos && !b.gwiazda) && b.id !== 'kto') w += `<div class="odp">${b.opcje.map((o) => `<div>${esc(o.t)}</div>`).join('')}</div>`;
       else w += `<h2 class="cichy">${b.typ === 'liczba' ? 'Wpisz odpowiedź na telefonie' : 'Głosujcie na telefonach'}</h2>`;
     }
-    h = prow(b.etap === 'wynik' ? (Object.values(b.wynik.punkty).some((n) => n > 0) ? 'radosc' : 'smutek') : ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap) ? 'radosc' : b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : 'mysli') + `<div class="srodek">${w}</div>`;
+    h = prow() + `<div class="srodek">${w}</div>`;
   } else {
     const p = [...G].sort((a, b) => b.punkty - a.punkty).slice(0, 3); const kol = [p[1], p[0], p[2]].filter(Boolean);
-    h = prow('radosc') + `<div class="srodek"><h1>Wygrywa ${esc(p[0]?.nick)}!</h1><div class="podium">${kol.map((g) => `<div class="${g === p[0] ? 'p1' : ''}">${zwierz(Z[g.zwierzak], g === p[0] ? 'radosc' : 'tanczy', g.noszone)}<b>${esc(g.nick)}: ${g.punkty}</b></div>`).join('')}</div>${p[0]?.oferta ? '<h2 class="cichy">Zwycięski telefon wybiera nagrodę…</h2>' : p[0]?.nowe ? `<h2>Nagroda: ${esc(AKCESORIA.find((a) => a.id === p[0].nowe).nazwa)}!</h2>` : ''}<button class="glowny" id="lobby">Zagraj jeszcze raz</button></div>`;
+    h = prow() + `<div class="srodek"><h1>Wygrywa ${esc(p[0]?.nick)}!</h1><div class="podium">${kol.map((g) => `<div class="${g === p[0] ? 'p1' : ''}">${zwierz(Z[g.zwierzak], g === p[0] ? 'radosc' : 'tanczy', g.noszone)}<b>${esc(g.nick)}: ${g.punkty}</b></div>`).join('')}</div>${p[0]?.oferta ? '<h2 class="cichy">Zwycięski telefon wybiera nagrodę…</h2>' : p[0]?.nowe ? `<h2>Nagroda: ${esc(AKCESORIA.find((a) => a.id === p[0].nowe).nazwa)}!</h2>` : ''}<button class="glowny" id="lobby">Zagraj jeszcze raz</button></div>`;
   }
   const klucz = s.faza + (r?.nr || '');
   if (h !== widok && !(mysz && s.faza === 'lobby')) { document.body.classList.toggle('mini', s.faza === 'bonus' && !s.polnoc); document.body.classList.toggle('polnoc', !!s.polnoc); $('#scena').innerHTML = h; widok = h; ostatnie = -1; mowienie(); if (s.faza === 'losowanie' && r && !s.polnoc) krecBebnem(r.kategoria, klucz); }
@@ -192,7 +227,7 @@ function rysujPauze() {
 const kroki = {}; const krok = (id, n) => { const x = (kroki[id] ||= Math.random()); return n === 'radosc' ? Math.floor(x * RADOSCI) + 1 : taniec(x, document.body.dataset.scena); };
 setInterval(() => {
   if (!s || !wlaczone || (s.pauza && !s.polnoc)) return; const razem = Math.random() < 0.25 ? Math.random() || 0.5 : 0;
-  for (const g of s.gracze) kroki[g.id] = razem || Math.random() || 0.5;
+  for (const g of [...s.gracze, { id: 'baltazar' }]) kroki[g.id] = razem || Math.random() || 0.5;
   for (const e of $('#sala').children) if (e.dataset.ruch === 'tanczy') e.querySelector('svg').setAttribute('class', 'zwierz ' + ruch('', 'tanczy', krok(e.dataset.id, 'tanczy')));
 }, 8000);
 function rysujSale() {
@@ -202,14 +237,14 @@ function rysujSale() {
     let e = sala.querySelector(`[data-id="${g.id}"]`);
     if (!e) {
       e = document.createElement('div'); e.dataset.id = g.id; e.style.setProperty('--k', Z[g.zwierzak].kolor);
-      e.innerHTML = `<div class="post"></div><div class="swinka">${SWINIA}</div><div class="tab"><span class="nick">${esc(g.nick)}</span><span class="pkt">0</span></div><button class="x" data-usun="${g.id}" title="Usuń gracza" aria-label="Usuń gracza ${esc(g.nick)}">×</button>`; sala.append(e);
+      e.innerHTML = `<div class="post"></div><div class="swinka tanczaca">${SWINIA}</div><div class="tab"><span class="nick">${esc(g.nick)}</span><span class="pkt">0</span></div><button class="x" data-usun="${g.id}" title="Usuń gracza" aria-label="Usuń gracza ${esc(g.nick)}">×</button>`; sala.append(e);
     }
     const ubior = JSON.stringify(g.noszone); if (e.dataset.ubior !== ubior) { e.dataset.ubior = ubior; e.querySelector('.post').innerHTML = zwierz(Z[g.zwierzak], '', g.noszone); }
     const b = s.bonus, dostal = b?.wynik?.punkty[g.id] || 0;
     const odpadl = r?.odpadli.includes(g.id) && ['gra', 'odpowiedz', 'wynik'].includes(s.faza), akt = r?.odpowiada === g.id || ((b?.gwiazda === g.id || b?.trzyma === g.id) && b.etap !== 'wynik');
-    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${solo === g.id && ['gra', 'wynik'].includes(s.faza) && !s.polnoc ? 'solo' : ''} ${tr ? 'traf-' + tr.co : ''} ${s.swinia?.u === g.id ? 'ze-swinia' : ''} ${r && !s.polnoc && r.uciszony === g.id && s.faza !== 'bonus' ? 'uciszony' : ''} ${r && !s.polnoc && r.podwojnie === g.id && s.faza !== 'bonus' ? 'podwojny' : ''}`; document.body.classList.toggle('final', !!s.final && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza));
+    const tr = trafienia[g.id]?.do > performance.now() ? trafienia[g.id] : null; e.className = `g ${g.online ? '' : 'off'} ${odpadl && !s.polnoc ? 'odpadl' : ''} ${akt && !s.polnoc ? 'akt' : ''} ${solo === g.id && ['gra', 'wynik'].includes(s.faza) && !s.polnoc ? 'solo' : ''} ${tr ? 'traf-' + tr.co : ''} ${swinka(g.id) ? 'ze-swinia' : ''} ${r && !s.polnoc && r.uciszony === g.id && s.faza !== 'bonus' ? 'uciszony' : ''} ${r && !s.polnoc && r.podwojnie === g.id && s.faza !== 'bonus' ? 'podwojny' : ''}`; document.body.classList.toggle('final', !!s.final && ['losowanie', 'odliczanie', 'gra', 'odpowiedz', 'wynik'].includes(s.faza));
     let n = '';
-    if (b?.etap === 'wynik') n = dostal > 0 ? 'radosc' : dostal < 0 ? 'smutek' : ''; else if (b) n = b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : ['tytul', 'zapowiedz', 'odliczanie'].includes(b.etap) || b.odpowiedzieli.includes(g.id) ? '' : 'mysli';
+    if (b?.etap === 'wynik') n = dostal > 0 ? 'radosc' : dostal < 0 ? 'smutek' : ''; else if (b) n = b.typ === 'wystep' && b.etap === 'trwa' ? 'tanczy' : ['tytul', 'zapowiedz', 'odliczanie', 'pokaz'].includes(b.etap) || b.odpowiedzieli.includes(g.id) ? '' : 'mysli';
     else if (akt) n = 'mysli'; else if (s.faza === 'wynik' && r.trafil === g.id) n = 'radosc'; else if (odpadl) n = 'smutek'; else if (['gra', 'wynik', 'lobby'].includes(s.faza)) n = 'tanczy';
     if (s.polnoc) n = s.polnoc.etap === 'po' ? 'radosc' : 'tanczy'; else if (s.faza === 'gala') n = s.gala.ekrany[s.gala.nr].some((t) => t.id === g.id) ? 'radosc' : 'tanczy'; if (tr) n = tr.co === 'pomidor' || tr.co === 'kapec' ? 'oszol' : 'radosc';
     if (e.dataset.ruch !== n || !e.querySelector('svg').classList.contains(n || 'zwierz')) {
@@ -222,9 +257,12 @@ function rysujSale() {
   }
 }
 // ---- rzuty z telefonów: rzuca zwierzak rzucającego, a trafiony reaguje ----
+const swinka = (id) => s.runda?.swinia === id && ['gra', 'odpowiedz', 'wynik'].includes(s.faza) && !s.polnoc;
 const OGLUSZENIE = 3200, trafienia = {}, POCISK = { pomidor: '🍅', kapec: '🩴', serce: '❤️', konfetti: '🎉' };
 const MOC = { pomidor: 'zasłania odpowiedzi!', kapec: 'miesza odpowiedzi!', konfetti: 'stawia odpowiedzi na głowie!', serce: 'usuwa dwie złe odpowiedzi!' };
 function rzut({ od, w, co, kto, moc, ile }) {
+  // Świnia przychodzi po cichu: nie wiadomo, od kogo. Tańczy przy zgadującej osobie do końca piosenki.
+  if (co === 'swinia') { if (!wlaczone) return; graj.kwik(); ogloszenie('🐷 <b>Ktoś podłożył świnię!</b> Tańczy po odpowiedziach.', true); return mow('swinia'); }
   if (wlaczone && moc) { ogloszenie(`${POCISK[co]} <b>${esc(kto)}</b> ${MOC[co]}`, true); if (co === 'konfetti') { document.body.classList.add('dogory'); clearTimeout(rzut.t); rzut.t = setTimeout(() => document.body.classList.remove('dogory'), ile); } }
   if (!wlaczone || (s.pauza && !s.polnoc)) return; const skad = $(`#sala [data-id="${od}"] .post`), cel = w === 'baltazar' ? $('.prow') : $(`#sala [data-id="${w}"] .post`); if (!skad || !cel || $('#sala').hidden || !POCISK[co]) return;
   const srodek = (e, k) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * k]; }, [x1, y1] = srodek(skad, 0.3), [x2, y2] = srodek(cel, w === 'baltazar' ? 0.42 : 0.4);
@@ -277,10 +315,10 @@ setInterval(() => {
 function zdarzenia() {
   const r = s.runda, b = s.bonus, etap = etapTeraz(), nowa = poprz.faza !== s.faza || poprz.nr !== r?.nr || poprz.etap !== etap;
   if (s.faza === 'lobby' && poprz.gracze !== undefined && s.gracze.length > poprz.gracze) { graj.dolaczyl(); mow('dolacza', s.gracze.at(-1)); }
-  const sw = poprz.faza && s.swinskie && s.swinskie.licznik !== poprz.swinskie ? s.swinskie : null; if (sw) zagrajSwinie(sw);
   const pudlo = r?.pudlo && r.pudlo.licznik !== poprz.pudlo && poprz.nr === r.nr;
-  if (pudlo) { graj.zle(); uderz('lup'); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(sw ? 'swiniaPudlo' : n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
+  if (pudlo) { graj.zle(); uderz('lup'); const n = (pudla[r.pudlo.id] = (pudla[r.pudlo.id] || 0) + 1); mow(r.swinia === r.pudlo.id ? 'swiniaPudlo' : n > 1 && Math.random() < 0.4 ? 'seriaPudel' : 'pudlo', s.gracze.find((g) => g.id === r.pudlo.id)); }
   if (nowa) {
+    chwilaOd = performance.now(); if (s.faza === 'losowanie') kroki.baltazar = Math.random() || 0.5;
     if (s.faza === 'lobby') { if (s.gracze.length === (poprz.gracze ?? s.gracze.length)) mow('lobby'); stopMuzyki(); }
     if (s.faza === 'losowanie') { if (poprz.faza !== 'losowanie') { const x = Math.random(); if (r?.nr === 1 || !poprz.nr) pudla = {}; if (s.final) { graj.gong(); mow('final'); } else if (poprz.nr && x < 0.65) zaczep(); else mow(x < 0.8 ? 'ciekawostka' : 'losowanie'); stopMuzyki(); } }
     if (muzykaGra() && !pudlo) glos.stop();
@@ -288,13 +326,14 @@ function zdarzenia() {
     if (s.faza === 'odpowiedz') { stopMuzyki(); graj.zgloszenie(); if (Math.random() < 0.6 || s.ster.gadanie === 2) mow('odpowiedz', s.gracze.find((g) => g.id === r.odpowiada)); }
     if (s.faza === 'wynik') { if (r.trafil) { graj.dobrze(); uderz('bum'); konfetti(140); const t = s.gracze.find((g) => g.id === r.trafil); pudla[r.trafil] = 0;
         seria = { id: r.trafil, ile: seria.id === r.trafil ? seria.ile + 1 : 1 };
-        mow(sw ? 'swiniaTrafil' : s.final && poprz.szczyt && szczyt() !== poprz.szczyt ? 'finalZwrot' : r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } stopMuzyki(); setTimeout(() => s.faza === 'wynik' && !M.gra && !s.pauza && grajOd(0), 900); /* od początku: cały fragment do posłuchania */ }
+        mow(r.swinia === r.trafil ? 'swiniaTrafil' : s.final && poprz.szczyt && szczyt() !== poprz.szczyt ? 'finalZwrot' : r.lup ? 'kradziez' : seria.ile > 1 && Math.random() < 0.6 ? 'seria' : r.stawka >= 90 ? 'trafilSzybko' : r.stawka <= 40 ? 'trafilPozno' : 'trafil', t); } else { if (!pudlo) graj.nikt(); seria = { id: null, ile: 0 }; mow('nikt'); } stopMuzyki(); setTimeout(() => s.faza === 'wynik' && !M.gra && !s.pauza && grajOd(0), 900); /* od początku: cały fragment do posłuchania */ }
     if (b) {
       if (b.etap === 'tytul') { stopMuzyki(); graj.bonus(); graj.werble(1.2); konfetti(120); mow('bonus'); }
       if (b.etap === 'zapowiedz') { graj.cel(); if (b.id === 'zemsta') { stopMuzyki(); graj.werble(1.2); mow('zemsta'); } }
       if (b.etap === 'trwa') { if (b.swiatlo) graj.gong(); else if (b.typ === 'petarda') graj.syk(); else if (b.id !== 'zemsta') mow(b.typ === 'wystep' ? 'wystep' : 'bonusTrwa'); if (b.muzyka) grajOd(0); }
+      if (b.etap === 'pokaz') { zamiana = -2; graj.cel(); }
       if (b.etap === 'glosowanie') { stopMuzyki(); graj.cel(); if (b.muzyka) mow('wystep'); }
-      if (b.etap === 'wynik') { stopMuzyki(); const ok = Object.values(b.wynik.punkty).some((n) => n > 0); if (b.typ === 'stuk' || b.typ === 'petarda') graj.korek(); if (ok) { graj.dobrze(); konfetti(b.typ === 'stuk' ? 300 : 120); } else graj.nikt(); mow(b.id === 'zemsta' && b.odpowiedzieli.length ? 'zemstaWynik' : ok ? 'bonusDobrze' : 'bonusZle'); }
+      if (b.etap === 'wynik') { stopMuzyki(); if (['robin', 'zemsta'].includes(b.id)) setTimeout(() => s.bonus?.etap === 'wynik' && lecaPunkty(s.bonus), 500); const ok = Object.values(b.wynik.punkty).some((n) => n > 0); if (b.typ === 'stuk' || b.typ === 'petarda') graj.korek(); if (ok) { graj.dobrze(); konfetti(b.typ === 'stuk' ? 300 : 120); } else graj.nikt(); mow(b.id === 'zemsta' && b.odpowiedzieli.length ? 'zemstaWynik' : ok ? 'bonusDobrze' : 'bonusZle'); }
     }
     if (s.faza === 'gala') { if (!s.gala.nr) stopMuzyki(); graj.cel(); graj.dobrze(); konfetti(100); mow('gala'); }
     if (s.faza === 'koniec') { stopMuzyki(); graj.wygrana(); konfetti(400); seria = { id: null, ile: 0 }; mow('koniec', s.gracze.find((g) => g.id === s.zwyciezca)); }
@@ -303,23 +342,17 @@ function zdarzenia() {
   if (r?.audio) wczytaj(r.audio);
 }
 const szczyt = () => { const [a, b] = [...s.gracze].sort((x, y) => y.punkty - x.punkty); return a && a.punkty > (b?.punkty ?? -1) ? a.id : null; };
-// Świnia: przy podłożeniu siada przy ofierze, przy rozliczeniu biegnie przez scenę, a napis zdradza nadawcę.
+// Po piosence świnia zbiega ze sceny.
 const srodekGracza = (id) => { const q = $(`#sala [data-id="${id}"]`)?.getBoundingClientRect(); return q ? q.left + q.width / 2 : innerWidth / 2; };
 function ogloszenie(t, gora = false) { const e = $('#ogloszenie'); e.classList.toggle('gora', gora); e.innerHTML = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; clearTimeout(ogloszenie.t); ogloszenie.t = setTimeout(() => { e.hidden = true; }, 4500); }
-function zagrajSwinie({ co, u, od, ofiara, nadawca, ile, strata }) {
-  const y = innerHeight - innerHeight * 0.03, x = srodekGracza(u); graj.kwik();
-  if (co === 'uciekla') { biegSwini(x, innerWidth * 1.15, y, 2200); return setTimeout(() => s && mow('swiniaUciekla'), 300); }
-  if (co === 'pudlo') { biegSwini(x < innerWidth / 2 ? -innerWidth * 0.15 : innerWidth * 1.15, x < innerWidth / 2 ? innerWidth * 1.15 : -innerWidth * 0.15, y, 3000); ogloszenie(`🐷 Świnia od: <b>${esc(nadawca)}</b> (+${ile})<small>${esc(ofiara)} ${strata ? `traci dodatkowe ${strata}` : 'nie ma już czego stracić'}</small>`); }
-  else { biegSwini(x, srodekGracza(od), y, 1600); ogloszenie(`🐷 Świnia wraca do: <b>${esc(nadawca)}</b> (−${ile})<small>${esc(ofiara)} trafia mimo świni!</small>`); }
-}
 const etapTeraz = () => (s.bonus ? s.bonus.etap + !!s.bonus.swiatlo + (s.bonus.trzyma || '') : s.faza === 'gala' ? 'gala' + s.gala.nr : null);
 function odbierz(m) {
   if (m.typ === 'rzut' && s) return rzut(m); if (m.typ === 'playlisty') return wynikPlaylisty(m);
   if (m.typ !== 'stan') return; s = m; odebrano = performance.now(); glos.glosnosc(s.ster.glosnosc); if (!wlaczone) return;
   zdarzeniaPolnocy(); if (!s.polnoc) zdarzenia(); rysuj(); rysujPauze(); scenografia();
   if (s.polnoc) { poprz = { ...poprz, polnoc: s.polnoc.etap, pauza: false, gracze: s.gracze.length }; return; } // gra stoi, więc pamiętamy, gdzie stanęła
-  if (poprz.faza && s.swinia && s.swinia.u !== poprz.swinia) { graj.kwik(); mow('swinia', s.gracze.find((g) => g.id === s.swinia.u)); }
-  poprz = { swinia: s.swinia?.u, swinskie: s.swinskie?.licznik, szczyt: szczyt(), pauza: s.pauza, etap: etapTeraz(), nowe: s.gracze.find((g) => g.id === s.zwyciezca)?.nowe, faza: s.faza, nr: s.runda?.nr, gracze: s.gracze.length, pudlo: s.runda?.pudlo?.licznik, punkty: Object.fromEntries(s.gracze.map((g) => [g.id, g.punkty])) };
+  if (poprz.swinia && !s.runda?.swinia) { graj.kwik(); biegSwini(srodekGracza(poprz.swinia), innerWidth * 1.15, innerHeight * 0.97, 2200); }
+  poprz = { swinia: s.runda?.swinia, szczyt: szczyt(), pauza: s.pauza, etap: etapTeraz(), nowe: s.gracze.find((g) => g.id === s.zwyciezca)?.nowe, faza: s.faza, nr: s.runda?.nr, gracze: s.gracze.length, pudlo: s.runda?.pudlo?.licznik, punkty: Object.fromEntries(s.gracze.map((g) => [g.id, g.punkty])) };
 }
 
 // ---- pętla: liczniki i bas ----
@@ -333,8 +366,9 @@ function konfetti(n, x0, y0) { K.width = innerWidth; K.height = innerHeight; for
 let poprzDp = 0, zaMinut = 0, cicho = false, wyslanoDalej = null;
 function pilnujCiszy() {
   const teraz = performance.now(), gra = !!muzykaGra(), skonczyl = !glos.mowi && teraz - mowaOd > Math.max(900, mowaMs + 350);
-  if (gra !== cicho) { cicho = gra; document.body.classList.toggle('cicho', gra); if (gra) { fakt = null; kwestia = ''; ostatnie = -1; glos.stop(); } }
+  if (gra !== cicho) { cicho = gra; document.body.classList.toggle('cicho', gra); if (gra) { fakt = czeka = null; kwestia = ''; ostatnie = -1; glos.stop(); } }
   document.body.classList.toggle('pusto', !kwestia);
+  if (czeka && !glos.mowi) { const c = czeka; czeka = null; if (c.chwila === chwila()) mow(c.pula, c.ja, c.min); }
   if (fakt) { if (kwestia !== fakt.z) fakt = null; else if (skonczyl) { const f = fakt; fakt = null; wypowiedz(f.t, f.naGlos); } }
   if (przerwa()) { const k = s.runda.nr + ':' + s.runda.pudlo?.licznik; if ((!kwestia || skonczyl) && teraz - mowaOd > Math.max(1800, kwestia.length * 55) && wyslanoDalej !== k) { wyslanoDalej = k; wyslij('grajDalej'); } }
   else if (czekaMuzyka && s.faza === 'gra' && !s.pauza && !s.polnoc) grajOd(minelo() / 1000, s.runda.mod.efekt);
@@ -350,7 +384,7 @@ function petlaPolnocy(dp) {
 (function petla() {
   requestAnimationFrame(petla); if (!s) return;
   if (M.gra && M.analiza) { dane ||= new Uint8Array(M.analiza.frequencyBinCount); M.analiza.getByteFrequencyData(dane); document.documentElement.style.setProperty('--bas', ((dane[1] + dane[2] + dane[3]) / 765).toFixed(2)); } else document.documentElement.style.setProperty('--bas', 0);
-  if (wlaczone) pilnujCiszy();
+  if (wlaczone) { pilnujCiszy(); ruszBaltazara(); if ($('#kubki')) ustawKubki(); }
   const dp = doPolnocy(), zn = $('#doPolnocy'), pokaz = !s.polnoc && dp < 3600000 && wlaczone; if (zn.hidden === pokaz) zn.hidden = !pokaz; if (pokaz) zn.lastChild.textContent = zegar(dp);
   if (wlaczone && !s.polnoc && !s.pauza) { const min = [10, 30].find((x) => dp <= x * 60000 && poprzDp > x * 60000); if (min) zaMinut = min; if (zaMinut && !muzykaGra() && s.faza !== 'odpowiedz') { kwestia = ''; mow('polnocMinuty', null, zaMinut); zaMinut = 0; } } poprzDp = dp;
   if (s.polnoc && wlaczone) petlaPolnocy(dp); else if (s.pauza) return;

@@ -23,6 +23,12 @@ export function dobierzOpcje(utwor, pula, ile = 8) {
   return { opcje: opcje.map((u) => `${u.w} – ${u.t}`), poprawna: opcje.indexOf(utwor) };
 }
 
+// Piosenki od najpopularniejszych (p z Deezera). Poziom 0: same znane, 1: większość, 2: wszystkie. Zawsze zostaje co najmniej 25 do wyboru.
+export function wgPoziomu(utwory, poziom = 2) {
+  const u = poziom > 1 ? utwory : [...utwory].sort((a, b) => (b.p ?? 1000) - (a.p ?? 1000)).slice(0, Math.max(25, Math.ceil(utwory.length * [0.35, 0.65][poziom])));
+  return u;
+}
+
 export class Muzyka {
   constructor({ atrapa = false, plik = null } = {}) {
     this.katalog = JSON.parse(readFileSync(new URL('../data/katalog.json', import.meta.url)));
@@ -49,24 +55,24 @@ export class Muzyka {
     if (!/^\d{1,15}$/.test(id)) throw new Error('Nie rozpoznaję tej playlisty.'); const kid = 'pl' + id, stara = this.katalog.find((k) => k.id === kid); if (stara) return { id: kid, nazwa: stara.nazwa, ile: stara.utwory.length };
     if (this.katalog.length - this.wbudowane >= 6) throw new Error('Zmieści się 6 playlist. Usuń którąś krzyżykiem.');
     const { title } = await this.json(`/playlist/${id}?limit=1`), utwory = new Map();
-    for (let i = 0; i < 400; i += 100) { const { data = [], next } = await this.json(`/playlist/${id}/tracks?limit=100&index=${i}`); for (const u of data) if (u.preview && u.artist?.name) { const t = cleanTitle(u.title_short || u.title), n = norm(u.artist.name + t); if (t && !utwory.has(n)) utwory.set(n, { id: u.id, w: u.artist.name, t, k: 'x' }); } if (!next) break; }
+    for (let i = 0; i < 400; i += 100) { const { data = [], next } = await this.json(`/playlist/${id}/tracks?limit=100&index=${i}`); for (const u of data) if (u.preview && u.artist?.name) { const t = cleanTitle(u.title_short || u.title), n = norm(u.artist.name + t); if (t && !utwory.has(n)) utwory.set(n, { id: u.id, w: u.artist.name, t, k: 'x', p: Math.round((u.rank || 0) / 1000) }); } if (!next) break; }
     if (utwory.size < 8) throw new Error(`Za mało piosenek z fragmentem do odsłuchu (${utwory.size}). Potrzeba co najmniej 8.`);
     const k = { id: kid, nazwa: String(title).replace(/[<>]/g, '').slice(0, 26), ikona: '🎧', wlasna: true, utwory: [...utwory.values()] }; this.katalog.push(k); this.zapisz(); return { id: kid, nazwa: k.nazwa, ile: k.utwory.length };
   }
   usunPlayliste(id) { const i = this.katalog.findIndex((k) => k.wlasna && k.id === id); if (i < 0) return false; this.katalog.splice(i, 1); this.zapisz(); return true; }
   zapisz() { if (this.plik) try { writeFileSync(this.plik, JSON.stringify(this.katalog.filter((k) => k.wlasna))); } catch (e) { console.warn('Nie zapisałem playlist:', e.message); } }
-  async losuj(idKategorii) {
+  async losuj(idKategorii, poziom = 2) {
     for (let i = 0; i < 6; i++) {
-      const id = shuffle(idKategorii)[0]; const k = this.katalog.find((x) => x.id === id);
-      let wolne = k.utwory.filter((u) => !this.uzyte.has(norm(u.w + u.t)));
-      if (!wolne.length) { k.utwory.forEach((u) => this.uzyte.delete(norm(u.w + u.t))); wolne = k.utwory; }
+      const id = shuffle(idKategorii)[0]; const k = this.katalog.find((x) => x.id === id), znane = wgPoziomu(k.utwory, poziom);
+      let wolne = znane.filter((u) => !this.uzyte.has(norm(u.w + u.t)));
+      if (!wolne.length) { znane.forEach((u) => this.uzyte.delete(norm(u.w + u.t))); wolne = znane; }
       const utwor = shuffle(wolne)[0];
       this.uzyte.add(norm(utwor.w + utwor.t));
       try {
         const { mp3, okladka } = await this.pobierz(utwor);
         const token = randomUUID(); this.audio.set(token, mp3);
         while (this.audio.size > 4) this.audio.delete(this.audio.keys().next().value);
-        return { kategoria: { id: k.id, nazwa: k.nazwa, ikona: k.ikona }, utwor, okladka, audio: '/audio/' + token, ...dobierzOpcje(utwor, k.utwory) };
+        return { kategoria: { id: k.id, nazwa: k.nazwa, ikona: k.ikona }, utwor, okladka, audio: '/audio/' + token, ...dobierzOpcje(utwor, znane) };
       } catch (e) { console.warn(`Pomijam ${utwor.w} – ${utwor.t}: ${e.message}`); }
     }
     throw new Error('Nie udało się pobrać muzyki. Sprawdź internet na komputerze z grą.');

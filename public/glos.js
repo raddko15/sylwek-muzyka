@@ -6,7 +6,7 @@ export function skrot(t) { let a = 0x811c9dc5, b = 0x1000193; for (const c of t)
 export function doNagrania(TEKSTY, goscie = {}) {
   const l = new Map(), dodaj = (t) => l.set(skrot(t), t), imiona = Object.keys(goscie);
   for (const g of imiona) for (const x of Object.values(goscie[g])) if (Array.isArray(x)) x.forEach(dodaj);
-  for (const [pula, teksty] of Object.entries(TEKSTY)) for (const s of teksty) { if (!s.includes('{ja}')) for (const min of s.includes('{min}') ? [10, 30] : [0]) dodaj(mowiony(s, { min })); else if (pula !== 'dolacza') for (const ja of imiona) dodaj(mowiony(s, { ja })); }
+  for (const [pula, teksty] of Object.entries(TEKSTY)) if (!pula.startsWith('nieme')) for (const s of teksty) { if (!s.includes('{ja}')) for (const min of s.includes('{min}') ? [10, 30] : [0]) dodaj(mowiony(s, { min })); else if (pula !== 'dolacza') for (const ja of imiona) dodaj(mowiony(s, { ja })); }
   return l;
 }
 

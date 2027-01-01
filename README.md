@@ -69,8 +69,11 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 ## Dołączanie w trakcie, pomidory i sceny
 
 - „Kod QR” na TV pokazuje kod w dowolnym momencie gry i nie zatrzymuje jej. Kto wyszedł, wraca z punktami: wystarczy otworzyć stronę albo zeskanować kod i wybrać swoje imię.
-- **Moce:** co 3 rundy każdy dostaje losową: 🍅 zasłania zgadującemu odpowiedzi, 🩴 miesza je, 🎉 stawia do góry nogami, ❤️ usuwa dwie złe (a gdy zgadujący trafi, nadawca dostaje 20 punktów), 🐷 to świnia do podłożenia. Niewykorzystane się zbierają. W jednego zgadującego trafią najwyżej dwie, każda inna.
-- Przed piosenką można podłożyć komuś świnię (jeśli wypadła w losowaniu mocy). Ofiara spudłuje: traci dodatkowe 30, a nadawca je dostaje. Trafi: 30 traci nadawca. Po trzech piosenkach bez odpowiedzi świnia ucieka.
+- **Moce:** co 3 rundy każdy dostaje losową: 🍅 zasłania zgadującemu odpowiedzi, 🩴 miesza je, 🎉 stawia do góry nogami, ❤️ usuwa dwie złe (a gdy zgadujący trafi, nadawca dostaje 20 punktów), 🐷 wpuszcza świnię na odpowiedzi. Niewykorzystane się zbierają. W jednego zgadującego trafią najwyżej dwie, każda inna.
+- **Świnia** działa jak pozostałe moce: podkłada się ją po cichu temu, kto właśnie zgaduje. Przez 6 sekund tańczy mu po odpowiedziach i je zasłania, a dotknięta przeskakuje gdzie indziej. Punktów nie rusza.
+- **Trudność piosenek:** domyślnie lecą „Same znane”, czyli najpopularniejsze z każdej kategorii. W ⚙️ na telefonie osoby prowadzącej można włączyć „Mieszane” albo „Wszystkie”. Popularność pochodzi z Deezera, odświeża ją `npm run popularnosc`.
+- **Kapelusze i pudełka Mikołaja:** TV pokazuje, gdzie są punkty, potem miesza. Kto patrzył uważnie, trafi.
+- Baltazar tańczy tylko do muzyki, a mniej ważne wydarzenia nie przerywają mu w pół zdania.
 - Co szóstą piosenkę ostatni w tabeli może się zemścić na liderze (od 3 graczy i 100 punktów różnicy).
 - Pudło (albo brak odpowiedzi) zabiera tyle punktów, o ile się grało, najwyżej do zera, i kosztuje pauzę w następnej piosence. Wyjątki: Happy hour nic nie kosztuje, w finale nikt nie pauzuje, a gdy pauzować mieliby wszyscy, grają wszyscy.
 - Gdy ktoś przekroczy metę, leci jeszcze finałowa piosenka za potrójne punkty.
@@ -80,7 +83,7 @@ Test: `node test/nowosci.mjs [katalog] [3d]`. `POLNOC=40 npm start` udaje, że d
 
 ## Głos Baltazara
 
-Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący milczy i nie ma dymka. Po pudle muzyka i punkty czekają, aż skończy komentarz (najwyżej 6 sekund).
+Baltazar mówi nagraniami z ElevenLabs, które robisz sam: [glos/README.md](glos/README.md). Kwestie bez nagrania są tylko na ekranie, a lista `niemeCiekawostki` w `public/teksty.js` celowo nie idzie do nagrania. Przycisk „Głos: tak/nie” jest w poczekalni na TV. W trakcie piosenki prowadzący milczy i nie ma dymka. Po pudle muzyka i punkty czekają, aż skończy komentarz (najwyżej 6 sekund).
 
 **Lista gości:** gdy jest plik `data/goscie.json`, gracze wybierają imię z listy, a Baltazar mówi o nich osobiście. Plik nie trafia do repo. Wzór: `test/goscie-proba.json`.
 

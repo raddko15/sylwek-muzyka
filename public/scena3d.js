@@ -16,10 +16,10 @@ function papierki(t, dt) { if (!konf.visible) return; let zyje = false; pap.forE
 // ---------- sterowanie ----------
 let tekst = '', mowaOd = 0; const zwykle = ['losowanie', 'nikt', 'bonus', 'wystep'].flatMap((k) => TEKSTY[k]).filter((x) => !x.includes('{'));
 function powiedz() { tekst = zwykle[(Math.random() * zwykle.length) | 0]; mowaOd = performance.now(); }
-const WSZYSTKIE = 'Wszystkie tańce'; let tryb = '', zmianaO = 0, strona = 1; // 21 tańców, 11 zwierzaków: zmiana składu co 8 s
+const WSZYSTKIE = 'Wszystkie tańce'; let tryb = '', zmianaO = 0, strona = 1; // po 11 tańców naraz: zmiana co 8 s
  const kroki = Object.keys(TANCE), los = () => kroki[(Math.random() * kroki.length) | 0];
 function ustaw(n) {
-  if (n === WSZYSTKIE) strona = tryb === n ? 1 - strona : 1; tryb = n; zmianaO = 0; document.querySelectorAll('#ruch button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === n));
+  if (n === WSZYSTKIE) strona = tryb === n ? (strona + 1) % Math.ceil(kroki.length / 11) : 0; tryb = n; zmianaO = 0; document.querySelectorAll('#ruch button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === n));
   for (const p of postacie) p.ruch = n === WSZYSTKIE ? kroki[(strona * 11 + postacie.indexOf(p)) % kroki.length] : n === 'Każdy co innego' ? los() : n === 'Mówi' ? (p.plik === 'baltazar' ? 'Mówi' : 'Stoi') : n;
   if (n === 'Radość') wystrzel(); if (n === 'Mówi') powiedz();
 }

@@ -7,7 +7,7 @@ const TYTULY = [ // wart = im więcej, tym lepiej; od = próg
   { ikona: '📦', nazwa: 'Złote pudło', wart: (s) => s.pudla, od: 2, opis: (s) => `Pudła: ${s.pudla}. Wstyd: zero.` },
   { ikona: '👑', nazwa: (s) => `Korona: ${naj(s.kat)[0]}`, wart: (s) => naj(s.kat)[1], od: 2, opis: (s) => `Trafienia w tej kategorii: ${naj(s.kat)[1]}. Sąsiedzi już wiedzą dlaczego.` },
   { ikona: '🥷', nazwa: 'Lepkie łapki', wart: (s) => s.lup, od: 5, opis: (s) => `Skradzione punkty: ${s.lup}. Policzcie sztućce.` },
-  { ikona: '🐷', nazwa: 'Złoty chlewik', wart: (s) => s.swinie || 0, od: 1, opis: (s) => `Udane podłożenia świni: ${s.swinie}. Chrum.` },
+  { ikona: '🐷', nazwa: 'Złoty chlewik', wart: (s) => s.swinie || 0, od: 1, opis: (s) => `Pudła przez podłożoną świnię: ${s.swinie}. Chrum.` },
   { ikona: '🎯', nazwa: 'Tarcza strzelnicza', wart: (s) => s.oberwal, od: 3, opis: (s) => `Przyjęte pomidory i kapcie: ${s.oberwal}. Pralnia dziękuje.` },
   { ikona: '🍅', nazwa: 'Ręka miotacza', wart: (s) => s.rzuty, od: 4, opis: (s) => `Rzuty: ${s.rzuty}. Olimpiada dzwoni.` },
   { ikona: '❤️', nazwa: 'Serce sali', wart: (s) => s.serca, od: 2, opis: (s) => `Otrzymane serca: ${s.serca}. Reszta udaje, że nie zazdrości.` },

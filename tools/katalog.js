@@ -23,7 +23,7 @@ async function get(path) { // limit Deezera to 50 zapytań na 5 s
 }
 const uwagi = [];
 const memo = new Map();
-const wpis = (t, k) => ({ id: t.id, w: t.artist.name, t: cleanTitle(t.title), k });
+const wpis = (t, k) => ({ id: t.id, w: t.artist.name, t: cleanTitle(t.title), k, p: Math.round((t.rank || 0) / 1000) });
 
 async function artysta(raw) {
   const [name, id] = raw.split('#');
@@ -57,7 +57,7 @@ async function hit({ w: wpisany, t, k }) {
   const nt = norm(t);
   const x = r.find((d) => d.preview && !isBadVersion(d.title) && norm(d.artist.name) === norm(alias) && (nt.length > 3 ? norm(d.title).startsWith(nt) : norm(cleanTitle(d.title)) === nt));
   if (!x) { uwagi.push(`${wpisany}: ${t}`); return []; }
-  return [{ id: x.id, w, t: /[a-z]/.test(t[0]) ? t : t[0].toUpperCase() + t.slice(1), k }];
+  return [{ id: x.id, w, t: /[a-z]/.test(t[0]) ? t : t[0].toUpperCase() + t.slice(1), k, p: Math.round((x.rank || 0) / 1000) }];
 }
 async function utwor(q) {
   const r = (await get('/search?limit=15&q=' + encodeURIComponent(q))).data;

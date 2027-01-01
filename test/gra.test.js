@@ -5,7 +5,7 @@ import { gala, nowyStat } from '../server/gala.js';
 import { Gra, punktyPo, najblizszyNowyRok } from '../server/game.js';
 import { MINIGRY, UTRUDNIENIA } from '../server/bonusy.js';
 import { QUIZ, EMOJI, PRAWDA, LICZBY } from '../data/pytania.js';
-import { Muzyka, dobierzOpcje } from '../server/music.js';
+import { Muzyka, dobierzOpcje, wgPoziomu } from '../server/music.js';
 import { cleanTitle, norm } from '../server/titles.js';
 import { TEKSTY, ZYCZENIA, Prowadzacy } from '../public/teksty.js';
 import { ZWIERZAKI } from '../public/zwierzaki.js';
@@ -199,14 +199,24 @@ test('finał: po przekroczeniu mety jeszcze jedna piosenka za potrójne punkty i
   while (gra.faza !== 'koniec') await spij(5); assert.equal(gra.zwyciezca, g[1].id); assert.equal(gra.nrRundy, 2); gra.doLobby(); assert.equal(gra.final, false);
   gra.start(); await doGry(gra); gra.final = true; g[0].punkty = 505; gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 1); gra.wynik(null); while (gra.faza !== 'koniec') await spij(5); // spadek pod metę w finale też kończy grę
 });
-test('świnia: pudło karze ofiarę, trafienie nadawcę, jedna naraz, raz na 5 rund, nadawca tajny', async () => {
-  const { gra, g } = nowa(3, { losowanie: 60 }); gra.ustawienia.bonusy = 0; const [a, b, c] = g, start = async () => { while (gra.faza !== 'losowanie' || !gra.runda) await spij(2); }; gra.start(); await start();
-  for (const x of [a, b, c]) x.moce = { swinia: 1 };
-  assert.match(gra.podloz(a.token, a.id), /nie da/); assert.match(gra.podloz(a.token, b.id), /podłożona/); assert.match(gra.podloz(c.token, b.id), /Jedna świnia/); assert.deepEqual(gra.stan().swinia, { u: b.id });
-  await doGry(gra); assert.match(gra.podloz(c.token, a.id), /Za późno/); b.punkty = 300; gra.zglos(b.token); gra.odpowiedz(b.token, 1); assert.deepEqual([a.punkty, b.punkty], [30, 270 - gra.runda.stawka]); assert.equal(gra.swinskie.co, 'pudlo'); assert.equal(gra.swinia, null);
-  gra.wynik(null); assert.match(gra.podloz(a.token, b.id), /Nie masz/); assert.match(gra.podloz(c.token, a.id), /podłożona/); c.punkty = 40; await doGry(gra); gra.zglos(a.token); gra.odpowiedz(a.token, 3); assert.equal(c.punkty, 10); assert.equal(gra.swinskie.co, 'trafil');
-  gra.wynik(null); gra.podloz(b.token, a.id); for (let i = 0; i < 3; i++) { await doGry(gra); assert.ok(gra.swinia, 'czeka ' + i); gra.wynik(null); } await doGry(gra); assert.equal(gra.swinia, null); assert.equal(gra.swinskie.co, 'uciekla');
-  a.moce = { swinia: 1 }; gra.wynik(null); gra.podloz(a.token, b.id); gra.usun(b.id); assert.equal(gra.swinia, null); gra.stop();
+test('świnia: po cichu na zgadującego, zasłania odpowiedzi, nic nie kosztuje punktów i znika z końcem piosenki', async () => {
+  const { gra, g } = nowa(3, { odpowiedz: 400, plama: 60, swinka: 90, utwor: 29000, rzut: 0 }), [a, b, c] = g; gra.start(); await doGry(gra); for (const x of g) x.moce = { swinia: 1 };
+  assert.equal(gra.rzut(b.token, 'swinia', a.id), null, 'dopiero gdy ktoś zgaduje'); assert.equal(b.moce.swinia, 1); a.punkty = 300; gra.zglos(a.token); assert.equal(gra.rzut(b.token, 'swinia', c.id), null);
+  const z = gra.rzut(b.token, 'swinia', a.id); assert.deepEqual(z, { typ: 'rzut', w: a.id, co: 'swinia', moc: true, ile: 90 }, 'bez nadawcy'); assert.equal(gra.stan().runda.swinia, a.id); assert.ok(!JSON.stringify(gra.stan().runda).includes(b.id)); assert.equal(gra.rzut(c.token, 'swinia', a.id), null, 'jedna naraz');
+  const st = gra.runda.stawka; gra.odpowiedz(a.token, 0); assert.deepEqual([a.punkty, b.punkty, b.stat.swinie], [300 - st, 0, 1]); gra.wynik(null); gra.poBonusie = true; gra.pomin(); await doGry(gra); assert.equal(gra.stan().runda.swinia, null);
+  gra.steruj({ przelacz: 'swinia' }); gra.zglos(c.token); assert.equal(gra.rzut(c.token, 'swinia', c.id), null); assert.equal(gra.rzut(b.token, 'swinia', c.id), null); gra.stop();
+});
+test('kapelusze i pudełka: da się je wyśledzić, a telefon nic nie zdradza', async () => {
+  for (const id of ['kapelusze', 'prezent']) for (let i = 0; i < 40; i++) {
+    const m = MINIGRY.find((x) => x.id === id), b = m.start(), rz = [...b.pokaz.zaw]; for (const [x, y] of b.pokaz.ruchy) { assert.notEqual(x, y); [rz[x], rz[y]] = [rz[y], rz[x]]; } if (id === 'prezent') assert.deepEqual(rz, b.w); else assert.equal(rz[b.poprawna], 40); }
+  const { gra, g } = nowa(3, { bonusX: 0.01, odliczanie: 10, zapowiedz: 10, utwor: 29000 }); gra.wymus = 'kapelusze'; gra.start(); await doGry(gra); gra.wynik(null); while (gra.bonus?.etap !== 'pokaz') await spij(1);
+  assert.equal(gra.stan().bonus.pokaz, undefined); assert.ok(gra.stan(true).bonus.pokaz.ruchy.length); gra.bonusOdpowiedz(g[0].token, 1); assert.deepEqual(gra.bonus.odp, {}, 'przed mieszaniem nie ma wyboru'); while (gra.bonus.etap !== 'trwa') await spij(1);
+  assert.equal(gra.stan().bonus.pokaz, undefined); for (const x of g) gra.bonusOdpowiedz(x.token, gra.bonus.poprawna); assert.equal(gra.bonus.etap, 'wynik'); assert.equal(gra.stan(true).bonus.wybory[gra.bonus.poprawna].length, 3); assert.equal(g[0].punkty, 40); gra.stop();
+});
+test('piosenki: poziom „same znane” bierze najpopularniejsze, zmiana działa od razu', async () => {
+  const m = new Muzyka({ atrapa: true }); for (const k of m.katalog) { assert.ok(k.utwory.every((u) => Number.isInteger(u.p)), k.id); const z = wgPoziomu(k.utwory, 0), min = Math.min(...z.map((u) => u.p)); assert.ok(z.length >= 25 && z.length <= wgPoziomu(k.utwory, 1).length); assert.ok(k.utwory.filter((u) => u.p > min).every((u) => z.includes(u))); assert.equal(wgPoziomu(k.utwory, 2).length, k.utwory.length); }
+  const id = 'polski-rock', zn = new Set(wgPoziomu(m.katalog.find((k) => k.id === id).utwory, 0)); for (let i = 0; i < 80; i++) assert.ok(zn.has((await m.losuj([id], 0)).utwor));
+  const gra = new Gra({ muzyka: m }); assert.equal(gra.stan().ster.piosenki, 0); gra.przygotuj(); gra.steruj({ piosenki: 2 }); assert.equal(gra.nastepna, null); assert.equal(gra.ster.piosenki, 2);
 });
 test('po pudle zegar piosenki czeka na komentarz, a TV może skrócić przerwę', async () => {
   const { gra, g } = nowa(3, { utwor: 29000, poPudle: 5000 }); gra.start(); await doGry(gra); gra.zglos(g[0].token); gra.odpowiedz(g[0].token, 0); const m = gra.minelo; await spij(60);
@@ -231,10 +241,10 @@ test('usunięcie zgadującego w czasie pauzy nie zawiesza gry', async () => {
 });
 test('sterowanie: prowadzi admin, a wyłączone minigry i bonusy nie wypadają', async () => {
   const { gra, g } = nowa(4); gra.admini = [g[2].nick]; assert.equal(gra.lider, g[2]); assert.ok(gra.mozeStart(g[2])); assert.ok(!gra.mozeStart(g[0])); assert.ok(!gra.mozeStart(null, true)); gra.polaczenie(g[2].token, false); assert.ok(!gra.mozeStart(g[0])); assert.ok(gra.mozeStart(null, true)); assert.equal(gra.lider, g[0]); gra.polaczenie(g[2].token, true); assert.equal(gra.lider, g[2]);
-  gra.steruj({ gadanie: 0, tempo: 2, glosnosc: 7, bonusy: 2, przelacz: 'nie-ma' }); assert.deepEqual(gra.ster, { gadanie: 0, glosnosc: 1, tempo: 2, wylaczone: [] }); assert.equal(gra.ustawienia.bonusy, 2);
+  gra.steruj({ gadanie: 0, tempo: 2, glosnosc: 7, bonusy: 2, przelacz: 'nie-ma' }); assert.deepEqual(gra.ster, { gadanie: 0, glosnosc: 1, tempo: 2, piosenki: 0, wylaczone: [] }); assert.equal(gra.ustawienia.bonusy, 2);
   gra.steruj({ wszystkie: 'minigra' }); gra.nrRundy = 3; assert.equal(gra.wybierzMinigre(), null); gra.steruj({ przelacz: 'quiz' }); for (let i = 0; i < 30; i++) assert.equal(gra.wybierzMinigre().id, 'quiz');
   gra.steruj({ wszystkie: 'bonus' }); assert.equal(gra.utrudnienie(2).id, undefined); gra.steruj({ przelacz: 'turbo' }); for (let i = 0; i < 30; i++) assert.equal(gra.utrudnienie(2).id, 'turbo');
-  gra.start(); await doGry(gra); gra.wynik(null); assert.match(gra.podloz(g[0].token, g[1].id), /wolne/); gra.steruj({ wszystkie: 'bonus' }); gra.steruj({ wszystkie: 'bonus' }); assert.ok(gra.wolno('swinia')); gra.stop();
+  gra.start(); await doGry(gra); gra.wynik(null); assert.ok(!gra.wolno('swinia')); gra.steruj({ wszystkie: 'bonus' }); gra.steruj({ wszystkie: 'bonus' }); assert.ok(gra.wolno('swinia')); gra.stop();
 });
 test('po pudle pauza w następnej piosence, ale nigdy dla wszystkich i nie w finale', async () => {
   const { gra, g } = nowa(3, { utwor: 29000 }), [a, b, c] = g, dalej = async () => { gra.wynik(null); gra.poBonusie = true; gra.pomin(); await doGry(gra); }, zle = (x) => { assert.ok(gra.zglos(x.token)); gra.odpowiedz(x.token, 0); }; gra.start(); await doGry(gra);
